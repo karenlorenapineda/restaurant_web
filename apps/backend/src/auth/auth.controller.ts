@@ -1,3 +1,4 @@
+import { AuthOriginGuard } from "./guard/auth-origin.guard";
 import {
   Body,
   Controller,
@@ -26,6 +27,7 @@ import {
 } from "./session/session-cookie";
 
 @Controller("auth")
+@UseGuards(AuthOriginGuard)
 export class AuthController {
   constructor(
     private readonly auth: AuthService,

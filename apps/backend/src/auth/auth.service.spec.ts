@@ -186,4 +186,36 @@ describe("AuthService", () => {
       );
     });
   });
+  it("rejects password authentication for an inactive account even with a correct password", async () => {
+    repository.findByEmail.mockResolvedValue({
+      ...existingUser,
+      isActive: false,
+    });
+    passwordHasher.verify.mockResolvedValue(true);
+    await expect(
+      service.authenticate({
+        email: existingUser.email,
+        password: "Correct Horse Battery Staple 42!",
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+  it("does not return an inactive current user", async () => {
+    repository.findById.mockResolvedValue({ ...existingUser, isActive: false });
+    await expect(
+      service.getCurrentUser(existingUser.id),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+  it("does not authenticate an inactive linked OAuth identity", async () => {
+    repository.findByOAuthIdentity.mockResolvedValue({
+      ...existingUser,
+      isActive: false,
+    });
+    await expect(
+      service.authenticateWithOAuth({
+        provider: "google",
+        subject: "test-subject",
+        email: existingUser.email,
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
 });

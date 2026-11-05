@@ -84,3 +84,7 @@ Las páginas públicas `/privacidad` y `/terminos` están enlazadas desde el pie
 Los textos describen el entorno académico actual, los datos de pedidos/empleados/chat, el almacenamiento local, los registros técnicos, la conservación y el alcance de las demostraciones. No hay un correo público confirmado: las consultas se dirigen al equipo mediante el canal que facilita el acceso. Deben revisarse al definir un responsable comercial, un contacto público, plazos de conservación o nuevas funciones.
 
 Detalles y fuentes editoriales: [privacidad y términos](docs/PRIVACIDAD_Y_TERMINOS.md).
+
+## Autenticación del backend
+
+Registro, login, usuario actual y logout utilizan sesiones persistentes y cookies seguras. Migración, rutas, pruebas y límites: [autenticación](docs/AUTENTICACION.md). El flujo del frontend y los permisos de negocio se integran en pasos posteriores.

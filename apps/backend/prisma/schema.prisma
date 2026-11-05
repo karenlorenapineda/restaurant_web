@@ -12,6 +12,7 @@ datasource db {
 // ---------------- USER & AUTHENTICATION ----------------
 model UserRole {
   id          Int     @id @default(autoincrement()) @map("role_id")
+  systemKey   String? @unique @map("system_key") @db.VarChar(50)
   name        String  @map("role_name") @db.VarChar(255)
   description String? @db.Text
   users       User[]
@@ -51,7 +52,9 @@ model User {
   sentMessages        ChatMessage[]  @relation("MessageSender")
   receivedMessages    ChatMessage[]  @relation("MessageReceiver")
   notifications       Notification[]
+  sessions            AuthSession[]
 
+  @@unique([oauthProvider, oauthId])
   @@map("users")
 }
 
@@ -369,4 +372,18 @@ model Notification {
 
   @@index([userId])
   @@map("notifications")
+}
+
+// Browser tokens are never stored here: only their SHA-256 hashes.
+model AuthSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    Int      @map("user_id")
+  tokenHash String   @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("auth_sessions")
 }

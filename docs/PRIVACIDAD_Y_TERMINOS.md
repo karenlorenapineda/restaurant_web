@@ -16,7 +16,7 @@ Se revisaron los pedidos conectados, datos de empleados y chat, logs de Nginx, p
 
 El usuario confirmó que todavía no hay un email público del proyecto. El texto dirige las consultas al equipo mediante la persona o canal que facilita el acceso. No se inventaron un responsable mercantil, domicilio, correo, jurisdicción o plazo automático de borrado.
 
-Los textos corresponden a un proyecto académico. Antes de utilizarlo como servicio comercial, el equipo debe completar y verificar la identidad y contacto del responsable, el alojamiento/destinatarios, las condiciones aplicables al tratamiento de datos reales y los criterios concretos de conservación. Las páginas deben actualizarse cuando se integren autenticación u otros tratamientos que cambien lo descrito.
+Los textos corresponden a un proyecto académico. Antes de utilizarlo como servicio comercial, el equipo debe completar y verificar la identidad y contacto del responsable, el alojamiento/destinatarios, las condiciones aplicables al tratamiento de datos reales y los criterios concretos de conservación. La política se ha actualizado al activar las rutas de autenticación: correo, contraseña derivada y cookie de sesión de siete días. Debe revisarse de nuevo al activar Google OAuth u otros tratamientos que cambien lo descrito.
 
 ## Fuentes editoriales
 

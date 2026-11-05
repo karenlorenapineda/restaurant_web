@@ -1,3 +1,4 @@
+import { AuthModule } from "./auth/auth.module";
 import { TablesModule } from "./tables/tables.module";
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
@@ -34,6 +35,7 @@ function validateEnvironment(config: Record<string, unknown>) {
       validate: validateEnvironment,
     }),
     DatabaseModule,
+    AuthModule,
     HealthModule,
     MenuModule,
     InventoryModule,

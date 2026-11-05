@@ -58,7 +58,12 @@ export class AuthService {
       storedHash,
     );
 
-    if (!user || !user.passwordHash || !passwordIsValid) {
+    if (
+      !user ||
+      user.isActive === false ||
+      !user.passwordHash ||
+      !passwordIsValid
+    ) {
       throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
     }
 
@@ -74,6 +79,8 @@ export class AuthService {
     );
 
     if (linkedUser) {
+      if (linkedUser.isActive === false)
+        throw new UnauthorizedException("Authentication required");
       return this.toPublicUser(linkedUser);
     }
 
@@ -91,7 +98,7 @@ export class AuthService {
   async getCurrentUser(userId: string): Promise<PublicAuthUser> {
     const user = await this.users.findById(userId);
 
-    if (!user) {
+    if (!user || user.isActive === false) {
       throw new UnauthorizedException("Authentication required");
     }
 

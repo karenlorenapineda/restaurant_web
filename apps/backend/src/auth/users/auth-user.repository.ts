@@ -2,6 +2,7 @@ export interface AuthUser {
   id: string;
   email: string;
   passwordHash: string | null;
+  isActive?: boolean;
 }
 
 export interface CreateLocalAuthUser {
