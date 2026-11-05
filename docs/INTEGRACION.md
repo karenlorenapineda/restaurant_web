@@ -28,7 +28,7 @@ Las URLs HTTP son relativas (`/api/...`); Vite y Nginx las reenvían al backend.
 | Empleados            | GET/POST/PATCH `/employees`; activar/desactivar por sus rutas específicas                          |
 | Chat interno         | GET historial + Socket.IO `join`, `sendMessage`, `newMessage`                                      |
 
-El panel conectado recupera el diseño original: selector de vistas admin/sala/cocina, barra lateral, métricas de platos, formularios, tablero y conversaciones. Reutiliza `MenuManagement`, `SuppliesManagement`, `EmployeesManagement`, `OrdersManagement` y `ChatManagement`; la conexión se concentra en `useConnectedPanel` y `api/employeePanel.ts`. Las vistas de sala/cocina mantienen sus opciones y campos de consulta. El selector es exclusivamente de desarrollo y no concede permisos en el servidor.
+El panel conectado recupera el diseño original: selector de vistas admin/sala/cocina, barra lateral, métricas de platos, formularios, tablero y conversaciones. Reutiliza `MenuManagement`, `SuppliesManagement`, `EmployeesManagement`, `OrdersManagement` y `ChatManagement`; la conexión se concentra en `useConnectedPanel` y `api/employeePanel.ts`. Las vistas de sala/cocina mantienen sus opciones y campos de consulta. En modo API la identidad y la vista proceden de `/auth/session`; el selector permanece solo en la demostración de datos locales. Los permisos de los endpoints siguen pendientes de integración.
 
 Los formularios conservan Button, Input, Select, Field y Panel. Las escrituras tienen botón Guardar; no se envía una petición por cada tecla. Los botones se bloquean durante el envío. Después del éxito se vuelve a consultar el servidor. Si falla la escritura, se conserva el formulario y se muestra el error. Si la escritura funciona pero falla la actualización de la lista, se indica expresamente que no debe repetirse el envío.
 
@@ -94,9 +94,9 @@ Para el backend normal, el proxy sigue apuntando por defecto a `localhost:3000`.
 
 El modo por defecto consulta APIs. Para explorar las pantallas antiguas sin backend, arrancar Vite con `VITE_DATA_MODE=demo`. No se activa automáticamente si falla la red: un error real nunca se disimula con datos de ejemplo.
 
-El panel conectado funciona en desarrollo. En builds de producción queda deshabilitado por defecto mientras no exista autenticación; `VITE_ENABLE_DEV_PANEL=true` permite compilarlo explícitamente para un entorno de pruebas aislado. **Esto solo limita la interfaz: no protege las rutas del backend.** No sustituye los guards ni los permisos pendientes.
+El panel conectado usa la sesión del usuario en desarrollo. En builds de producción queda deshabilitado por defecto mientras no se hayan integrado los permisos del servidor; `VITE_ENABLE_DEV_PANEL=true` permite compilarlo explícitamente para un entorno de pruebas aislado. **Esto solo limita la interfaz: no protege las rutas del backend.** No sustituye los guards ni los permisos pendientes.
 
-El widget público de chat de demostración no se muestra en modo API: el backend actual solo soporta conversaciones entre usuarios existentes, sin invitados. El chat interno conserva el directorio y las conversaciones originales. Para probarlo, se selecciona un empleado como emisor y otro como destinatario; la petición utiliza sus IDs de usuario devueltos por la API. Tras una reconexión vuelve a ejecutar `join` y recuperar historial, evitando duplicados por ID.
+El widget público de chat de demostración no se muestra en modo API: el backend actual solo soporta conversaciones entre usuarios existentes, sin invitados. El chat interno conserva el directorio y las conversaciones originales. El emisor procede de la sesión autenticada; se selecciona únicamente el destinatario del directorio de empleados. La petición utiliza IDs de usuario, no IDs de empleado. Tras una reconexión vuelve a ejecutar `join` y recuperar historial, evitando duplicados por ID.
 
 ## 7. Límites que debe resolver el equipo de backend
 

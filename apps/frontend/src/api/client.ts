@@ -16,6 +16,7 @@ export async function request<T>(
   const response = await fetch(`/api/${path}`, {
     method: options.method ?? "GET",
     credentials: "same-origin",
+    ...(path.startsWith("auth/") ? { cache: "no-store" as const } : {}),
     signal: options.signal
       ? AbortSignal.any([options.signal, AbortSignal.timeout(15000)])
       : AbortSignal.timeout(15000),
@@ -29,6 +30,7 @@ export async function request<T>(
       ? {}
       : { body: JSON.stringify(options.body) }),
   });
+  if (response.ok && response.status === 204) return undefined as T;
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const message =

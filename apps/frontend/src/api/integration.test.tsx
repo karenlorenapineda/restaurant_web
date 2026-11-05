@@ -9,7 +9,34 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OrderPage } from "../pages/OrderPage";
 import { MenuPage } from "../pages/MenuPage";
-import { BackendEmployeePanel } from "../pages/BackendEmployeePanel";
+import { ConnectedEmployeePanel } from "../pages/BackendEmployeePanel";
+import type { EmployeeSession } from "../mocks/employeePanel";
+const fixtureSession: EmployeeSession = {
+  email: "admin@example.test",
+  name: "Test admin",
+  role: "admin",
+  userId: 91,
+  employeeId: 31,
+  restaurantId: 1,
+};
+function BackendEmployeePanel({
+  session = fixtureSession,
+}: {
+  session?: EmployeeSession;
+}) {
+  return (
+    <ConnectedEmployeePanel
+      key={session.role}
+      session={session}
+      onLogout={() => {}}
+      navigate={(path, event) => {
+        event.preventDefault();
+        window.history.pushState({}, "", path);
+      }}
+    />
+  );
+}
+
 import { setLocale } from "../i18n";
 import { fetchMenu } from "./menu";
 import { parseCop, request } from "./client";
@@ -217,9 +244,6 @@ describe("backend integration", () => {
     const fetch = panelFetch();
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Insumos" }));
     await screen.findByDisplayValue("Harina");
@@ -250,9 +274,6 @@ describe("backend integration", () => {
   it("offers only legal transitions and preserves the displayed order on a 409", async () => {
     vi.stubGlobal("fetch", panelFetch(409));
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
     await screen.findByText("Ana");
@@ -274,22 +295,27 @@ describe("backend integration", () => {
       "queued",
     );
   });
-  it("restores each role view and keeps stock read-only in the service view", async () => {
+  it("uses the authenticated role view and keeps stock read-only for service staff", async () => {
     const fetch = panelFetch();
     vi.stubGlobal("fetch", fetch);
-    render(<BackendEmployeePanel />);
-    expect(fetch).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /Vista de sala/ }));
-    const stock = await screen.findByDisplayValue("Harina");
-    expect(stock).toHaveAttribute("readonly");
+    const view = render(
+      <BackendEmployeePanel
+        session={{ ...fixtureSession, role: "empleado" }}
+      />,
+    );
+    expect(await screen.findByDisplayValue("Harina")).toHaveAttribute(
+      "readonly",
+    );
     expect(
       screen.queryByRole("button", { name: "Empleados" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Guardar cambios" }),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Salir" }));
-    fireEvent.click(screen.getByRole("button", { name: /Vista de cocina/ }));
+    expect(screen.queryByText("Preview role")).not.toBeInTheDocument();
+    view.rerender(
+      <BackendEmployeePanel session={{ ...fixtureSession, role: "cocina" }} />,
+    );
     expect(await screen.findByDisplayValue("Pizza API")).toHaveAttribute(
       "readonly",
     );
@@ -303,9 +329,6 @@ describe("backend integration", () => {
     const fetch = panelFetch();
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Empleados" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Nombre" }), {
@@ -347,9 +370,6 @@ describe("backend integration", () => {
     );
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
     expect(
@@ -408,9 +428,6 @@ describe("backend integration", () => {
     });
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.change(screen.getByRole("textbox", { name: "Nombre" }), {
       target: { value: "Pizza guardada" },
@@ -501,9 +518,6 @@ describe("backend integration", () => {
     });
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Plato API 1");
     fireEvent.change(screen.getByRole("textbox", { name: "Nombre" }), {
       target: { value: "My draft" },
@@ -543,9 +557,6 @@ describe("backend integration", () => {
     );
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Empleados" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Puesto" }), {
@@ -589,9 +600,6 @@ describe("backend integration", () => {
     );
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
     fireEvent.click(screen.getByRole("button", { name: "Anadir pedido" }));
@@ -633,9 +641,6 @@ describe("backend integration", () => {
     );
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
     fireEvent.click(screen.getByRole("button", { name: "Anadir pedido" }));
@@ -669,9 +674,6 @@ describe("backend integration", () => {
       );
       vi.stubGlobal("fetch", fetch);
       render(<BackendEmployeePanel />);
-      fireEvent.click(
-        screen.getByRole("button", { name: /Vista de administrador/ }),
-      );
       await screen.findByText("Pizza API");
       fireEvent.click(screen.getByRole("button", { name: "Empleados" }));
       fireEvent.click(screen.getByRole("button", { name: "Anadir empleado" }));
@@ -738,9 +740,6 @@ describe("backend integration", () => {
     );
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Empleados" }));
     expect(screen.getByRole("combobox", { name: "Puesto" })).toBeDisabled();
@@ -755,9 +754,6 @@ describe("backend integration", () => {
     const fetch = panelFetch();
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
     fireEvent.click(screen.getByRole("button", { name: "Anadir pedido" }));

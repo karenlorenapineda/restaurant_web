@@ -7,8 +7,7 @@ import type {
 import { useBackendChat } from "../BackendChat";
 import { ChatManagement } from "./ChatManagement";
 import { useIntegrationCopy } from "../../integrationCopy";
-import { Button, Select } from "../../components/ui/controls";
-import { Field } from "./shared";
+import { Button } from "../../components/ui/controls";
 
 export function ConnectedEmployeeChat({
   employees,
@@ -18,7 +17,7 @@ export function ConnectedEmployeeChat({
   session: EmployeeSession;
 }) {
   const labels = useIntegrationCopy();
-  const [senderId, setSenderId] = useState(0);
+  const senderId = session.userId ?? 0;
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(0);
   const directory = employees.filter(
     (employee) => employee.active && employee.userId,
@@ -78,23 +77,6 @@ export function ConnectedEmployeeChat({
         setText: chat.setText,
         header: (
           <div className="mt-5 grid gap-4">
-            <p className="text-sm text-zinc-300">{labels.chatIdentity}</p>
-            <Field label={labels.senderId}>
-              <Select
-                disabled={chat.sending}
-                value={senderId || ""}
-                onChange={(event) => setSenderId(Number(event.target.value))}
-              >
-                <option value="" disabled>
-                  —
-                </option>
-                {directory.map((employee) => (
-                  <option key={employee.id} value={employee.userId}>
-                    {employee.name} · {employee.userId}
-                  </option>
-                ))}
-              </Select>
-            </Field>
             <div className="flex items-center gap-4">
               <p role="status">
                 {chat.loading

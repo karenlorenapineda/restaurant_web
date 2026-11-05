@@ -7,6 +7,10 @@ export type DashboardTab =
 export type OrderStatus = "cola" | "preparando" | "terminado";
 
 export interface EmployeeSession {
+  userId?: number;
+  employeeId?: number;
+  restaurantId?: number;
+  roleLabel?: string;
   email: string;
   name: string;
   role: EmployeeRole;
@@ -51,7 +55,14 @@ export interface ChatMessage {
 }
 
 export interface OrderRecord {
-  apiItems?: {itemId:number;name:string;quantity:number;unitPrice:string;notes:string|null;removedIngredients:string[]}[];
+  apiItems?: {
+    itemId: number;
+    name: string;
+    quantity: number;
+    unitPrice: string;
+    notes: string | null;
+    removedIngredients: string[];
+  }[];
   type?: "dine_in" | "takeaway" | "delivery";
   tableId?: string;
   phone?: string;
@@ -63,7 +74,17 @@ export interface OrderRecord {
   notes: string;
   orderLines?: OrderLine[];
   removedIngredientsByDish?: Record<string, string[]>;
-  status: OrderStatus | "recibido" | "en cocina" | "listo" | "entregado" | "queued" | "preparing" | "ready" | "completed" | "cancelled";
+  status:
+    | OrderStatus
+    | "recibido"
+    | "en cocina"
+    | "listo"
+    | "entregado"
+    | "queued"
+    | "preparing"
+    | "ready"
+    | "completed"
+    | "cancelled";
   table: string;
   total: string;
 }

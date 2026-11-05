@@ -1,3 +1,4 @@
+import { Header } from "@nestjs/common";
 import { AuthOriginGuard } from "./guard/auth-origin.guard";
 import {
   Body,
@@ -34,6 +35,7 @@ export class AuthController {
     private readonly sessions: AuthSessionService,
   ) {}
 
+  @Header("Cache-Control", "no-store")
   @Post("register")
   async register(
     @Body() input: RegisterDto,
@@ -46,6 +48,7 @@ export class AuthController {
     return user;
   }
 
+  @Header("Cache-Control", "no-store")
   @Post("login")
   @HttpCode(HttpStatus.OK)
   async login(
@@ -59,12 +62,14 @@ export class AuthController {
     return user;
   }
 
+  @Header("Cache-Control", "no-store")
   @Get("me")
   @UseGuards(SessionAuthGuard)
   async me(@Req() request: AuthenticatedRequest): Promise<PublicAuthUser> {
     return this.auth.getCurrentUser(request.auth.userId);
   }
 
+  @Header("Cache-Control", "no-store")
   @Post("logout")
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(

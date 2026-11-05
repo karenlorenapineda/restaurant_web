@@ -88,3 +88,5 @@ Detalles y fuentes editoriales: [privacidad y términos](docs/PRIVACIDAD_Y_TERMI
 ## Autenticación del backend
 
 Registro, login, usuario actual y logout utilizan sesiones persistentes y cookies seguras. Migración, rutas, pruebas y límites: [autenticación](docs/AUTENTICACION.md). El flujo del frontend y los permisos de negocio se integran en pasos posteriores.
+
+Acceso del frontend: `/entrar`, `/registro` y `/cuenta`, en los tres idiomas. La sesión se confirma con el servidor y el panel conectado utiliza la identidad del propio empleado. Los permisos del servidor continúan pendientes; el panel sigue desactivado en producción.

@@ -5,7 +5,7 @@ const messages = {
     noTables: "No hay mesas disponibles.",
     seats: "plazas",
     existingUserNote:
-      "Vincula un usuario ya existente mediante su ID. La creación de cuentas y el selector de usuarios se incorporarán con autenticación.",
+      "Vincula una cuenta ya registrada mediante su ID. El selector de usuarios se incorporará con la gestión de cuentas.",
 
     panel: "Panel de empleados",
     pending:
@@ -118,7 +118,7 @@ const messages = {
     noTables: "No tables available.",
     seats: "seats",
     existingUserNote:
-      "Link an existing user by ID. Account creation and user selection will be added with authentication.",
+      "Link an already registered account by ID. User selection will be added with account management.",
 
     panel: "Employee dashboard",
     pending:
@@ -229,7 +229,7 @@ const messages = {
     noTables: "Não há mesas disponíveis.",
     seats: "lugares",
     existingUserNote:
-      "Associe um utilizador existente pelo ID. A criação de contas e a seleção de utilizadores serão incluídas com a autenticação.",
+      "Associe uma conta já registada pelo ID. A seleção de utilizadores será incluída na gestão de contas.",
 
     panel: "Painel de funcionários",
     pending:

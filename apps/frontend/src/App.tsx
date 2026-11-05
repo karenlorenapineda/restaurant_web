@@ -1,3 +1,5 @@
+import { AuthProvider } from "./auth/AuthProvider";
+import { AuthPage } from "./pages/AuthPage";
 import { LegalPage } from "./pages/LegalPage";
 import { useEffect, useState } from "react";
 import type { MouseEvent } from "react";
@@ -17,6 +19,14 @@ import { BackendEmployeePanel } from "./pages/BackendEmployeePanel";
 import { demoMode } from "./api/client";
 
 export function App() {
+  return (
+    <AuthProvider>
+      <Application />
+    </AuthProvider>
+  );
+}
+
+function Application() {
   useLocale();
   const [status, setStatus] = useState<HealthStatus>("checking");
   const [page, setPage] = useState<Page>(getPageFromPath);
@@ -62,6 +72,14 @@ export function App() {
   }, []);
 
   function navigate(path: string, event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
     event.preventDefault();
     window.history.pushState({}, "", path);
     setPage(getPageFromPath());
@@ -95,7 +113,9 @@ export function App() {
   return (
     <main className="min-h-screen bg-[#242424] text-zinc-100 selection:bg-[#e8b45f] selection:text-zinc-950">
       <Header navigate={navigate} goToContact={goToContact} />
-      {page === "privacy" || page === "terms" ? (
+      {page === "login" || page === "register" || page === "account" ? (
+        <AuthPage mode={page} navigate={navigate} />
+      ) : page === "privacy" || page === "terms" ? (
         <LegalPage kind={page} navigate={navigate} />
       ) : page === "design-system" ? (
         <DesignSystemPage />

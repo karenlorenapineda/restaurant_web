@@ -278,6 +278,14 @@ async function main() {
   assert.equal(stored.userId, user.id);
   assert.ok(stored.expiresAt.getTime() - Date.now() > 6.9 * 86400000);
   assert.equal((await api("me", { cookie })).body.id, String(user.id));
+  const browserSession = await api("session", { cookie });
+  assert.deepEqual(browserSession.body, {
+    id: String(user.id),
+    email: user.email,
+    staff: null,
+  });
+  assert.equal(browserSession.headers["cache-control"], "no-store");
+
   const duplicate = await api("register", {
     method: "POST",
     body: { email: "PUBLIC@integration.local", password: localPassword },
@@ -316,6 +324,47 @@ async function main() {
     body: { email: "existing@integration.local", password: localPassword },
   });
   assert.equal(legacyLogin.status, 200);
+  const restaurant = await prisma.restaurant.create({
+    data: { name: "Auth fixture", address: "Test" },
+  });
+  const position = await prisma.employeePosition.create({
+    data: { name: "Auth fixture" },
+  });
+  const employee = await prisma.employee.create({
+    data: {
+      userId: legacy.user_id,
+      firstName: "Ana",
+      lastName: "Staff",
+      restaurantId: restaurant.id,
+      positionId: position.id,
+    },
+  });
+  const legacyCookie = cookieOf(legacyLogin);
+  const staffContext = await api("session", { cookie: legacyCookie });
+  assert.deepEqual(staffContext.body.staff, {
+    employeeId: employee.id,
+    restaurantId: restaurant.id,
+    role: "admin",
+    roleLabel: "Administrador",
+    name: "Ana Staff",
+  });
+  assert.equal(
+    (await api(`session?userId=${legacy.user_id}`, { cookie })).body.id,
+    String(user.id),
+  );
+  await prisma.employee.update({
+    where: { id: employee.id },
+    data: { isActive: false },
+  });
+  assert.equal(
+    (await api("session", { cookie: legacyCookie })).body.staff,
+    null,
+  );
+  await prisma.employee.update({
+    where: { id: employee.id },
+    data: { isActive: true },
+  });
+
   const login = await api("login", {
     method: "POST",
     body: { email: user.email, password: localPassword },

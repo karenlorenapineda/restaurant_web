@@ -1,3 +1,5 @@
+import { AuthContextController } from "./auth-context.controller";
+import { AuthContextService } from "./auth-context.service";
 import { Module } from "@nestjs/common";
 import { DatabaseModule } from "../database/database.module";
 import { AuthController } from "./auth.controller";
@@ -13,9 +15,10 @@ import { PrismaAuthUserRepository } from "./users/prisma-auth-user.repository";
 import { PrismaAuthSessionRepository } from "./session/prisma-auth-session.repository";
 @Module({
   imports: [DatabaseModule],
-  controllers: [AuthController],
+  controllers: [AuthController, AuthContextController],
   providers: [
     AuthService,
+    AuthContextService,
     PasswordHasher,
     SessionTokenService,
     AuthSessionService,

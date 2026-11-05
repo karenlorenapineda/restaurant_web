@@ -4,14 +4,15 @@ Rama: `feature/authentication-integration`. Conserva la base del compañero de `
 
 ## Rutas
 
-`AuthModule` registra controlador, servicios y adaptadores Prisma. Los permisos de negocio y el flujo del frontend son el siguiente paso.
+`AuthModule` registra controlador, servicios y adaptadores Prisma. El frontend ya utiliza estas rutas y el contexto de sesión. Los permisos de negocio son el siguiente paso.
 
-| Ruta                      | Resultado                                                                                    |
-| ------------------------- | -------------------------------------------------------------------------------------------- |
-| `POST /api/auth/register` | Crea usuario público y sesión. Devuelve solo `id` y `email`.                                 |
-| `POST /api/auth/login`    | Verifica credenciales y crea un token de sesión nuevo.                                       |
-| `GET /api/auth/me`        | Consulta el usuario de la sesión válida; 401 si falta, caduca o el usuario está desactivado. |
-| `POST /api/auth/logout`   | Revoca el token y elimina la cookie. Devuelve 204, incluso si ya no existe.                  |
+| Ruta                      | Resultado                                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `POST /api/auth/register` | Crea usuario público y sesión. Devuelve solo `id` y `email`.                                              |
+| `POST /api/auth/login`    | Verifica credenciales y crea un token de sesión nuevo.                                                    |
+| `GET /api/auth/session`   | Devuelve ID, correo y contexto del propio empleado activo, si existe. No acepta seleccionar otro usuario. |
+| `GET /api/auth/me`        | Consulta el usuario de la sesión válida; 401 si falta, caduca o el usuario está desactivado.              |
+| `POST /api/auth/logout`   | Revoca el token y elimina la cookie. Devuelve 204, incluso si ya no existe.                               |
 
 Registro: email normalizado y contraseña de 12 a 128 caracteres. El formulario público no acepta rol, idioma ni restaurante. La migración crea el rol identificado por `systemKey=public_customer` y un idioma español si no existe. Registrar no asigna empleados ni restaurantes. Los IDs numéricos de los roles no indican permisos: nunca asumir que el ID 1 sea administrador.
 
@@ -35,7 +36,7 @@ No se aplicó a las bases habituales. No ejecutar `prisma migrate reset` sobre u
 
 ## Verificación
 
-Compilación completa, 344 pruebas de backend y 95 de frontend pasando.
+Compilación completa, 357 pruebas de backend y 116 de frontend pasando.
 
 `scripts/auth-integration-smoke.cjs` ejecuta PostgreSQL y HTTPS reales con certificado local validado. Parte de una base nueva y vacía llamada `picasso_auth_integration`, aplica primero las siete migraciones antiguas, crea una cuenta y rol de personal de prueba y aplica la nueva. Verifica que se conservan email, hash y rol.
 
@@ -45,7 +46,21 @@ Para repetir: crear una base desechable nueva y vacía, compilar el backend y ej
 
 ## Pendiente
 
-1. Pantallas de acceso y sesión del frontend; sustituir el selector de roles.
-2. Permisos por rol/restaurante en HTTP y WebSocket y sustitución de la identidad temporal en pedidos. Comprobar empleados activos y acceso a cada conversación.
-3. Límites de intentos y medidas operativas antes de exponer el login al público.
-4. Rutas y configuración de Google OAuth y almacenamiento temporal de state/nonce/PKCE.
+1. Permisos por rol/restaurante en HTTP y WebSocket y sustitución de la identidad temporal en pedidos. Comprobar empleados activos y acceso a cada conversación.
+2. Límites de intentos y medidas operativas antes de exponer el login al público.
+3. Rutas y configuración de Google OAuth y almacenamiento temporal de state/nonce/PKCE.
+
+## Frontend conectado
+
+- `/entrar`, `/registro`, `/cuenta` (alias `/login`, `/register`, `/account`). Formularios y mensajes en español, inglés y portugués.
+- La cabecera muestra acceso o cuenta según la sesión verificada. Registro y login envían solo email/contraseña y consultan `/auth/session` antes de mostrar éxito; si la cookie no se conserva, se informa sin simular una sesión.
+- La sesión se restaura al cargar y se revisa al volver a la pestaña cuando hay un usuario conectado. Tokens y contraseñas no se guardan en localStorage ni se leen desde JavaScript de la cookie HttpOnly.
+- Logout admite 204, retira los datos de cuenta y evita que una respuesta pendiente restaure una sesión cerrada. Si falla en el servidor, no se presenta como completado.
+- `/empleados` en modo API exige una sesión y un contexto de empleado activo de un restaurante activo. Un cliente o rol desconocido no carga los catálogos del panel. El selector de roles queda solo en la demostración de datos locales.
+- La vista se deriva en servidor de roles explícitos de la base: administrador, cocina y sala; el ID numérico del rol no decide acceso. Roles no reconocidos (incluido Gerente hasta definir su política) no habilitan el panel.
+- El emisor del chat del frontend es el usuario autenticado. El servidor aún debe comprobar identidad y permisos en sus endpoints y sockets en el siguiente paso.
+- El panel sigue desactivado en el build de producción, salvo la opción existente para entornos aislados `VITE_ENABLE_DEV_PANEL=true`, mientras se conectan las comprobaciones de permisos del servidor. No exponerlo al público todavía.
+
+Vite y Nginx conservan el Host original, incluido su puerto, para que las peticiones del frontend pasen la comprobación de origen del backend. Las rutas de autenticación usan Cache-Control no-store y sus peticiones evitan caché.
+
+La prueba HTTPS real con Nginx y un gestor automático de cookies se ha ejecutado en el proyecto Docker aislado `picasso-auth-ui-validation-20261105`, en el puerto 18446. Verificó registro/login/session/logout, contexto del propio empleado, rechazo de selección de otro usuario y carga del frontend construido. No constituye una revisión visual en navegador. Las bases y servicios habituales se mantuvieron intactos.
