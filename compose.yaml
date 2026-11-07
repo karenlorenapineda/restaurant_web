@@ -41,6 +41,7 @@ services:
       DATABASE_URL: ${DATABASE_URL}
       NODE_ENV: ${NODE_ENV:-production}
       PORT: ${PORT:-3000}
+      AUTH_TRUST_PROXY_HOPS: "1"
     depends_on:
       database:
         condition: service_healthy

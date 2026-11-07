@@ -1,3 +1,4 @@
+import { ThrottleAuthentication } from "./rate-limit/auth-rate-limit.guard";
 import { PublicRoute } from "./permissions/access-policy";
 import { Header } from "@nestjs/common";
 import { AuthOriginGuard } from "./guard/auth-origin.guard";
@@ -38,6 +39,7 @@ export class AuthController {
   ) {}
 
   @Header("Cache-Control", "no-store")
+  @ThrottleAuthentication("register")
   @Post("register")
   async register(
     @Body() input: RegisterDto,
@@ -51,6 +53,7 @@ export class AuthController {
   }
 
   @Header("Cache-Control", "no-store")
+  @ThrottleAuthentication("login")
   @Post("login")
   @HttpCode(HttpStatus.OK)
   async login(

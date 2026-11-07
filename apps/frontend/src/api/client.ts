@@ -4,6 +4,7 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public retryAfterSeconds?: number,
   ) {
     super(message);
   }
@@ -37,6 +38,12 @@ export async function request<T>(
       payload && typeof payload === "object" && "message" in payload
         ? payload.message
         : null;
+    const retry =
+      response.status === 429 ? response.headers?.get("Retry-After") : null;
+    const retryAfter =
+      retry && /^\d+$/.test(retry)
+        ? Math.min(3600, Math.max(1, Number(retry)))
+        : 60;
     throw new ApiError(
       response.status,
       Array.isArray(message)
@@ -44,6 +51,7 @@ export async function request<T>(
         : typeof message === "string"
           ? message
           : `HTTP ${response.status}`,
+      response.status === 429 ? retryAfter : undefined,
     );
   }
   if (payload === null) throw new ApiError(502, "Invalid API response");

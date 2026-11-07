@@ -34,6 +34,7 @@ export const authCopy = {
     passwordError: "La contraseña debe tener entre 12 y 128 caracteres.",
     confirmError: "Las contraseñas no coinciden.",
     credentials: "Correo o contraseña incorrectos.",
+    rate: "Demasiados intentos. Vuelve a intentarlo en {seconds} segundos.",
     duplicate: "Ya existe una cuenta con ese correo. Prueba a iniciar sesión.",
     invalid: "Revisa los datos del formulario.",
     network:
@@ -88,6 +89,7 @@ export const authCopy = {
     passwordError: "The password must contain 12 to 128 characters.",
     confirmError: "The passwords do not match.",
     credentials: "Incorrect email or password.",
+    rate: "Too many attempts. Try again in {seconds} seconds.",
     duplicate: "An account with this email already exists. Try signing in.",
     invalid: "Check the form details.",
     network: "Could not connect to the sign-in service. Please try again.",
@@ -140,6 +142,7 @@ export const authCopy = {
     passwordError: "A palavra-passe deve ter entre 12 e 128 caracteres.",
     confirmError: "As palavras-passe não coincidem.",
     credentials: "Email ou palavra-passe incorretos.",
+    rate: "Demasiadas tentativas. Tente novamente dentro de {seconds} segundos.",
     duplicate: "Já existe uma conta com esse email. Tente entrar.",
     invalid: "Reveja os dados do formulário.",
     network: "Não foi possível ligar ao serviço de acesso. Tente novamente.",

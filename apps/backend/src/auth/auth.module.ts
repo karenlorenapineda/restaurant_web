@@ -1,3 +1,6 @@
+import { AuthRateLimitService } from "./rate-limit/auth-rate-limit.service";
+import { AuthRateLimitGuard } from "./rate-limit/auth-rate-limit.guard";
+import { AuthRateLimitInterceptor } from "./rate-limit/auth-rate-limit.interceptor";
 import { APP_GUARD } from "@nestjs/core";
 import { AccessPolicyGuard } from "./permissions/access-policy.guard";
 import { StaffAccessService } from "./permissions/staff-access.service";
@@ -22,6 +25,9 @@ import { PrismaAuthSessionRepository } from "./session/prisma-auth-session.repos
   controllers: [AuthController, AuthContextController],
   providers: [
     AuthService,
+    AuthRateLimitService,
+    AuthRateLimitGuard,
+    AuthRateLimitInterceptor,
     StaffAccessService,
     { provide: APP_GUARD, useClass: AccessPolicyGuard },
     AuthContextService,

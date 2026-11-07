@@ -32,9 +32,27 @@ export function AuthPage({
     | "invalid"
     | "network"
     | "session"
+    | "rate"
     | "logoutError"
     | null
   >(null);
+  const [blockedUntil, setBlockedUntil] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const retrySeconds = Math.max(0, Math.ceil((blockedUntil - now) / 1000));
+  useEffect(() => {
+    if (!blockedUntil) return;
+    const tick = () => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= blockedUntil) {
+        setBlockedUntil(0);
+        setFailure((previous) => (previous === "rate" ? null : previous));
+      }
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [blockedUntil]);
   const heading = useRef<HTMLHeadingElement>(null);
   const alive = useRef(true);
   const pageVersion = useRef(0);
@@ -84,7 +102,7 @@ export function AuthPage({
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (submitted.current || auth.busy) return;
+    if (submitted.current || auth.busy || retrySeconds > 0) return;
     const clean = email.trim();
     const next = {
       email: clean.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean),
@@ -103,6 +121,11 @@ export function AuthPage({
         navigateTo("/cuenta", true);
     } catch (error) {
       if (!alive.current || current !== pageVersion.current) return;
+      if (error instanceof ApiError && error.status === 429) {
+        const current = Date.now();
+        setNow(current);
+        setBlockedUntil(current + (error.retryAfterSeconds ?? 60) * 1000);
+      }
       setFailure(
         error instanceof ApiError
           ? error.status === 401
@@ -113,7 +136,9 @@ export function AuthPage({
                 ? "invalid"
                 : error.status === 428
                   ? "session"
-                  : "network"
+                  : error.status === 429
+                    ? "rate"
+                    : "network"
           : "network",
       );
     } finally {
@@ -293,7 +318,11 @@ export function AuthPage({
                     )}
                   </>
                 )}
-                <Button type="submit" loading={auth.busy}>
+                <Button
+                  type="submit"
+                  loading={auth.busy}
+                  disabled={retrySeconds > 0}
+                >
                   {auth.busy
                     ? copy.busy
                     : registering
@@ -334,9 +363,17 @@ export function AuthPage({
                 )}
               </form>
             )}
-            {(failure || (auth.status === "error" && !auth.user)) && (
+            {(retrySeconds > 0 ||
+              failure ||
+              (auth.status === "error" && !auth.user)) && (
               <div className="mt-5 rounded-sm border border-red-400/40 bg-red-950/20 p-4">
-                <p role="alert">{failure ? copy[failure] : copy.network}</p>
+                <p role="alert">
+                  {retrySeconds > 0
+                    ? copy.rate.replace("{seconds}", String(retrySeconds))
+                    : failure
+                      ? copy[failure]
+                      : copy.network}
+                </p>
                 {auth.status === "error" && (
                   <Button
                     className="mt-4"

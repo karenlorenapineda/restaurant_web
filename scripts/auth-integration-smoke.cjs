@@ -146,7 +146,11 @@ async function main() {
   for (const entry of fs.readdirSync("apps/backend/prisma/migrations", {
     withFileTypes: true,
   })) {
-    if (entry.name === "20261105120000_add_persistent_auth_sessions") continue;
+    if (
+      entry.isDirectory() &&
+      entry.name >= "20261105120000_add_persistent_auth_sessions"
+    )
+      continue;
     fs.cpSync(
       path.join("apps/backend/prisma/migrations", entry.name),
       path.join(prismaDir, "migrations", entry.name),

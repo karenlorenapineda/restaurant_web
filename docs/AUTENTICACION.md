@@ -36,9 +36,9 @@ No se aplicó a las bases habituales. No ejecutar `prisma migrate reset` sobre u
 
 ## Verificación
 
-Compilación completa, 392 pruebas de backend y 117 de frontend pasando.
+Compilación completa, 422 pruebas de backend y 126 de frontend pasando.
 
-`scripts/auth-integration-smoke.cjs` ejecuta PostgreSQL y HTTPS reales con certificado local validado. Parte de una base nueva y vacía llamada `picasso_auth_integration`, aplica primero las siete migraciones antiguas, crea una cuenta y rol de personal de prueba y aplica la nueva. Verifica que se conservan email, hash y rol.
+`scripts/auth-integration-smoke.cjs` ejecuta PostgreSQL y HTTPS reales con certificado local validado. Parte de una base nueva y vacía llamada `picasso_auth_integration`, aplica primero las siete migraciones originales, crea una cuenta y rol de personal de prueba y aplica las migraciones de sesiones y límites de acceso. Verifica que se conservan email, hash y rol.
 
 Comprueba registro/login/me, defaults sin privilegios, rechazo de datos inválidos y roles inyectados, conflicto concurrente de email, sales diferentes para contraseñas iguales, errores de login genéricos, cookies, origen externo, reinicio, logout, caducidad, usuario desactivado y borrado en cascada. Prueba el adaptador OAuth sin contactar con Google.
 
@@ -46,7 +46,7 @@ Para repetir: crear una base desechable nueva y vacía, compilar el backend y ej
 
 ## Pendiente
 
-1. Límites de intentos y medidas operativas antes de exponer el login al público. Configurar una clave de chat propia (`CHAT_ENCRYPTION_KEY`) y su gestión antes de usar datos reales; el adaptador heredado conserva un valor de prueba por defecto.
+1. Configurar una clave de chat propia (`CHAT_ENCRYPTION_KEY`) y su gestión antes de usar datos reales; el adaptador heredado conserva un valor de prueba por defecto.
 2. Rutas y configuración de Google OAuth y almacenamiento temporal de state/nonce/PKCE.
 
 ## Frontend conectado
@@ -87,3 +87,36 @@ Los pedidos y empleados filtran el restaurante en las consultas y escrituras, ta
 El WebSocket exige cookie válida y origen permitido al conectar, permite unirse solo al canal del propio usuario y valida cada mensaje con el mismo DTO estricto de HTTP. Un `senderId` en el mensaje se rechaza. Antes de entregar un mensaje se vuelve a comprobar la sesión, rol y restaurante de cada destinatario conectado: pertenecer a una sala no conserva acceso tras logout, caducidad o baja. También se comprueba que el usuario participe en el historial solicitado. Los roles desconocidos no habilitan chat.
 
 `scripts/permissions-integration-smoke.cjs` prueba esta política con PostgreSQL, HTTPS y WebSocket sobre TLS con certificado validado. Requiere una base **nueva, local y vacía** llamada `picasso_permissions_integration`, Node >=22.12, OpenSSL y puertos 3003/18447 libres. Se ejecuta tras compilar con `DATABASE_URL` apuntando solo a esa base desechable; se niega a usar otra o una que tenga tablas. Incluye dos restaurantes, roles con IDs distintos de sus permisos, solicitudes manipuladas, logout con socket abierto, caducidad, cambios de rol y bajas. No utiliza las bases habituales.
+
+## Límites de acceso
+
+`POST /api/auth/login` y `POST /api/auth/register` reservan cuota antes de validar el DTO o comprobar contraseñas. El origen del navegador se comprueba primero. Los límites son comunes a todas las instancias que usan la misma base; reiniciar el backend no los borra. Una migración aditiva, `20261107210000_add_auth_rate_limits`, crea únicamente `auth_rate_limits`, sin modificar cuentas ni sesiones existentes.
+
+| Cuota                                                              | Máximo por ventana de 15 minutos |
+| ------------------------------------------------------------------ | -------------------------------- |
+| Origen, login y registro combinados, incluso solicitudes inválidas | 60 solicitudes                   |
+| Registro por origen, incluidos duplicados e inválidos              | 10 solicitudes                   |
+| Login por correo normalizado y origen                              | 5 intentos fallidos o en curso   |
+| Login por correo normalizado desde cualquier origen                | 30 intentos fallidos o en curso  |
+
+Un login correcto libera solo su propia reserva de las dos cuotas de correo. No elimina fallos concurrentes o anteriores ni reinicia la cuota de origen. Las reservas se realizan con escrituras atómicas en PostgreSQL; correo/origen y correo global se reservan en una transacción. Si se agota la cuota global, se revierte la reserva del par. Un resultado tardío no puede liberar una reserva de una ventana nueva.
+
+El correo se normaliza igual que en los DTO; un correo no válido no crea filas arbitrarias por cuenta y sigue consumiendo cuota de origen. IPv4 y su representación IPv6 mapeada comparten origen. IPv6 se agrupa por prefijo /64. Los contadores guardan únicamente claves SHA-256, intentos y fin de ventana, sin contraseñas ni direcciones/correos en claro. Estas claves son datos seudonimizados, no datos anónimos. Al iniciar el servicio y cada 15 minutos se eliminan en lotes de hasta 1000 los contadores cuya ventana terminó hace más de 24 horas; las ventanas activas no se borran. La limpieza es gradual y no se ejecuta mientras el backend esté detenido.
+
+Agotar cualquier cuota devuelve HTTP **429**, `Cache-Control: no-store` y `Retry-After` entre 1 y 900 segundos, con un mensaje genérico idéntico para correos existentes e inexistentes. Reintentar durante el bloqueo no prolonga la ventana. No se desactiva la cuenta ni se bloquean sesión actual o logout. Si el almacén de contadores falla, se devuelve **503** antes de autenticar; no se permite continuar sin el límite. Un error al liberar una reserva de login ya correcto no cambia el resultado: la reserva caduca con su ventana y se registra solo una advertencia genérica.
+
+La interfaz muestra la espera en español, inglés y portugués, impide envíos repetidos y habilita el formulario al terminar el plazo. Conserva el correo y vacía las contraseñas; no reenvía credenciales automáticamente. Recargar o manipular la interfaz no elimina el límite del servidor.
+
+### Origen y proxy
+
+En desarrollo directo, `AUTH_TRUST_PROXY_HOPS` vale **0** por defecto: no se usan las cabeceras reenviadas para decidir la IP. `compose.yaml` configura **1** para su backend privado detrás de un único Nginx. Nginx sobrescribe `X-Forwarded-For` con la dirección que observa; un valor enviado por el cliente no se conserva. El backend no publica puerto en Compose. No exponer ese backend directamente ni añadir rutas de proxy más cortas con confianza de un salto: la configuración de confianza debe corresponder a la topología real, como explica [Express](https://expressjs.com/en/guide/behind-proxies/). Otros valores hacen fallar el arranque.
+
+Se limita también por cuenta para cubrir intentos repartidos entre distintas direcciones, siguiendo el criterio descrito por [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#login-throttling). Los umbrales y ventanas de esta tabla son decisiones del proyecto.
+
+### Prueba real de los límites
+
+`scripts/auth-rate-limit-smoke.cjs` requiere Node >=22.12, OpenSSL, puertos 3004/18448 libres y una base local **nueva y vacía** llamada `picasso_auth_rate_limit_integration`. Compilar y ejecutar con `DATABASE_URL` apuntando únicamente a esa base desechable. El script se niega a usar otra o una que ya tenga tablas; aplica migraciones, arranca y detiene backend/TLS temporales y utiliza certificado validado. No hay variable de producción para desactivar las cuotas durante las pruebas.
+
+Comprueba cinco fallos y bloqueo, `Retry-After`, persistencia tras reiniciar, recuperación al caducar ventanas, liberación de reservas correctas, cuentas inexistentes, concurrencia con dos clientes de base de datos, cuota global desde distintos orígenes, finalizaciones tardías, limpieza, registro, datos inválidos, logout durante bloqueo, fallo del almacén y cabeceras falsificadas. Solo sus fixtures aisladas adelantan ventanas o limpian contadores entre escenarios.
+
+También se verificó la imagen de producción en el proyecto Docker independiente `picasso-auth-limits-ui-validation-20261107`, HTTPS 18449, con Nginx real y un gestor automático de cookies Secure: límites, normalización de correo, cabeceras falsas, `Retry-After`, sesión/logout durante el bloqueo y carga del frontend construido. No es una revisión visual en navegador. Las bases habituales no se han migrado ni modificado.

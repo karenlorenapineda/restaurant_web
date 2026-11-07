@@ -100,7 +100,7 @@ El widget público de chat de demostración no se muestra en modo API: el backen
 
 ## 7. Límites que debe resolver el equipo de backend
 
-- Autenticación y permisos por rol/restaurante integrados: los pedidos usan empleado/restaurante de la sesión, sin identidad temporal. Quedan límites de intentos y Google OAuth; ver [autenticación](AUTENTICACION.md).
+- Autenticación y permisos por rol/restaurante integrados: los pedidos usan empleado/restaurante de la sesión, sin identidad temporal. Los límites de intentos están integrados; queda Google OAuth; ver [autenticación](AUTENTICACION.md).
 - Catálogo y gestión de usuarios pendientes del módulo de autenticación. Los puestos se consultan con GET `/api/employees/positions`. Crear empleado requiere `userId` existente y un puesto seleccionado del catálogo. La UI no inventa usuarios ni permite editar emails o roles con endpoints inexistentes.
 - GET de empleados ahora devuelve nombre y apellidos separados, además del nombre completo. PATCH recibe esos campos sin dividir nombres compuestos. La API no admite vaciar un teléfono guardado; el formulario lo indica como error y conserva los datos.
 - Los cambios de receta existentes se envían con el plato. Altas y bajas de ingredientes usan peticiones separadas: si alguna falla tras guardar el plato, se informa del resultado parcial y se recargan los datos para evitar repetir altas inadvertidamente.
@@ -140,3 +140,5 @@ Esta prueba usa servicios y PostgreSQL reales, pero no abre un navegador ni vali
 El arranque Docker aplica las migraciones mediante un servicio previo al backend. La migración de la carta antigua se ha verificado sobre una copia aislada; la base original sigue intacta. Procedimiento y evidencias: [despliegue y migración](DESPLIEGUE_Y_MIGRACION.md).
 
 La prueba de integración original utiliza ahora sesiones persistentes de fixture exclusivamente dentro de su base desechable, en lugar de la antigua identidad fija. El chat no envía `senderId`. El registro y las cookies de navegador se validan en `auth-integration-smoke.cjs`; los permisos y WebSocket con TLS se validan en `permissions-integration-smoke.cjs`. Para el seed interactivo, proporcionar `INTEGRATION_TEST_PASSWORD` y acceder por HTTPS con `one@integration.local` o `two@integration.local`; solo actualiza esas cuentas de prueba dentro de `picasso_integration`.
+
+Registro y login utilizan ahora cuotas compartidas en PostgreSQL y pueden devolver 429 con `Retry-After`. El frontend muestra la espera sin repetir automáticamente la petición. La migración `20261107210000_add_auth_rate_limits` debe aplicarse junto con el backend actualizado. Compose mantiene el backend privado detrás de Nginx, que sobrescribe las cabeceras de origen; el desarrollo directo no confía en ellas. Ver [límites de acceso](AUTENTICACION.md#límites-de-acceso).

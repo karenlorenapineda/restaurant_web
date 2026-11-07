@@ -90,3 +90,5 @@ Detalles y fuentes editoriales: [privacidad y términos](docs/PRIVACIDAD_Y_TERMI
 Registro, login, usuario actual y logout utilizan sesiones persistentes y cookies seguras. Migración, rutas, pruebas y límites: [autenticación](docs/AUTENTICACION.md). El frontend y los permisos de negocio están conectados.
 
 Acceso del frontend: `/entrar`, `/registro` y `/cuenta`, en los tres idiomas. La sesión se confirma con el servidor y el panel conectado utiliza la identidad del propio empleado. HTTP y WebSocket verifican rol y restaurante; el panel conectado funciona también en producción para personal autorizado.
+
+Registro y login tienen límites persistentes por origen y cuenta. Los excesos devuelven 429 con espera visible en los tres idiomas; las cuotas sobreviven al reinicio. Incluye migración y prueba aislada por HTTPS: [límites de acceso](docs/AUTENTICACION.md#límites-de-acceso).
