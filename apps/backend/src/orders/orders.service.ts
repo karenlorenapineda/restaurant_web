@@ -1,26 +1,32 @@
-import { Injectable, BadRequestException, NotFoundException, ConflictException } from '@nestjs/common';
-import { CreateOrderDto } from './dto/create-order.dto';
-import { PrismaService } from '../database/prisma.service';
-import { OrderStatus, Prisma } from '@prisma/client';
-import { convertQuantity } from '../common/utils/unit-conversion.util';
-import { validateOrderType } from './orders.validator';
-import { formatOrderResponse } from './orders.formatter';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  ConflictException,
+} from "@nestjs/common";
+import { CreateOrderDto } from "./dto/create-order.dto";
+import { PrismaService } from "../database/prisma.service";
+import { OrderStatus, Prisma } from "@prisma/client";
+import { convertQuantity } from "../common/utils/unit-conversion.util";
+import { validateOrderType } from "./orders.validator";
+import { formatOrderResponse } from "./orders.formatter";
 
 const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-	[OrderStatus.queued]: [OrderStatus.preparing, OrderStatus.cancelled],
-	[OrderStatus.preparing]: [OrderStatus.ready, OrderStatus.cancelled],
-	[OrderStatus.ready]: [OrderStatus.completed, OrderStatus.cancelled],
-	[OrderStatus.completed]: [],
-	[OrderStatus.cancelled]: [],
+  [OrderStatus.queued]: [OrderStatus.preparing, OrderStatus.cancelled],
+  [OrderStatus.preparing]: [OrderStatus.ready, OrderStatus.cancelled],
+  [OrderStatus.ready]: [OrderStatus.completed, OrderStatus.cancelled],
+  [OrderStatus.completed]: [],
+  [OrderStatus.cancelled]: [],
 };
 
 @Injectable()
 export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getOrders() {
+  async getOrders(restaurantId: number) {
     const orders = await this.prisma.order.findMany({
-      orderBy: { orderDate: 'desc' },
+      where: { restaurantId },
+      orderBy: { orderDate: "desc" },
       include: {
         table: true,
         orderDetails: {
@@ -41,9 +47,9 @@ export class OrdersService {
     return orders.map((order) => formatOrderResponse(order));
   }
 
-  async getOrder(id: number) {
+  async getOrder(id: number, restaurantId: number) {
     const order = await this.prisma.order.findUnique({
-      where: { id },
+      where: { id, restaurantId },
       include: {
         table: true,
         orderDetails: {
@@ -70,11 +76,9 @@ export class OrdersService {
 
   async create(restaurantId: number, dto: CreateOrderDto, employeeId?: number) {
     if (!dto.items?.length) {
-		throw new BadRequestException(
-			'Order must contain at least one item.',
-		);
-	}
-	validateOrderType(dto);
+      throw new BadRequestException("Order must contain at least one item.");
+    }
+    validateOrderType(dto);
 
     if (dto.tableId) {
       const table = await this.prisma.table.findUnique({
@@ -94,7 +98,9 @@ export class OrdersService {
     });
 
     if (dbItems.length !== uniqueItemIds.length) {
-      throw new BadRequestException('One or more items are invalid or unavailable');
+      throw new BadRequestException(
+        "One or more items are invalid or unavailable",
+      );
     }
 
     const itemsMap = new Map(dbItems.map((item) => [item.id, item]));
@@ -107,7 +113,9 @@ export class OrdersService {
         where: { id: { in: allModRecipeIds } },
       });
 
-      const recipesMap = new Map(dbRecipes.map((recipe) => [recipe.id, recipe]));
+      const recipesMap = new Map(
+        dbRecipes.map((recipe) => [recipe.id, recipe]),
+      );
 
       for (const itemDto of dto.items) {
         for (const modification of itemDto.modifications ?? []) {
@@ -182,9 +190,13 @@ export class OrdersService {
     );
   }
 
-  async updateOrderStatus(id: number, newStatus: OrderStatus) {
+  async updateOrderStatus(
+    id: number,
+    newStatus: OrderStatus,
+    restaurantId: number,
+  ) {
     const order = await this.prisma.order.findUnique({
-      where: { id },
+      where: { id, restaurantId },
       include: {
         orderDetails: {
           include: {
@@ -218,21 +230,20 @@ export class OrdersService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-		const claimedOrder = await tx.order.updateMany({
-			where: {
-				id,
-				status: order.status,
-			},
-			data: {
-				status: newStatus,
-			},
-		});
+      const claimedOrder = await tx.order.updateMany({
+        where: {
+          id,
+          restaurantId,
+          status: order.status,
+        },
+        data: {
+          status: newStatus,
+        },
+      });
 
-		if (claimedOrder.count !== 1) {
-			throw new ConflictException(
-				'The order status has already changed',
-			);
-		}
+      if (claimedOrder.count !== 1) {
+        throw new ConflictException("The order status has already changed");
+      }
 
       if (newStatus === OrderStatus.preparing) {
         const stockDeductions = new Map<number, Prisma.Decimal>();
@@ -253,7 +264,8 @@ export class OrdersService {
               );
 
               const currentTotal =
-                stockDeductions.get(recipe.ingredientId) ?? new Prisma.Decimal(0);
+                stockDeductions.get(recipe.ingredientId) ??
+                new Prisma.Decimal(0);
 
               stockDeductions.set(
                 recipe.ingredientId,
@@ -263,7 +275,10 @@ export class OrdersService {
           }
         }
 
-        for (const [ingredientId, quantityToDeduct] of stockDeductions.entries()) {
+        for (const [
+          ingredientId,
+          quantityToDeduct,
+        ] of stockDeductions.entries()) {
           await tx.ingredient.update({
             where: { id: ingredientId },
             data: {
@@ -275,15 +290,15 @@ export class OrdersService {
         }
       }
 
-		return tx.order.update({
-			where: { id },
-			data: {
-				statusHistory: {
-				create: { status: newStatus },
-				},
-			},
-			include: { statusHistory: true },
-		});
+      return tx.order.update({
+        where: { id, restaurantId },
+        data: {
+          statusHistory: {
+            create: { status: newStatus },
+          },
+        },
+        include: { statusHistory: true },
+      });
     });
   }
 }

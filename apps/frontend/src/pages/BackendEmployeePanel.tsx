@@ -46,13 +46,6 @@ export function BackendEmployeePanel({
         </a>
       </section>
     );
-  if (!import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_PANEL !== "true")
-    return (
-      <section className="mx-auto max-w-xl px-5 py-36">
-        <h1 className="font-display text-4xl">{copy.staffPanel}</h1>
-        <p className="mt-5">{copy.panelPending}</p>
-      </section>
-    );
   const { staff } = auth.user;
   const session: EmployeeSession = {
     userId: Number(auth.user.id),

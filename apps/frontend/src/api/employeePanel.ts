@@ -128,7 +128,7 @@ export async function fetchPanelData(signal?: AbortSignal): Promise<PanelData> {
     id: row.id,
     name: String(row.name),
     active: Boolean(row.active),
-    email: String(row.email),
+    email: String(row.email ?? ""),
     phone: String(row.phone ?? ""),
     position: String(row.position),
     role: "empleado",

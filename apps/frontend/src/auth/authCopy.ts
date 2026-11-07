@@ -30,8 +30,6 @@ export const authCopy = {
       "Tu cuenta está activa. El acceso del personal lo asigna el equipo del restaurante.",
     staff: "Sesión del personal",
     noAccess: "Esta cuenta no tiene acceso al panel de empleados.",
-    panelPending:
-      "El panel conectado sigue desactivado en producción mientras se integran los permisos del servidor.",
     emailError: "Introduce un correo válido de hasta 254 caracteres.",
     passwordError: "La contraseña debe tener entre 12 y 128 caracteres.",
     confirmError: "Las contraseñas no coinciden.",
@@ -86,8 +84,6 @@ export const authCopy = {
       "Your account is active. Staff access is assigned by the restaurant team.",
     staff: "Staff session",
     noAccess: "This account does not have staff dashboard access.",
-    panelPending:
-      "The connected dashboard remains disabled in production while server permissions are integrated.",
     emailError: "Enter a valid email address of up to 254 characters.",
     passwordError: "The password must contain 12 to 128 characters.",
     confirmError: "The passwords do not match.",
@@ -140,8 +136,6 @@ export const authCopy = {
       "A sua conta está ativa. O acesso do pessoal é atribuído pela equipa do restaurante.",
     staff: "Sessão do pessoal",
     noAccess: "Esta conta não tem acesso ao painel de funcionários.",
-    panelPending:
-      "O painel ligado ao servidor continua desativado em produção enquanto as permissões são integradas.",
     emailError: "Introduza um email válido com até 254 caracteres.",
     passwordError: "A palavra-passe deve ter entre 12 e 128 caracteres.",
     confirmError: "As palavras-passe não coincidem.",

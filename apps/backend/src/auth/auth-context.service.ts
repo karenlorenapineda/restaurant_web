@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { PrismaService } from "../database/prisma.service";
 import { prismaUserId } from "./prisma-auth-id";
 export type PanelRole = "admin" | "cocina" | "empleado";
-// View selection only. Endpoint authorization is a separate, pending integration.
+// Explicit role policy shared by session views and server permissions.
 export function panelRole(
   systemKey: string | null,
   name: string,

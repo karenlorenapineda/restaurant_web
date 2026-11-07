@@ -1,7 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../database/prisma.service';
-import { ChatCryptoService } from './chat-crypto.service';
-import { SendMessageDto } from './dto/send-message.dto';
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { PrismaService } from "../database/prisma.service";
+import { ChatCryptoService } from "./chat-crypto.service";
+import { SendMessageDto } from "./dto/send-message.dto";
 
 @Injectable()
 export class ChatService {
@@ -10,12 +10,12 @@ export class ChatService {
     private readonly crypto: ChatCryptoService,
   ) {}
 
-  async sendMessage(dto: SendMessageDto) {
+  async sendMessage(dto: SendMessageDto & { senderId: number }) {
     const receiver = await this.prisma.user.findUnique({
       where: { id: dto.receiverId },
     });
     if (!receiver) {
-      throw new NotFoundException('Receiver user not found');
+      throw new NotFoundException("Receiver user not found");
     }
 
     const encryptedMessage = this.crypto.encrypt(dto.message);
@@ -29,11 +29,11 @@ export class ChatService {
     });
 
     return {
-		id: saved.id,
-		senderId: saved.senderId,
-		receiverId: saved.receiverId,
-		message: dto.message,
-		sentAt: saved.sentAt
+      id: saved.id,
+      senderId: saved.senderId,
+      receiverId: saved.receiverId,
+      message: dto.message,
+      sentAt: saved.sentAt,
     };
   }
 
@@ -45,15 +45,15 @@ export class ChatService {
           { senderId: userB, receiverId: userA },
         ],
       },
-      orderBy: { sentAt: 'asc' },
+      orderBy: { sentAt: "asc" },
     });
 
     return messages.map((msg) => ({
-		id: msg.id,
-		senderId: msg.senderId,
-		receiverId: msg.receiverId,
-		message: this.crypto.decrypt(msg.message),
-		sentAt: msg.sentAt
+      id: msg.id,
+      senderId: msg.senderId,
+      receiverId: msg.receiverId,
+      message: this.crypto.decrypt(msg.message),
+      sentAt: msg.sentAt,
     }));
   }
 }

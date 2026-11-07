@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  ConflictException,
+} from "@nestjs/common";
 import { PrismaService } from "../database/prisma.service";
 import { UpdateEmployeeDto } from "./dto/update-employee.dto";
 import { CreateEmployeeDto } from "./dto/create-employee.dto";
@@ -15,18 +20,28 @@ export class EmployeesService {
     });
   }
 
-  async getEmployees() {
-    const employess = await this.prisma.employee.findMany({
-      include: {
+  async getEmployees(restaurantId: number, management: boolean) {
+    const employees = await this.prisma.employee.findMany({
+      where: {
+        restaurantId,
+        ...(!management ? { isActive: true, user: { isActive: true } } : {}),
+      },
+      select: {
+        id: true,
+        userId: true,
+        firstName: true,
+        lastName: true,
+        positionId: true,
+        restaurantId: true,
+        isActive: true,
+        phone: management,
         user: {
-          include: {
-            role: true,
-          },
+          select: { email: management, role: { select: { name: true } } },
         },
-        position: true,
+        position: { select: { name: true } },
       },
     });
-    return employess.map((employee) => ({
+    return employees.map((employee) => ({
       id: employee.id,
       userId: employee.userId,
       firstName: employee.firstName,
@@ -34,24 +49,35 @@ export class EmployeesService {
       positionId: employee.positionId,
       restaurantId: employee.restaurantId,
       name: `${employee.firstName} ${employee.lastName}`,
-      phone: employee.phone,
       active: employee.isActive,
-      email: employee.user.email,
       position: employee.position.name,
       role: employee.user.role.name,
+      ...(management
+        ? { phone: employee.phone, email: employee.user.email }
+        : {}),
     }));
   }
 
-  async createEmployee(data: CreateEmployeeDto) {
-    return await this.prisma.employee.create({
-      data: data,
+  async createEmployee(data: CreateEmployeeDto, restaurantId: number) {
+    if (data.restaurantId !== restaurantId)
+      throw new ForbiddenException("Cannot assign another restaurant");
+    const user = await this.prisma.user.findFirst({
+      where: { id: data.userId, isActive: true, employee: null },
+      select: { id: true },
     });
+    if (!user)
+      throw new ConflictException("An active unassigned account is required");
+    return this.prisma.employee.create({ data: { ...data, restaurantId } });
   }
 
-  async updateEmployee(id: number, data: UpdateEmployeeDto) {
+  async updateEmployee(
+    id: number,
+    data: UpdateEmployeeDto,
+    restaurantId: number,
+  ) {
     try {
       return await this.prisma.employee.update({
-        where: { id: id },
+        where: { id, restaurantId },
         data: data,
       });
     } catch (error) {
@@ -62,10 +88,10 @@ export class EmployeesService {
     }
   }
 
-  async activateEmployee(id: number) {
+  async activateEmployee(id: number, restaurantId: number) {
     try {
       return await this.prisma.employee.update({
-        where: { id: id },
+        where: { id, restaurantId },
         data: {
           isActive: true,
           terminationDate: null,
@@ -79,10 +105,10 @@ export class EmployeesService {
     }
   }
 
-  async deactivateEmployee(id: number) {
+  async deactivateEmployee(id: number, restaurantId: number) {
     try {
       return await this.prisma.employee.update({
-        where: { id: id },
+        where: { id, restaurantId },
         data: {
           isActive: false,
           terminationDate: new Date(),

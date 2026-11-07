@@ -1,16 +1,37 @@
 // Test fixtures only. No deletes and no writes outside the named integration DB.
+const {
+  PasswordHasher,
+} = require("../apps/backend/dist/auth/password/password-hasher.js");
 const { PrismaClient } = require("@prisma/client");
 if (
   new URL(process.env.DATABASE_URL || "http://invalid").pathname !==
   "/picasso_integration"
 )
   throw new Error("Use only the disposable picasso_integration database");
+if (
+  !["localhost", "127.0.0.1"].includes(
+    new URL(process.env.DATABASE_URL).hostname,
+  )
+)
+  throw new Error("Integration database must be local");
 const prisma = new PrismaClient();
 async function main() {
+  const password = process.env.INTEGRATION_TEST_PASSWORD;
+  if (
+    typeof password !== "string" ||
+    password.length < 12 ||
+    password.length > 128
+  )
+    throw new Error(
+      "Set INTEGRATION_TEST_PASSWORD (12-128 characters) for these isolated accounts",
+    );
+  const passwordHash = await new PasswordHasher().hash(password);
   const data = await prisma.$transaction(async (tx) => {
     const role =
-      (await tx.userRole.findUnique({ where: { id: 1 } })) ??
-      (await tx.userRole.create({ data: { name: "Integration admin" } }));
+      (await tx.userRole.findUnique({ where: { systemKey: "admin" } })) ??
+      (await tx.userRole.create({
+        data: { name: "Integration admin", systemKey: "admin" },
+      }));
     const language =
       (await tx.language.findUnique({ where: { id: 1 } })) ??
       (await tx.language.create({ data: { code: "es", name: "Español" } }));
@@ -26,25 +47,31 @@ async function main() {
       (await tx.employeePosition.findUnique({ where: { id: 1 } })) ??
       (await tx.employeePosition.create({ data: { name: "Sala" } }));
     const sender =
-      (await tx.user.findUnique({ where: { id: 1 } })) ??
+      (await tx.user.findUnique({
+        where: { email: "one@integration.local" },
+      })) ??
       (await tx.user.create({
         data: {
           email: "one@integration.local",
           roleId: role.id,
+          passwordHash,
           languageId: language.id,
         },
       }));
     const receiver =
-      (await tx.user.findUnique({ where: { id: 2 } })) ??
+      (await tx.user.findUnique({
+        where: { email: "two@integration.local" },
+      })) ??
       (await tx.user.create({
         data: {
           email: "two@integration.local",
           roleId: role.id,
+          passwordHash,
           languageId: language.id,
         },
       }));
     const employee =
-      (await tx.employee.findUnique({ where: { id: 1 } })) ??
+      (await tx.employee.findUnique({ where: { userId: sender.id } })) ??
       (await tx.employee.create({
         data: {
           userId: sender.id,
@@ -65,10 +92,11 @@ async function main() {
           positionId: position.id,
         },
       }));
-    if (restaurant.id !== 1 || employee.id !== 1)
-      throw new Error(
-        "The current temporary backend session requires restaurant 1 and employee 1",
-      );
+    // Only these explicitly named disposable test accounts are updated.
+    await tx.user.updateMany({
+      where: { id: { in: [sender.id, receiver.id] } },
+      data: { passwordHash, roleId: role.id },
+    });
     const category =
       (await tx.menuCategory.findFirst({ where: { name: "Integración" } })) ??
       (await tx.menuCategory.create({ data: { name: "Integración" } }));

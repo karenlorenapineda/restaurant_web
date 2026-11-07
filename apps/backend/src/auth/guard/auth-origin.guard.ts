@@ -11,26 +11,34 @@ export class AuthOriginGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<Request>();
     if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return true;
-    if (request.get("sec-fetch-site") === "cross-site")
-      throw new ForbiddenException(
-        "Cross-site authentication requests are not allowed",
-      );
-    const origin = request.get("origin");
-    if (origin) {
-      try {
-        const url = new URL(origin);
-        if (
-          !["https:", "http:"].includes(url.protocol) ||
-          url.origin !== origin ||
-          url.host !== request.get("host")
-        )
-          throw new Error("Invalid origin");
-      } catch {
-        throw new ForbiddenException(
-          "Cross-origin authentication requests are not allowed",
-        );
-      }
-    }
+    assertSameOrigin({
+      origin: request.get("origin"),
+      host: request.get("host"),
+      secFetchSite: request.get("sec-fetch-site"),
+    });
     return true;
+  }
+}
+
+export function assertSameOrigin(headers: {
+  origin?: string;
+  host?: string;
+  secFetchSite?: string;
+}) {
+  if (headers.secFetchSite === "cross-site")
+    throw new ForbiddenException("Cross-site requests are not allowed");
+  const origin = headers.origin;
+  if (origin) {
+    try {
+      const url = new URL(origin);
+      if (
+        !["https:", "http:"].includes(url.protocol) ||
+        url.origin !== origin ||
+        url.host !== headers.host
+      )
+        throw new Error("Invalid origin");
+    } catch {
+      throw new ForbiddenException("Cross-origin requests are not allowed");
+    }
   }
 }

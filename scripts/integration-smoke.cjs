@@ -1,5 +1,6 @@
 // Only run against the disposable picasso_integration database.
 const assert = require("node:assert/strict");
+const { createHash, randomBytes } = require("node:crypto");
 const { spawn } = require("node:child_process");
 const { PrismaClient } = require("@prisma/client");
 const { io } = require("socket.io-client");
@@ -10,6 +11,12 @@ if (
   "/picasso_integration"
 )
   throw new Error("Use only the disposable picasso_integration database");
+if (
+  !["localhost", "127.0.0.1"].includes(
+    new URL(process.env.DATABASE_URL).hostname,
+  )
+)
+  throw new Error("Integration database must be local");
 const prisma = new PrismaClient();
 const port = 3001;
 const backendBase = `http://127.0.0.1:${port}`;
@@ -18,11 +25,27 @@ const base = `http://127.0.0.1:${frontendPort}`;
 let frontend;
 let backend;
 const clients = [];
+let sessionCookie;
+async function fixtureSession(userId) {
+  const token = randomBytes(32).toString("base64url");
+  await prisma.authSession.create({
+    data: {
+      userId,
+      tokenHash: createHash("sha256").update(token).digest("hex"),
+      expiresAt: new Date(Date.now() + 3600000),
+    },
+  });
+  return "picasso_session=" + token;
+}
 async function api(path, method = "GET", body) {
   const response = await fetch(`${base}/api/${path}`, {
     method,
     signal: AbortSignal.timeout(10000),
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: sessionCookie,
+      Origin: base,
+    },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const data = await response.json();
@@ -38,9 +61,10 @@ const emit = (socket, event, payload) =>
         error ? reject(error) : resolve(data),
       ),
   );
-async function connect() {
+async function connect(cookie = sessionCookie) {
   const client = io(base, {
     transports: ["websocket"],
+    extraHeaders: { Cookie: cookie, Origin: base },
     timeout: 5000,
     reconnection: false,
   });
@@ -114,7 +138,9 @@ async function main() {
   await checkPort(port);
   await checkPort(frontendPort);
   assert.equal(await prisma.user.count(), 0, "Use a fresh disposable database");
-  const role = await prisma.userRole.create({ data: { name: "Integration" } });
+  const role = await prisma.userRole.create({
+    data: { name: "Integration", systemKey: "admin" },
+  });
   const language = await prisma.language.create({
     data: { code: "es", name: "Español" },
   });
@@ -138,6 +164,8 @@ async function main() {
       languageId: language.id,
     },
   });
+  sessionCookie = await fixtureSession(user.id);
+  const otherCookie = await fixtureSession(other.id);
   const initialEmployee = await prisma.employee.create({
     data: {
       firstName: "Test",
@@ -252,12 +280,20 @@ async function main() {
   const statusResponses = await Promise.all([
     fetch(`${base}/api/orders/${order.id}/status`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: sessionCookie,
+        Origin: base,
+      },
       body: JSON.stringify({ status: "preparing" }),
     }),
     fetch(`${base}/api/orders/${order.id}/status`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: sessionCookie,
+        Origin: base,
+      },
       body: JSON.stringify({ status: "preparing" }),
     }),
   ]);
@@ -273,21 +309,20 @@ async function main() {
   await api("recipes", "PATCH", {
     ingredients: [{ id: recipe.id, quantity: 90 }],
   });
-  await api(`employees/${initialEmployee.id}/deactivate`, "PATCH");
+  await api(`employees/${createdEmployee.id}/deactivate`, "PATCH");
   assert.equal(
-    (await api("employees")).find((row) => row.id === initialEmployee.id)
+    (await api("employees")).find((row) => row.id === createdEmployee.id)
       .active,
     false,
   );
-  await api(`employees/${initialEmployee.id}/activate`, "PATCH");
+  await api(`employees/${createdEmployee.id}/activate`, "PATCH");
   const sender = await connect();
-  const receiver = await connect();
+  const receiver = await connect(otherCookie);
   await emit(receiver, "join", { userId: other.id });
   const delivered = new Promise((resolve) =>
     receiver.once("newMessage", resolve),
   );
   const ack = await emit(sender, "sendMessage", {
-    senderId: user.id,
     receiverId: other.id,
     message: "Integration hello",
   });
@@ -327,14 +362,13 @@ async function main() {
     (await api(`chat/conversation/${user.id}/${other.id}`))[0].message,
     "Integration hello",
   );
-  const reconnectedReceiver = await connect();
+  const reconnectedReceiver = await connect(otherCookie);
   await emit(reconnectedReceiver, "join", { userId: other.id });
   const afterRestart = new Promise((resolve) =>
     reconnectedReceiver.once("newMessage", resolve),
   );
   const reconnectedSender = await connect();
   await emit(reconnectedSender, "sendMessage", {
-    senderId: user.id,
     receiverId: other.id,
     message: "After restart",
   });

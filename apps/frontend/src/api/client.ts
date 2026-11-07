@@ -127,7 +127,7 @@ export async function listRows(
       );
     if (path === "employees")
       return (
-        text(row.email) &&
+        optionalText(row.email) &&
         optionalText(row.phone) &&
         text(row.position) &&
         text(row.role) &&

@@ -1,6 +1,6 @@
 # Inventory API
 
-Artículos como vasos o servilletas; pedidos no los descuenta automáticamente. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Autenticación pendiente de integración.
+Artículos como vasos o servilletas; pedidos no los descuenta automáticamente. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Lecturas para personal activo; escrituras para administración. Catálogo compartido. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
 
 ## GET /api/inventory
 
@@ -12,14 +12,14 @@ Sin body.
 
 ```json
 [
- {
-  "id": 7,
-  "const": "$200 COP",
-  "name": "Vasos",
-  "stock": "100",
-  "threshold": "20",
-  "unit": "ud"
- }
+  {
+    "id": 7,
+    "const": "$200 COP",
+    "name": "Vasos",
+    "stock": "100",
+    "threshold": "20",
+    "unit": "ud"
+  }
 ]
 ```
 
@@ -31,11 +31,11 @@ Crear un registro (201).
 
 ```json
 {
- "name": "Vasos",
- "unitId": 3,
- "unitCost": 200,
- "currentStock": 100,
- "minimumStock": 20
+  "name": "Vasos",
+  "unitId": 3,
+  "unitCost": 200,
+  "currentStock": 100,
+  "minimumStock": 20
 }
 ```
 
@@ -43,12 +43,12 @@ Crear un registro (201).
 
 ```json
 {
- "id": 7,
- "name": "Vasos",
- "unitId": 3,
- "unitCost": "200",
- "currentStock": "100",
- "minimumStock": "20"
+  "id": 7,
+  "name": "Vasos",
+  "unitId": 3,
+  "unitCost": "200",
+  "currentStock": "100",
+  "minimumStock": "20"
 }
 ```
 
@@ -60,7 +60,7 @@ Editar solo los campos enviados (200).
 
 ```json
 {
- "currentStock": 3
+  "currentStock": 3
 }
 ```
 
@@ -68,12 +68,12 @@ Editar solo los campos enviados (200).
 
 ```json
 {
- "id": 7,
- "name": "Vasos",
- "unitId": 3,
- "unitCost": "200",
- "currentStock": "3",
- "minimumStock": "20"
+  "id": 7,
+  "name": "Vasos",
+  "unitId": 3,
+  "unitCost": "200",
+  "currentStock": "3",
+  "minimumStock": "20"
 }
 ```
 
@@ -87,12 +87,12 @@ Sin body.
 
 ```json
 {
- "id": 7,
- "name": "Vasos",
- "unitId": 3,
- "unitCost": "200",
- "currentStock": "100",
- "minimumStock": "20"
+  "id": 7,
+  "name": "Vasos",
+  "unitId": 3,
+  "unitCost": "200",
+  "currentStock": "100",
+  "minimumStock": "20"
 }
 ```
 

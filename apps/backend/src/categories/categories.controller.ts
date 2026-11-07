@@ -1,12 +1,14 @@
-import { Controller, Get } from '@nestjs/common';
-import { CategoriesService } from './categories.service';
+import { PublicRoute } from "../auth/permissions/access-policy";
+import { Controller, Get } from "@nestjs/common";
+import { CategoriesService } from "./categories.service";
 
-@Controller('categories')
+@PublicRoute()
+@Controller("categories")
 export class CategoriesController {
-	constructor(private readonly categoryService: CategoriesService){}
+  constructor(private readonly categoryService: CategoriesService) {}
 
-	@Get()
-	getCategories(){
-		return this.categoryService.getCategories();
-	}
+  @Get()
+  getCategories() {
+    return this.categoryService.getCategories();
+  }
 }

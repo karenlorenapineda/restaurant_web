@@ -1,6 +1,9 @@
+import { APP_GUARD } from "@nestjs/core";
+import { AccessPolicyGuard } from "./permissions/access-policy.guard";
+import { StaffAccessService } from "./permissions/staff-access.service";
 import { AuthContextController } from "./auth-context.controller";
 import { AuthContextService } from "./auth-context.service";
-import { Module } from "@nestjs/common";
+import { Global, Module } from "@nestjs/common";
 import { DatabaseModule } from "../database/database.module";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
@@ -13,11 +16,14 @@ import { AUTH_USER_REPOSITORY } from "./users/auth-user.repository";
 import { AUTH_SESSION_REPOSITORY } from "./session/auth-session.repository";
 import { PrismaAuthUserRepository } from "./users/prisma-auth-user.repository";
 import { PrismaAuthSessionRepository } from "./session/prisma-auth-session.repository";
+@Global()
 @Module({
   imports: [DatabaseModule],
   controllers: [AuthController, AuthContextController],
   providers: [
     AuthService,
+    StaffAccessService,
+    { provide: APP_GUARD, useClass: AccessPolicyGuard },
     AuthContextService,
     PasswordHasher,
     SessionTokenService,
@@ -27,6 +33,11 @@ import { PrismaAuthSessionRepository } from "./session/prisma-auth-session.repos
     { provide: AUTH_USER_REPOSITORY, useClass: PrismaAuthUserRepository },
     { provide: AUTH_SESSION_REPOSITORY, useClass: PrismaAuthSessionRepository },
   ],
-  exports: [AuthService, AuthSessionService, SessionAuthGuard],
+  exports: [
+    AuthService,
+    AuthSessionService,
+    SessionAuthGuard,
+    StaffAccessService,
+  ],
 })
 export class AuthModule {}

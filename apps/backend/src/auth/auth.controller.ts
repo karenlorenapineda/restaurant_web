@@ -1,3 +1,4 @@
+import { PublicRoute } from "./permissions/access-policy";
 import { Header } from "@nestjs/common";
 import { AuthOriginGuard } from "./guard/auth-origin.guard";
 import {
@@ -27,6 +28,7 @@ import {
   SESSION_COOKIE_OPTIONS,
 } from "./session/session-cookie";
 
+@PublicRoute()
 @Controller("auth")
 @UseGuards(AuthOriginGuard)
 export class AuthController {

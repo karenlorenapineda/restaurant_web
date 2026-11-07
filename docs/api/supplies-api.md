@@ -1,6 +1,6 @@
 # Supplies API
 
-Ingredientes usados por recetas; pedidos los descuenta al pasar a `preparing`. Si están usados por recetas, DELETE responde 409 y no elimina. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Autenticación pendiente de integración.
+Ingredientes usados por recetas; pedidos los descuenta al pasar a `preparing`. Si están usados por recetas, DELETE responde 409 y no elimina. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Lecturas para personal activo; escrituras para administración. Catálogo compartido. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
 
 ## GET /api/supplies
 
@@ -12,14 +12,14 @@ Sin body.
 
 ```json
 [
- {
-  "id": 5,
-  "const": "$4.000 COP",
-  "name": "Harina",
-  "stock": "2",
-  "threshold": "0.5",
-  "unit": "kg"
- }
+  {
+    "id": 5,
+    "const": "$4.000 COP",
+    "name": "Harina",
+    "stock": "2",
+    "threshold": "0.5",
+    "unit": "kg"
+  }
 ]
 ```
 
@@ -31,11 +31,11 @@ Crear un registro (201).
 
 ```json
 {
- "name": "Harina",
- "unitId": 2,
- "unitCost": 4000,
- "currentStock": 2,
- "minimumStock": 0.5
+  "name": "Harina",
+  "unitId": 2,
+  "unitCost": 4000,
+  "currentStock": 2,
+  "minimumStock": 0.5
 }
 ```
 
@@ -43,12 +43,12 @@ Crear un registro (201).
 
 ```json
 {
- "id": 5,
- "name": "Harina",
- "unitId": 2,
- "unitCost": "4000",
- "currentStock": "2",
- "minimumStock": "0.5"
+  "id": 5,
+  "name": "Harina",
+  "unitId": 2,
+  "unitCost": "4000",
+  "currentStock": "2",
+  "minimumStock": "0.5"
 }
 ```
 
@@ -60,7 +60,7 @@ Editar solo los campos enviados (200).
 
 ```json
 {
- "currentStock": 3
+  "currentStock": 3
 }
 ```
 
@@ -68,12 +68,12 @@ Editar solo los campos enviados (200).
 
 ```json
 {
- "id": 5,
- "name": "Harina",
- "unitId": 2,
- "unitCost": "4000",
- "currentStock": "3",
- "minimumStock": "0.5"
+  "id": 5,
+  "name": "Harina",
+  "unitId": 2,
+  "unitCost": "4000",
+  "currentStock": "3",
+  "minimumStock": "0.5"
 }
 ```
 
@@ -87,12 +87,12 @@ Sin body.
 
 ```json
 {
- "id": 5,
- "name": "Harina",
- "unitId": 2,
- "unitCost": "4000",
- "currentStock": "2",
- "minimumStock": "0.5"
+  "id": 5,
+  "name": "Harina",
+  "unitId": 2,
+  "unitCost": "4000",
+  "currentStock": "2",
+  "minimumStock": "0.5"
 }
 ```
 

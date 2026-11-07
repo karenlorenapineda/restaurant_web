@@ -36,6 +36,7 @@ beforeEach(() => {
 afterEach(() => {
   setLocale("es");
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   window.history.replaceState({}, "", "/");
 });
 function page(mode: "login" | "register" | "account" = "login") {
@@ -394,10 +395,12 @@ it("does not restore an old session when a pending refresh finishes after logout
     screen.getByRole("heading", { name: "Accede a tu cuenta" }),
   ).toBeInTheDocument();
 });
-it("keeps the production panel closed until server permissions are integrated", async () => {
+it("opens the production panel only after verifying the real staff session", async () => {
   vi.stubEnv("DEV", false);
   vi.stubEnv("VITE_ENABLE_DEV_PANEL", "false");
-  const fetch = vi.fn(async (_url: string) => response(staff));
+  const fetch = vi.fn(async (url: string) =>
+    response(url === "/api/auth/session" ? staff : []),
+  );
   vi.stubGlobal("fetch", fetch);
   render(
     <AuthProvider>
@@ -405,11 +408,51 @@ it("keeps the production panel closed until server permissions are integrated", 
     </AuthProvider>,
   );
   expect(
-    await screen.findByText(
-      "El panel conectado sigue desactivado en producción mientras se integran los permisos del servidor.",
-    ),
+    await screen.findByRole("heading", { name: "Ana García" }),
   ).toBeInTheDocument();
-  expect(fetch.mock.calls.every(([url]) => url === "/api/auth/session")).toBe(
-    true,
+  await waitFor(() =>
+    expect(
+      fetch.mock.calls.some(([url]) => url === "/api/menu/management"),
+    ).toBe(true),
   );
+  expect(
+    screen.queryByRole("combobox", { name: /rol/i }),
+  ).not.toBeInTheDocument();
+});
+it("loads a read-only directory without requiring coworkers' private contact details", async () => {
+  const fetch = vi.fn(async (url: string) =>
+    response(
+      url === "/api/auth/session"
+        ? staff
+        : url === "/api/employees"
+          ? [
+              {
+                id: 31,
+                userId: 7,
+                restaurantId: 1,
+                name: "Ana García",
+                position: "Cocina",
+                role: "Cocinero",
+                active: true,
+              },
+            ]
+          : [],
+    ),
+  );
+  vi.stubGlobal("fetch", fetch);
+  render(
+    <AuthProvider>
+      <BackendEmployeePanel />
+    </AuthProvider>,
+  );
+  await screen.findByRole("heading", { name: "Ana García" });
+  await waitFor(() =>
+    expect(fetch.mock.calls.some(([url]) => url === "/api/employees")).toBe(
+      true,
+    ),
+  );
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Actualizar" })).toBeEnabled(),
+  );
+  expect(screen.queryByText("Invalid API response")).not.toBeInTheDocument();
 });

@@ -4,7 +4,7 @@ Rama: `feature/authentication-integration`. Conserva la base del compañero de `
 
 ## Rutas
 
-`AuthModule` registra controlador, servicios y adaptadores Prisma. El frontend ya utiliza estas rutas y el contexto de sesión. Los permisos de negocio son el siguiente paso.
+`AuthModule` registra controlador, servicios y adaptadores Prisma. El frontend ya utiliza estas rutas y el contexto de sesión. Los permisos de negocio comprueban sesión, rol y contexto activo en cada petición.
 
 | Ruta                      | Resultado                                                                                                 |
 | ------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -16,7 +16,7 @@ Rama: `feature/authentication-integration`. Conserva la base del compañero de `
 
 Registro: email normalizado y contraseña de 12 a 128 caracteres. El formulario público no acepta rol, idioma ni restaurante. La migración crea el rol identificado por `systemKey=public_customer` y un idioma español si no existe. Registrar no asigna empleados ni restaurantes. Los IDs numéricos de los roles no indican permisos: nunca asumir que el ID 1 sea administrador.
 
-Las interfaces originales conservan IDs de texto y los adaptadores validan su conversión a enteros positivos de PostgreSQL. Las respuestas públicas no incluyen hashes, tokens, roles internos ni otros usuarios.
+Las interfaces originales conservan IDs de texto y los adaptadores validan su conversión a enteros positivos de PostgreSQL. Registro y login no incluyen hashes, tokens, roles internos ni otros usuarios. El contexto de sesión devuelve únicamente el rol y empleado del propio usuario.
 
 ## Sesiones y protección
 
@@ -36,7 +36,7 @@ No se aplicó a las bases habituales. No ejecutar `prisma migrate reset` sobre u
 
 ## Verificación
 
-Compilación completa, 357 pruebas de backend y 116 de frontend pasando.
+Compilación completa, 392 pruebas de backend y 117 de frontend pasando.
 
 `scripts/auth-integration-smoke.cjs` ejecuta PostgreSQL y HTTPS reales con certificado local validado. Parte de una base nueva y vacía llamada `picasso_auth_integration`, aplica primero las siete migraciones antiguas, crea una cuenta y rol de personal de prueba y aplica la nueva. Verifica que se conservan email, hash y rol.
 
@@ -46,9 +46,8 @@ Para repetir: crear una base desechable nueva y vacía, compilar el backend y ej
 
 ## Pendiente
 
-1. Permisos por rol/restaurante en HTTP y WebSocket y sustitución de la identidad temporal en pedidos. Comprobar empleados activos y acceso a cada conversación.
-2. Límites de intentos y medidas operativas antes de exponer el login al público.
-3. Rutas y configuración de Google OAuth y almacenamiento temporal de state/nonce/PKCE.
+1. Límites de intentos y medidas operativas antes de exponer el login al público. Configurar una clave de chat propia (`CHAT_ENCRYPTION_KEY`) y su gestión antes de usar datos reales; el adaptador heredado conserva un valor de prueba por defecto.
+2. Rutas y configuración de Google OAuth y almacenamiento temporal de state/nonce/PKCE.
 
 ## Frontend conectado
 
@@ -58,9 +57,33 @@ Para repetir: crear una base desechable nueva y vacía, compilar el backend y ej
 - Logout admite 204, retira los datos de cuenta y evita que una respuesta pendiente restaure una sesión cerrada. Si falla en el servidor, no se presenta como completado.
 - `/empleados` en modo API exige una sesión y un contexto de empleado activo de un restaurante activo. Un cliente o rol desconocido no carga los catálogos del panel. El selector de roles queda solo en la demostración de datos locales.
 - La vista se deriva en servidor de roles explícitos de la base: administrador, cocina y sala; el ID numérico del rol no decide acceso. Roles no reconocidos (incluido Gerente hasta definir su política) no habilitan el panel.
-- El emisor del chat del frontend es el usuario autenticado. El servidor aún debe comprobar identidad y permisos en sus endpoints y sockets en el siguiente paso.
-- El panel sigue desactivado en el build de producción, salvo la opción existente para entornos aislados `VITE_ENABLE_DEV_PANEL=true`, mientras se conectan las comprobaciones de permisos del servidor. No exponerlo al público todavía.
+- El emisor del chat se deriva de la sesión en el servidor. HTTP y WebSocket rechazan suplantación y acceso a conversaciones de terceros o de otro restaurante.
+- El panel API funciona también en el build de producción, tras verificar la sesión y el empleado activo. El permiso se vuelve a comprobar en el servidor; ninguna variable del frontend permite saltárselo. La demostración local conserva su configuración separada.
 
 Vite y Nginx conservan el Host original, incluido su puerto, para que las peticiones del frontend pasen la comprobación de origen del backend. Las rutas de autenticación usan Cache-Control no-store y sus peticiones evitan caché.
 
 La prueba HTTPS real con Nginx y un gestor automático de cookies se ha ejecutado en el proyecto Docker aislado `picasso-auth-ui-validation-20261105`, en el puerto 18446. Verificó registro/login/session/logout, contexto del propio empleado, rechazo de selección de otro usuario y carga del frontend construido. No constituye una revisión visual en navegador. Las bases y servicios habituales se mantuvieron intactos.
+
+## Permisos HTTP y WebSocket
+
+`AccessPolicyGuard` es global: solo son públicas las rutas declaradas de salud, carta/destacados, categorías y autenticación. `me` y `session` mantienen además su comprobación de sesión. Una ruta nueva sin política explícita queda cerrada. Las respuestas internas usan `Cache-Control: no-store`; las mutaciones comprueban también el origen del navegador.
+
+| Acción                                                                 | Administración | Sala                    | Cocina                  | Cuenta pública / rol desconocido |
+| ---------------------------------------------------------------------- | -------------- | ----------------------- | ----------------------- | -------------------------------- |
+| Carta pública                                                          | Sí             | Sí                      | Sí                      | Sí                               |
+| Consultar panel, recetas, existencias, unidades y mesas                | Sí             | Sí                      | Sí                      | No                               |
+| Editar carta, recetas, insumos e inventario                            | Sí             | No                      | No                      | No                               |
+| Directorio de compañeros activos del propio restaurante                | Sí             | Sí, sin correo/teléfono | Sí, sin correo/teléfono | No                               |
+| Gestionar empleados del propio restaurante                             | Sí             | No                      | No                      | No                               |
+| Crear pedidos con empleado/restaurante de la sesión                    | Sí             | Sí                      | No                      | No                               |
+| Consultar y cambiar estados válidos de pedidos propios del restaurante | Sí             | Sí                      | Sí                      | No                               |
+| Chat con personal activo del propio restaurante                        | Sí             | Sí                      | Sí                      | No                               |
+| Informes y exportaciones del propio restaurante                        | Sí             | No                      | No                      | No                               |
+
+Los pedidos y empleados filtran el restaurante en las consultas y escrituras, también por ID; un ID externo devuelve 404 y no modifica existencias ni historial. No se acepta elegir restaurante o empleado al crear pedidos. Crear un empleado requiere una cuenta activa sin empleado asignado y el restaurante de la sesión; no cambia el rol del usuario. Los informes usan el filtro de restaurante ya existente, forzado desde la sesión; solicitar otro restaurante devuelve 403. No se han modificado los cálculos de analytics.
+
+**Límite del modelo actual:** carta, recetas, insumos, inventario, unidades, puestos y mesas son catálogos compartidos, sin columna de restaurante. Sus lecturas requieren personal activo y sus escrituras administración cuando existen. No se presentan como inventarios independientes por sede: esa separación requeriría una migración de modelo y datos propia.
+
+El WebSocket exige cookie válida y origen permitido al conectar, permite unirse solo al canal del propio usuario y valida cada mensaje con el mismo DTO estricto de HTTP. Un `senderId` en el mensaje se rechaza. Antes de entregar un mensaje se vuelve a comprobar la sesión, rol y restaurante de cada destinatario conectado: pertenecer a una sala no conserva acceso tras logout, caducidad o baja. También se comprueba que el usuario participe en el historial solicitado. Los roles desconocidos no habilitan chat.
+
+`scripts/permissions-integration-smoke.cjs` prueba esta política con PostgreSQL, HTTPS y WebSocket sobre TLS con certificado validado. Requiere una base **nueva, local y vacía** llamada `picasso_permissions_integration`, Node >=22.12, OpenSSL y puertos 3003/18447 libres. Se ejecuta tras compilar con `DATABASE_URL` apuntando solo a esa base desechable; se niega a usar otra o una que tenga tablas. Incluye dos restaurantes, roles con IDs distintos de sus permisos, solicitudes manipuladas, logout con socket abierto, caducidad, cambios de rol y bajas. No utiliza las bases habituales.

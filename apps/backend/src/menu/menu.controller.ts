@@ -1,39 +1,62 @@
-import { Body, Controller, Get, Post, Patch, Param, Delete, ParseIntPipe } from '@nestjs/common';
-import { MenuService } from './menu.service';
-import { CreateMenuItemDto } from './dto/create-menu-item.dto';
-import { UpdateMenuItemDto } from './dto/update-menu-item.dto';
+import {
+  AllStaff,
+  StaffRoles,
+  PublicRoute,
+} from "../auth/permissions/access-policy";
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+} from "@nestjs/common";
+import { MenuService } from "./menu.service";
+import { CreateMenuItemDto } from "./dto/create-menu-item.dto";
+import { UpdateMenuItemDto } from "./dto/update-menu-item.dto";
 
-@Controller('menu')
+@AllStaff()
+@Controller("menu")
 export class MenuController {
-	constructor(private readonly menuService: MenuService) {}
-	
-	@Get()
-	getMenuSections(){
-		return this.menuService.getMenuSections();
-	}
+  constructor(private readonly menuService: MenuService) {}
 
-	@Get('featured')
-	getFeaturedMenuItems(){
-		return this.menuService.getFeaturedMenuItems();
-	}
+  @PublicRoute()
+  @Get()
+  getMenuSections() {
+    return this.menuService.getMenuSections();
+  }
 
-	@Get('management')
-	getManagementMenuData(){
-		return this.menuService.getManagementMenuData();
-	}
+  @PublicRoute()
+  @Get("featured")
+  getFeaturedMenuItems() {
+    return this.menuService.getFeaturedMenuItems();
+  }
 
-	@Post()
-	createMenuItem(@Body() newDishData: CreateMenuItemDto){
-		return this.menuService.createMenuItem(newDishData);
-	}
+  @Get("management")
+  getManagementMenuData() {
+    return this.menuService.getManagementMenuData();
+  }
 
-	@Patch(':id')
-	updateMenuItem(@Param('id', ParseIntPipe) id: number, @Body() updateData: UpdateMenuItemDto){
-		return this.menuService.updateMenuItem(id, updateData);
-	}
+  @StaffRoles("admin")
+  @Post()
+  createMenuItem(@Body() newDishData: CreateMenuItemDto) {
+    return this.menuService.createMenuItem(newDishData);
+  }
 
-	@Delete(':id')
-	deleteMenuItem(@Param('id', ParseIntPipe) id: number){
-		return this.menuService.deleteMenuItem(id);
-	}
+  @StaffRoles("admin")
+  @Patch(":id")
+  updateMenuItem(
+    @Param("id", ParseIntPipe) id: number,
+    @Body() updateData: UpdateMenuItemDto,
+  ) {
+    return this.menuService.updateMenuItem(id, updateData);
+  }
+
+  @StaffRoles("admin")
+  @Delete(":id")
+  deleteMenuItem(@Param("id", ParseIntPipe) id: number) {
+    return this.menuService.deleteMenuItem(id);
+  }
 }
