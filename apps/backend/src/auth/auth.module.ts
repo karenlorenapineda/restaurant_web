@@ -1,3 +1,6 @@
+import { GoogleOAuthController } from "./google/google-oauth.controller";
+import { GoogleOAuthConfig } from "./google/google-oauth.config";
+import { OAuthTransactionService } from "./google/oauth-transaction.service";
 import { AuthRateLimitService } from "./rate-limit/auth-rate-limit.service";
 import { AuthRateLimitGuard } from "./rate-limit/auth-rate-limit.guard";
 import { AuthRateLimitInterceptor } from "./rate-limit/auth-rate-limit.interceptor";
@@ -22,9 +25,11 @@ import { PrismaAuthSessionRepository } from "./session/prisma-auth-session.repos
 @Global()
 @Module({
   imports: [DatabaseModule],
-  controllers: [AuthController, AuthContextController],
+  controllers: [AuthController, AuthContextController, GoogleOAuthController],
   providers: [
     AuthService,
+    GoogleOAuthConfig,
+    OAuthTransactionService,
     AuthRateLimitService,
     AuthRateLimitGuard,
     AuthRateLimitInterceptor,

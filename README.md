@@ -92,3 +92,5 @@ Registro, login, usuario actual y logout utilizan sesiones persistentes y cookie
 Acceso del frontend: `/entrar`, `/registro` y `/cuenta`, en los tres idiomas. La sesión se confirma con el servidor y el panel conectado utiliza la identidad del propio empleado. HTTP y WebSocket verifican rol y restaurante; el panel conectado funciona también en producción para personal autorizado.
 
 Registro y login tienen límites persistentes por origen y cuenta. Los excesos devuelven 429 con espera visible en los tres idiomas; las cuotas sobreviven al reinicio. Incluye migración y prueba aislada por HTTPS: [límites de acceso](docs/AUTENTICACION.md#límites-de-acceso).
+
+Google OAuth conectado con estado/nonce/PKCE y sesión persistente. El botón aparece al configurar las credenciales del cliente web; sin aplicación de Google permanece deshabilitado. Activación y alcance de las pruebas: [Google OAuth](docs/OAUTH_GOOGLE.md).

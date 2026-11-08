@@ -1,3 +1,4 @@
+import { isEmail } from "class-validator";
 import { UnauthorizedException } from "@nestjs/common";
 import * as oidc from "openid-client";
 
@@ -28,18 +29,32 @@ export interface GoogleIdentity {
 }
 
 export class GoogleOAuthService {
-  private readonly configuration: Promise<oidc.Configuration>;
+  private configuration?: Promise<oidc.Configuration>;
 
-  constructor(private readonly settings: GoogleOAuthConfiguration) {
-    this.configuration = oidc.discovery(
-      GOOGLE_ISSUER,
-      settings.clientId,
-      settings.clientSecret,
-    );
+  constructor(private readonly settings: GoogleOAuthConfiguration) {}
+  private getConfiguration() {
+    if (!this.configuration) {
+      this.configuration = oidc
+        .discovery(
+          GOOGLE_ISSUER,
+          this.settings.clientId,
+          {
+            client_secret: this.settings.clientSecret,
+            id_token_signed_response_alg: "RS256",
+          },
+          undefined,
+          { timeout: 10, execute: [oidc.enableNonRepudiationChecks] },
+        )
+        .catch((error) => {
+          this.configuration = undefined;
+          throw error;
+        });
+    }
+    return this.configuration;
   }
 
   async createAuthorizationRequest(): Promise<GoogleAuthorizationRequest> {
-    const configuration = await this.configuration;
+    const configuration = await this.getConfiguration();
     const codeVerifier = oidc.randomPKCECodeVerifier();
     const codeChallenge = await oidc.calculatePKCECodeChallenge(codeVerifier);
     const state = oidc.randomState();
@@ -69,7 +84,7 @@ export class GoogleOAuthService {
     callbackUrl: URL,
     transaction: GoogleOAuthTransaction,
   ): Promise<GoogleIdentity> {
-    const configuration = await this.configuration;
+    const configuration = await this.getConfiguration();
 
     let tokens: oidc.TokenEndpointResponse & oidc.TokenEndpointResponseHelpers;
 
@@ -89,11 +104,20 @@ export class GoogleOAuthService {
     const email = claims?.email;
     const emailVerified = claims?.email_verified;
 
-    if (typeof subject !== "string" || subject.length === 0) {
+    if (
+      typeof subject !== "string" ||
+      subject.length === 0 ||
+      subject.length > 255
+    ) {
       throw new UnauthorizedException("Google identity is invalid");
     }
 
-    if (typeof email !== "string" || email.length === 0) {
+    if (
+      typeof email !== "string" ||
+      email.length === 0 ||
+      email.length > 254 ||
+      !isEmail(email.trim())
+    ) {
       throw new UnauthorizedException("Google account email is unavailable");
     }
 

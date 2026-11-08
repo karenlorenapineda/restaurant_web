@@ -8,6 +8,7 @@ jest.mock("openid-client", () => ({
   buildAuthorizationUrl: jest.fn(),
   calculatePKCECodeChallenge: jest.fn(),
   discovery: jest.fn(),
+  enableNonRepudiationChecks: jest.fn(),
   randomNonce: jest.fn(),
   randomPKCECodeVerifier: jest.fn(),
   randomState: jest.fn(),
@@ -55,7 +56,12 @@ describe("GoogleOAuthService", () => {
     expect(oidc.discovery).toHaveBeenCalledWith(
       new URL("https://accounts.google.com"),
       "google-client-id",
-      "google-client-secret",
+      {
+        client_secret: "google-client-secret",
+        id_token_signed_response_alg: "RS256",
+      },
+      undefined,
+      { timeout: 10, execute: [oidc.enableNonRepudiationChecks] },
     );
     expect(oidc.buildAuthorizationUrl).toHaveBeenCalledWith(configuration, {
       code_challenge: "calculated-code-challenge",

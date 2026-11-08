@@ -26,7 +26,7 @@ Las interfaces originales conservan IDs de texto y los adaptadores validan su co
 - Registro, login y logout rechazan orígenes de navegador de otro host/puerto, orígenes malformados y `Sec-Fetch-Site: cross-site`. Clientes sin Origin siguen admitidos.
 - Índice SQL único sobre `LOWER(email)` y unicidad de proveedor/identidad OAuth. Conflictos concurrentes devuelven 409.
 
-El cliente Google y el adaptador de su identidad se conservan. No se activan todavía rutas de inicio/callback OAuth ni credenciales del proveedor. Una cuenta OAuth sin contraseña no puede entrar con password.
+Google OAuth está conectado a las sesiones del proyecto. Las rutas y el botón se habilitan al configurar las tres variables del proveedor; sin credenciales Google aparece deshabilitado y el acceso con contraseña sigue disponible. Una cuenta OAuth sin contraseña no puede entrar con password. Ver [configuración y pruebas de Google OAuth](OAUTH_GOOGLE.md).
 
 ## Migración
 
@@ -36,7 +36,7 @@ No se aplicó a las bases habituales. No ejecutar `prisma migrate reset` sobre u
 
 ## Verificación
 
-Compilación completa, 422 pruebas de backend y 126 de frontend pasando.
+Compilación completa, 446 pruebas de backend y 156 de frontend pasando.
 
 `scripts/auth-integration-smoke.cjs` ejecuta PostgreSQL y HTTPS reales con certificado local validado. Parte de una base nueva y vacía llamada `picasso_auth_integration`, aplica primero las siete migraciones originales, crea una cuenta y rol de personal de prueba y aplica las migraciones de sesiones y límites de acceso. Verifica que se conservan email, hash y rol.
 
@@ -47,7 +47,7 @@ Para repetir: crear una base desechable nueva y vacía, compilar el backend y ej
 ## Pendiente
 
 1. Configurar una clave de chat propia (`CHAT_ENCRYPTION_KEY`) y su gestión antes de usar datos reales; el adaptador heredado conserva un valor de prueba por defecto.
-2. Rutas y configuración de Google OAuth y almacenamiento temporal de state/nonce/PKCE.
+2. Crear la aplicación OAuth de Google, configurar sus credenciales y realizar la prueba final con una cuenta real. El flujo y las transacciones state/nonce/PKCE ya están implementados y probados con un proveedor de prueba.
 
 ## Frontend conectado
 
@@ -90,14 +90,14 @@ El WebSocket exige cookie válida y origen permitido al conectar, permite unirse
 
 ## Límites de acceso
 
-`POST /api/auth/login` y `POST /api/auth/register` reservan cuota antes de validar el DTO o comprobar contraseñas. El origen del navegador se comprueba primero. Los límites son comunes a todas las instancias que usan la misma base; reiniciar el backend no los borra. Una migración aditiva, `20261107210000_add_auth_rate_limits`, crea únicamente `auth_rate_limits`, sin modificar cuentas ni sesiones existentes.
+`POST /api/auth/login`, `POST /api/auth/register` y `POST /api/auth/google/start` reservan cuota antes de validar el DTO o comprobar contraseñas. El origen del navegador se comprueba primero. Los límites son comunes a todas las instancias que usan la misma base; reiniciar el backend no los borra. Una migración aditiva, `20261107210000_add_auth_rate_limits`, crea únicamente `auth_rate_limits`, sin modificar cuentas ni sesiones existentes.
 
-| Cuota                                                              | Máximo por ventana de 15 minutos |
-| ------------------------------------------------------------------ | -------------------------------- |
-| Origen, login y registro combinados, incluso solicitudes inválidas | 60 solicitudes                   |
-| Registro por origen, incluidos duplicados e inválidos              | 10 solicitudes                   |
-| Login por correo normalizado y origen                              | 5 intentos fallidos o en curso   |
-| Login por correo normalizado desde cualquier origen                | 30 intentos fallidos o en curso  |
+| Cuota                                                                            | Máximo por ventana de 15 minutos |
+| -------------------------------------------------------------------------------- | -------------------------------- |
+| Origen, login, registro e inicio OAuth combinados, incluso solicitudes inválidas | 60 solicitudes                   |
+| Registro por origen, incluidos duplicados e inválidos                            | 10 solicitudes                   |
+| Login por correo normalizado y origen                                            | 5 intentos fallidos o en curso   |
+| Login por correo normalizado desde cualquier origen                              | 30 intentos fallidos o en curso  |
 
 Un login correcto libera solo su propia reserva de las dos cuotas de correo. No elimina fallos concurrentes o anteriores ni reinicia la cuota de origen. Las reservas se realizan con escrituras atómicas en PostgreSQL; correo/origen y correo global se reservan en una transacción. Si se agota la cuota global, se revierte la reserva del par. Un resultado tardío no puede liberar una reserva de una ventana nueva.
 
@@ -120,3 +120,5 @@ Se limita también por cuenta para cubrir intentos repartidos entre distintas di
 Comprueba cinco fallos y bloqueo, `Retry-After`, persistencia tras reiniciar, recuperación al caducar ventanas, liberación de reservas correctas, cuentas inexistentes, concurrencia con dos clientes de base de datos, cuota global desde distintos orígenes, finalizaciones tardías, limpieza, registro, datos inválidos, logout durante bloqueo, fallo del almacén y cabeceras falsificadas. Solo sus fixtures aisladas adelantan ventanas o limpian contadores entre escenarios.
 
 También se verificó la imagen de producción en el proyecto Docker independiente `picasso-auth-limits-ui-validation-20261107`, HTTPS 18449, con Nginx real y un gestor automático de cookies Secure: límites, normalización de correo, cabeceras falsas, `Retry-After`, sesión/logout durante el bloqueo y carga del frontend construido. No es una revisión visual en navegador. Las bases habituales no se han migrado ni modificado.
+
+El inicio de OAuth tiene además un máximo de 10 intentos por origen en 15 minutos. Comparte la cuota general de 60 con login/registro y devuelve la misma espera 429. El retorno se vincula al navegador con una cookie temporal HttpOnly/Secure y una transacción de PostgreSQL de un solo uso, con caducidad de 10 minutos. El cliente OIDC comprueba también la firma del token con las claves de Google. El callback elimina el intento antes de canjear el código; repetirlo no crea una sesión nueva. El detalle de activación y las comprobaciones están en [Google OAuth](OAUTH_GOOGLE.md).

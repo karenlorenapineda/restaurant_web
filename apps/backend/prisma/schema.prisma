@@ -397,3 +397,14 @@ model AuthRateLimit {
   @@index([resetAt])
   @@map("auth_rate_limits")
 }
+
+model OAuthTransaction {
+  stateHash    String   @id @map("state_hash") @db.Char(64)
+  browserHash  String   @map("browser_hash") @db.Char(64)
+  codeVerifier String   @map("code_verifier") @db.VarChar(128)
+  nonce        String   @db.VarChar(128)
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("oauth_transactions")
+}

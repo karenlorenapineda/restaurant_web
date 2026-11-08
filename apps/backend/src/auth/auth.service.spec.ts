@@ -157,6 +157,26 @@ describe("AuthService", () => {
       expect(repository.createOAuthUser).toHaveBeenCalledWith(identity);
     });
 
+    it("accepts the same Google identity created concurrently", async () => {
+      repository.findByOAuthIdentity
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(existingUser);
+      repository.findByEmail.mockResolvedValue(null);
+      repository.createOAuthUser.mockRejectedValue(new ConflictException());
+      await expect(
+        service.authenticateWithOAuth(identity),
+      ).resolves.toMatchObject({ id: existingUser.id });
+    });
+    it("rechecks identity when the concurrent account is visible during email lookup", async () => {
+      repository.findByOAuthIdentity
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(existingUser);
+      repository.findByEmail.mockResolvedValue(existingUser);
+      await expect(
+        service.authenticateWithOAuth(identity),
+      ).resolves.toMatchObject({ id: existingUser.id });
+      expect(repository.createOAuthUser).not.toHaveBeenCalled();
+    });
     it("does not automatically link Google to an existing email account", async () => {
       repository.findByOAuthIdentity.mockResolvedValue(null);
       repository.findByEmail.mockResolvedValue(existingUser);

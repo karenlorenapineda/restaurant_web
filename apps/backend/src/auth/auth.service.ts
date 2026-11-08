@@ -87,12 +87,35 @@ export class AuthService {
     const userWithSameEmail = await this.users.findByEmail(identity.email);
 
     if (userWithSameEmail) {
+      const concurrent = await this.users.findByOAuthIdentity(
+        identity.provider,
+        identity.subject,
+      );
+      if (concurrent) {
+        if (concurrent.isActive === false)
+          throw new UnauthorizedException("Authentication required");
+        return this.toPublicUser(concurrent);
+      }
       throw new ConflictException("An account with this email already exists");
     }
 
-    const user = await this.users.createOAuthUser(identity);
-
-    return this.toPublicUser(user);
+    try {
+      const user = await this.users.createOAuthUser(identity);
+      return this.toPublicUser(user);
+    } catch (error) {
+      if (error instanceof ConflictException) {
+        const concurrent = await this.users.findByOAuthIdentity(
+          identity.provider,
+          identity.subject,
+        );
+        if (concurrent) {
+          if (concurrent.isActive === false)
+            throw new UnauthorizedException("Authentication required");
+          return this.toPublicUser(concurrent);
+        }
+      }
+      throw error;
+    }
   }
 
   async getCurrentUser(userId: string): Promise<PublicAuthUser> {

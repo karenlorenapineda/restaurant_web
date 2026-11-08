@@ -43,7 +43,7 @@ export class AuthRateLimitGuard implements CanActivate {
       AUTH_ACTION,
       context.getHandler(),
     );
-    if (action !== "login" && action !== "register")
+    if (action !== "login" && action !== "register" && action !== "oauth")
       throw new Error("Missing authentication rate policy");
     try {
       request.authReservations = await this.limits.reserve(

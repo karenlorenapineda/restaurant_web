@@ -156,7 +156,12 @@ it("rejects invalid registration and a mismatched confirmation before making a w
   });
   fireEvent.click(screen.getByRole("button", { name: "Crear cuenta" }));
   expect(screen.getByText("Las contraseñas no coinciden.")).toBeInTheDocument();
-  expect(fetch.mock.calls).toHaveLength(1);
+  expect(
+    fetch.mock.calls.filter(
+      (call) =>
+        (call as unknown as [string, RequestInit])[1]?.method === "POST",
+    ),
+  ).toHaveLength(0);
 });
 it("submits registration once and never sends the password confirmation", async () => {
   let finish!: (value: unknown) => void;
@@ -259,9 +264,11 @@ it.each([null, customer])(
         ? "Esta cuenta no tiene acceso al panel de empleados."
         : "Accede a tu cuenta",
     });
-    expect(fetch.mock.calls.every(([url]) => url === "/api/auth/session")).toBe(
-      true,
-    );
+    expect(
+      fetch.mock.calls.every(([url]) =>
+        ["/api/auth/session", "/api/auth/providers"].includes(url),
+      ),
+    ).toBe(true);
     expect(
       screen.queryByText("Vista de administrador"),
     ).not.toBeInTheDocument();
@@ -364,9 +371,11 @@ it("fails closed on malformed staff context without requesting panel data", asyn
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "No se pudo conectar",
   );
-  expect(fetch.mock.calls.every(([url]) => url === "/api/auth/session")).toBe(
-    true,
-  );
+  expect(
+    fetch.mock.calls.every(([url]) =>
+      ["/api/auth/session", "/api/auth/providers"].includes(url),
+    ),
+  ).toBe(true);
 });
 it("does not restore an old session when a pending refresh finishes after logout", async () => {
   let finish!: (value: unknown) => void;

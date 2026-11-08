@@ -1,3 +1,4 @@
+import { GoogleSignIn, readOAuthFailure } from "../auth/GoogleSignIn";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, MouseEvent } from "react";
 import { useAuth } from "../auth/AuthProvider";
@@ -17,6 +18,13 @@ export function AuthPage({
   const auth = useAuth();
   const copy = useAuthCopy();
   const registering = mode === "register";
+  const [oauthFailure] = useState(readOAuthFailure);
+  useEffect(() => {
+    if (!oauthFailure) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("oauth");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+  }, [oauthFailure]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -177,6 +185,22 @@ export function AuthPage({
           {title}
         </h1>
         <p className="mt-4 leading-7 text-zinc-300">{copy.intro}</p>
+        {oauthFailure && !auth.user && (
+          <p
+            role="alert"
+            className="mt-5 rounded-sm border border-red-400/40 p-4 text-red-300"
+          >
+            {oauthFailure === "existing"
+              ? copy.oauthExisting
+              : oauthFailure === "cancelled"
+                ? copy.oauthCancelled
+                : oauthFailure === "expired"
+                  ? copy.oauthExpired
+                  : oauthFailure === "unavailable"
+                    ? copy.oauthUnavailable
+                    : copy.oauthFailed}
+          </p>
+        )}
         {auth.status === "loading" ? (
           <p className="mt-8" role="status">
             {copy.loading}
@@ -362,6 +386,9 @@ export function AuthPage({
                   </p>
                 )}
               </form>
+            )}
+            {!auth.user && (
+              <GoogleSignIn disabled={auth.busy || retrySeconds > 0} />
             )}
             {(retrySeconds > 0 ||
               failure ||

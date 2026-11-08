@@ -10,7 +10,7 @@ import { isEmail } from "class-validator";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 export const AUTH_WINDOW_SECONDS = 15 * 60;
-export type AuthAction = "login" | "register";
+export type AuthAction = "login" | "register" | "oauth";
 export interface AttemptReservation {
   key: string;
   resetAt: Date;
@@ -77,6 +77,10 @@ export class AuthRateLimitService implements OnModuleInit, OnModuleDestroy {
           authLimitKey("register-source", origin),
           10,
         );
+        return [];
+      }
+      if (action === "oauth") {
+        await this.take(this.prisma, authLimitKey("oauth-source", origin), 10);
         return [];
       }
       const email = limitEmail(rawEmail);

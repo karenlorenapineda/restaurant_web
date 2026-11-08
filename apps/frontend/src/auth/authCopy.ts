@@ -1,6 +1,17 @@
 import { useLocale } from "../i18n";
 export const authCopy = {
   es: {
+    google: "Continuar con Google",
+    oauthFailed:
+      "No se pudo completar el acceso con Google. Vuelve a intentarlo.",
+    oauthCancelled:
+      "Has cancelado el acceso con Google. Puedes volver a intentarlo o entrar con tu contraseña.",
+    oauthExpired:
+      "El intento de acceso con Google ha caducado o ya se ha utilizado. Inicia uno nuevo.",
+    oauthExisting:
+      "Ya existe una cuenta con ese correo. Accede con tu contraseña; las cuentas no se vinculan automáticamente.",
+    oauthUnavailable:
+      "El acceso con Google no está disponible en este momento.",
     panelIntro: "Herramientas conectadas a los datos del restaurante.",
     login: "Entrar",
     register: "Crear cuenta",
@@ -56,6 +67,15 @@ export const authCopy = {
       "Para mantener la sesión, el navegador debe aceptar la cookie segura del sitio.",
   },
   en: {
+    google: "Continue with Google",
+    oauthFailed: "Could not complete Google sign-in. Please try again.",
+    oauthCancelled:
+      "You cancelled Google sign-in. Try again or sign in with your password.",
+    oauthExpired:
+      "This Google sign-in attempt has expired or was already used. Start a new one.",
+    oauthExisting:
+      "An account with this email already exists. Sign in with your password; accounts are not linked automatically.",
+    oauthUnavailable: "Google sign-in is currently unavailable.",
     panelIntro: "Tools connected to the restaurant data.",
     login: "Sign in",
     register: "Create account",
@@ -109,6 +129,17 @@ export const authCopy = {
       "To maintain a session, your browser must accept the site's secure cookie.",
   },
   pt: {
+    google: "Continuar com o Google",
+    oauthFailed:
+      "Não foi possível concluir o acesso com o Google. Tente novamente.",
+    oauthCancelled:
+      "Cancelou o acesso com o Google. Tente novamente ou entre com a sua palavra-passe.",
+    oauthExpired:
+      "Esta tentativa de acesso com o Google expirou ou já foi utilizada. Inicie uma nova.",
+    oauthExisting:
+      "Já existe uma conta com este email. Entre com a sua palavra-passe; as contas não são associadas automaticamente.",
+    oauthUnavailable:
+      "O acesso com o Google não está disponível neste momento.",
     panelIntro: "Ferramentas ligadas aos dados do restaurante.",
     login: "Entrar",
     register: "Criar conta",
