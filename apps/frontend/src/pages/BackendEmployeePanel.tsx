@@ -1,4 +1,7 @@
 import { T, t } from "../i18n";
+import { useState } from "react";
+import { EmployeeCommunity } from "../features/employee-panel/EmployeeCommunity";
+import { useEmployeeSocialCopy } from "../features/employee-panel/employeeSocialCopy";
 import type { NavigationHandlers } from "../navigation";
 import { Button } from "../components/ui/controls";
 import {
@@ -93,6 +96,9 @@ export function ConnectedEmployeePanel({
   logoutBusy?: boolean;
 }) {
   const authCopy = useAuthCopy();
+  const socialCopy = useEmployeeSocialCopy();
+  const [chatUserId, setChatUserId] = useState<number>();
+  const [profileUserId, setProfileUserId] = useState<number>();
   const {
     labels,
     activeTab,
@@ -197,6 +203,11 @@ export function ConnectedEmployeePanel({
                 active={activeTab === "chat"}
                 label={t("Chat")}
                 onClick={() => setActiveTab("chat")}
+              />
+              <TabButton
+                active={activeTab === "community"}
+                label={socialCopy.title}
+                onClick={() => setActiveTab("community")}
               />
             </div>
             <div className="mt-6 grid gap-3 border-t border-white/10 pt-6">
@@ -367,6 +378,21 @@ export function ConnectedEmployeePanel({
                 <ConnectedEmployeeChat
                   employees={employees}
                   session={session}
+                  initialUserId={chatUserId}
+                  onViewProfile={(userId) => {
+                    setProfileUserId(userId);
+                    setActiveTab("community");
+                  }}
+                />
+              ) : null}
+              {activeTab === "community" ? (
+                <EmployeeCommunity
+                  currentUserId={session.userId!}
+                  initialProfileUserId={profileUserId}
+                  onOpenChat={(userId) => {
+                    setChatUserId(userId);
+                    setActiveTab("chat");
+                  }}
                 />
               ) : null}
             </fieldset>

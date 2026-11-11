@@ -29,7 +29,7 @@ const positive = (value: unknown) =>
 
 export function useConnectedPanel(session: EmployeeSession) {
   const labels = useIntegrationCopy();
-  const [activeTab, setActiveTab] = useState<DashboardTab>(
+  const [activeTab, setActiveTab] = useState<DashboardTab | "community">(
     session.role === "empleado" ? "supplies" : "menu",
   );
   const [data, setData] = useState<PanelData>(emptyPanelData);
@@ -156,7 +156,7 @@ export function useConnectedPanel(session: EmployeeSession) {
       setLoading(false);
     }
   }
-  function changeTab(tab: DashboardTab) {
+  function changeTab(tab: DashboardTab | "community") {
     if (!busy) setActiveTab(tab);
   }
   function selectDish(dish: EditableDish) {

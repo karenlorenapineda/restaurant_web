@@ -1,0 +1,232 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  changeFriendship,
+  fetchEmployeeDirectory,
+} from "../../api/employeeSocial";
+import type {
+  EmployeeProfile,
+  FriendshipAction,
+} from "../../api/employeeSocial";
+import { Button } from "../../components/ui/controls";
+import { Panel, TabButton } from "./shared";
+import { useEmployeeSocialCopy } from "./employeeSocialCopy";
+
+type Filter = "team" | "friends" | "incoming" | "outgoing";
+export function EmployeeCommunity({
+  currentUserId,
+  initialProfileUserId,
+  onOpenChat,
+}: {
+  currentUserId: number;
+  initialProfileUserId?: number;
+  onOpenChat: (userId: number) => void;
+}) {
+  const copy = useEmployeeSocialCopy();
+  const [people, setPeople] = useState<EmployeeProfile[]>([]);
+  const [selectedId, setSelectedId] = useState(
+    initialProfileUserId ?? currentUserId,
+  );
+  const [filter, setFilter] = useState<Filter>("team");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const lifetime = useRef<AbortController | null>(null);
+  const lock = useRef(false);
+
+  const refresh = useCallback(async (signal: AbortSignal) => {
+    const rows = await fetchEmployeeDirectory(signal);
+    if (!signal.aborted) setPeople(rows);
+  }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    lifetime.current = controller;
+    refresh(controller.signal)
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [refresh]);
+
+  async function run(action?: FriendshipAction) {
+    const signal = lifetime.current?.signal;
+    if (!signal || signal.aborted || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError(false);
+    setSaved(false);
+    try {
+      if (action) await changeFriendship(selectedId, action);
+      await refresh(signal);
+      if (!signal.aborted) setSaved(Boolean(action));
+    } catch {
+      if (!signal.aborted) setError(true);
+    } finally {
+      lock.current = false;
+      if (!signal.aborted) setBusy(false);
+    }
+  }
+  const selected = people.find((person) => person.userId === selectedId);
+  const visible = people.filter(
+    (person) => filter === "team" || person.relationship === filter,
+  );
+  const status =
+    selected?.relationship === "self"
+      ? copy.own
+      : selected?.relationship === "friends"
+        ? copy.friendsStatus
+        : selected?.relationship === "incoming"
+          ? copy.incomingStatus
+          : selected?.relationship === "outgoing"
+            ? copy.outgoingStatus
+            : copy.none;
+
+  return (
+    <Panel className="mt-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h3 className="font-display text-3xl font-bold">{copy.title}</h3>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-zinc-400">
+            {copy.intro}
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          disabled={loading || busy}
+          onClick={() => void run()}
+        >
+          {copy.refresh}
+        </Button>
+      </div>
+      {loading && (
+        <p className="mt-5" role="status">
+          {copy.loading}
+        </p>
+      )}
+      {error && (
+        <p className="mt-5 text-red-200" role="alert">
+          {copy.error}
+        </p>
+      )}
+      {saved && (
+        <p className="mt-5 text-green-200" role="status">
+          {copy.saved}
+        </p>
+      )}
+      <fieldset disabled={loading || busy} className="mt-6 min-w-0">
+        <div className="flex flex-wrap gap-2" aria-label={copy.title}>
+          {(["team", "friends", "incoming", "outgoing"] as const).map((tab) => (
+            <TabButton
+              key={tab}
+              active={filter === tab}
+              label={`${copy[tab]} (${people.filter((person) => tab === "team" || person.relationship === tab).length})`}
+              onClick={() => setFilter(tab)}
+            />
+          ))}
+        </div>
+        <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(220px,1fr)_minmax(260px,1fr)]">
+          <div
+            className="grid max-h-[600px] content-start gap-3 overflow-auto"
+            aria-label={copy.team}
+          >
+            {!loading && visible.length === 0 && (
+              <p className="p-4 text-zinc-400">{copy.empty}</p>
+            )}
+            {visible.map((person) => (
+              <button
+                key={person.userId}
+                type="button"
+                aria-pressed={person.userId === selectedId}
+                aria-label={`${copy.view}: ${person.name}`}
+                onClick={() => {
+                  setSelectedId(person.userId);
+                  setSaved(false);
+                }}
+                className={`rounded-sm border p-4 text-left transition hover:border-[#e8b45f] ${person.userId === selectedId ? "border-[#e8b45f] bg-[#333333]" : "border-white/10 bg-black/20"}`}
+              >
+                <span className="block font-bold text-white">
+                  {person.name}
+                </span>
+                <span className="mt-2 block text-sm text-zinc-400">
+                  {person.position} · {person.role}
+                </span>
+              </button>
+            ))}
+          </div>
+          <section
+            aria-label={copy.profile}
+            className="rounded-sm border border-white/10 bg-black/20 p-5"
+          >
+            {selected ? (
+              <>
+                <p className="text-xs font-bold uppercase tracking-wide text-[#e8b45f]">
+                  {copy.profile}
+                </p>
+                <h4 className="mt-3 break-words font-display text-3xl font-bold">
+                  {selected.name}
+                </h4>
+                <dl className="mt-5 grid gap-3 text-sm">
+                  <div>
+                    <dt className="text-zinc-400">{copy.position}</dt>
+                    <dd className="mt-1">{selected.position}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-zinc-400">{copy.role}</dt>
+                    <dd className="mt-1">{selected.role}</dd>
+                  </div>
+                </dl>
+                <p className="mt-5 font-semibold text-[#e8b45f]">{status}</p>
+                <div className="mt-5 flex flex-wrap gap-3">
+                  {selected.relationship === "none" && (
+                    <Button onClick={() => void run("request")}>
+                      {copy.add}
+                    </Button>
+                  )}
+                  {selected.relationship === "incoming" && (
+                    <>
+                      <Button onClick={() => void run("accept")}>
+                        {copy.accept}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => void run("reject")}
+                      >
+                        {copy.reject}
+                      </Button>
+                    </>
+                  )}
+                  {selected.relationship === "outgoing" && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => void run("remove")}
+                    >
+                      {copy.cancel}
+                    </Button>
+                  )}
+                  {selected.relationship === "friends" && (
+                    <Button variant="danger" onClick={() => void run("remove")}>
+                      {copy.remove}
+                    </Button>
+                  )}
+                  {selected.userId !== currentUserId && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => onOpenChat(selected.userId)}
+                    >
+                      {copy.chat}
+                    </Button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <p className="text-zinc-400">{copy.select}</p>
+            )}
+          </section>
+        </div>
+      </fieldset>
+    </Panel>
+  );
+}

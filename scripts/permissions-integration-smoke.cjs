@@ -371,6 +371,9 @@ async function main() {
     "restaurant",
     "chat/conversation/" + waiter.id + "/" + kitchen.id,
     "analytics/summary",
+    "employee-social/directory",
+    "employee-social/friends",
+    "employee-social/profiles/" + kitchen.id,
   ];
   for (const route of privateReads) {
     await expectStatus(route, undefined, 401);
@@ -543,7 +546,11 @@ async function main() {
   );
   await expectStatus("analytics/summary", waiter.cookie, 403);
   const totals = (
-    await expectStatus("analytics/orders-by-status", admin.cookie, 200)
+    await expectStatus(
+      `analytics/orders-by-status?from=${order.orderDate.slice(0, 10)}&to=${order.orderDate.slice(0, 10)}`,
+      admin.cookie,
+      200,
+    )
   ).body;
   assert.equal(
     totals.reduce((sum, row) => sum + row.orders, 0),
@@ -552,6 +559,26 @@ async function main() {
   console.log(
     "PASS: orders use the real employee; reads, status updates and report filters cannot cross restaurants",
   );
+  await require("./employee-social-checks.cjs")({
+    api,
+    expectStatus,
+    prisma,
+    waiter,
+    kitchen,
+    admin,
+    foreign,
+    customer,
+    unknown,
+  });
+  await stopBackend();
+  await startBackend();
+  assert.deepEqual(
+    (
+      await expectStatus("employee-social/friends", waiter.cookie, 200)
+    ).body.friends.map((row) => row.userId),
+    [kitchen.id],
+  );
+  console.log("PASS: friendships persist after restarting the backend");
   await expectStatus("chat/send", waiter.cookie, 201, {
     method: "POST",
     body: { receiverId: kitchen.id, message: "HTTP own sender" },

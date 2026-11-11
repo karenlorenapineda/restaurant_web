@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OrderPage } from "../pages/OrderPage";
 import { MenuPage } from "../pages/MenuPage";
 import { ConnectedEmployeePanel } from "../pages/BackendEmployeePanel";
+import * as backendChat from "../features/BackendChat";
 import type { EmployeeSession } from "../mocks/employeePanel";
 const fixtureSession: EmployeeSession = {
   email: "admin@example.test",
@@ -62,6 +63,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("backend integration", () => {
@@ -240,6 +242,92 @@ describe("backend integration", () => {
         return response(values[url] ?? []);
       });
   }
+  it.each(["admin", "empleado", "cocina"] as const)(
+    "lets %s staff open the selected colleague chat and return to their profile",
+    async (role) => {
+      const chat = vi.spyOn(backendChat, "useBackendChat").mockReturnValue({
+        messages: [],
+        text: "",
+        error: "",
+        connected: true,
+        loading: false,
+        sending: false,
+        send: vi.fn(),
+        retry: vi.fn(),
+        setText: vi.fn(),
+      });
+      const fetch = panelFetch();
+      const base = fetch.getMockImplementation()!;
+      fetch.mockImplementation(async (url: string, options?: RequestInit) => {
+        if (url === "/api/employee-social/directory")
+          return response([
+            {
+              userId: 91,
+              employeeId: 31,
+              name: "Sara API",
+              position: "Sala",
+              role: "Sala",
+              relationship: "self",
+            },
+            {
+              userId: 92,
+              employeeId: 32,
+              name: "First colleague",
+              position: "Sala",
+              role: "Sala",
+              relationship: "none",
+            },
+            {
+              userId: 93,
+              employeeId: 33,
+              name: "Chosen colleague",
+              position: "Sala",
+              role: "Sala",
+              relationship: "friends",
+            },
+          ]);
+        if (url === "/api/employees") {
+          const original = await base(url, options);
+          return response([
+            ...(await original.json()),
+            ...[92, 93].map((userId) => ({
+              id: userId - 60,
+              userId,
+              name: userId === 92 ? "First colleague" : "Chosen colleague",
+              active: true,
+              position: "Sala",
+              role: "Sala",
+            })),
+          ]);
+        }
+        return base(url, options);
+      });
+      vi.stubGlobal("fetch", fetch);
+      render(<BackendEmployeePanel session={{ ...fixtureSession, role }} />);
+      const section = screen.getByRole("button", { name: "Equipo y amigos" });
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Actualizar" }),
+        ).toBeEnabled(),
+      );
+      fireEvent.click(section);
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Ver perfil: Chosen colleague",
+        }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Abrir chat" }));
+      expect(chat).toHaveBeenLastCalledWith({ senderId: 91, receiverId: 93 });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Ver perfil: Chosen colleague" }),
+      );
+      expect(
+        await within(
+          screen.getByRole("region", { name: "Perfil del empleado" }),
+        ).findByRole("heading", { name: "Chosen colleague" }),
+      ).toBeVisible();
+    },
+  );
   it("maps stock display fields to numeric PATCH fields and keeps the unit ID", async () => {
     const fetch = panelFetch();
     vi.stubGlobal("fetch", fetch);

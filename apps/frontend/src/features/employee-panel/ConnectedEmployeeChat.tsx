@@ -8,17 +8,26 @@ import { useBackendChat } from "../BackendChat";
 import { ChatManagement } from "./ChatManagement";
 import { useIntegrationCopy } from "../../integrationCopy";
 import { Button } from "../../components/ui/controls";
+import { useEmployeeSocialCopy } from "./employeeSocialCopy";
 
 export function ConnectedEmployeeChat({
   employees,
   session,
+  initialUserId,
+  onViewProfile,
 }: {
   employees: EmployeeRecord[];
   session: EmployeeSession;
+  initialUserId?: number;
+  onViewProfile?: (userId: number) => void;
 }) {
   const labels = useIntegrationCopy();
+  const socialCopy = useEmployeeSocialCopy();
   const senderId = session.userId ?? 0;
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState(0);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState(
+    () =>
+      employees.find((employee) => employee.userId === initialUserId)?.id ?? 0,
+  );
   const directory = employees.filter(
     (employee) => employee.active && employee.userId,
   );
@@ -94,6 +103,14 @@ export function ConnectedEmployeeChat({
               </Button>
             </div>
             {!recipient && <p>{labels.empty}</p>}
+            {recipient?.userId && onViewProfile && (
+              <Button
+                variant="secondary"
+                onClick={() => onViewProfile(recipient.userId!)}
+              >
+                {socialCopy.view}: {recipient.name}
+              </Button>
+            )}
           </div>
         ),
       }}

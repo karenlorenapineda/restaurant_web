@@ -1,0 +1,182 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { panelRole } from "../auth/auth-context.service";
+import type { StaffSession } from "../auth/permissions/access-policy";
+import { PrismaService } from "../database/prisma.service";
+
+const profileSelect = {
+  id: true,
+  userId: true,
+  firstName: true,
+  lastName: true,
+  position: { select: { name: true } },
+  user: { select: { role: { select: { name: true, systemKey: true } } } },
+} satisfies Prisma.EmployeeSelect;
+type ProfileRow = Prisma.EmployeeGetPayload<{ select: typeof profileSelect }>;
+type Database = Prisma.TransactionClient;
+export type Relationship =
+  "self" | "none" | "incoming" | "outgoing" | "friends";
+
+function visibleProfile(row: ProfileRow) {
+  return {
+    userId: row.userId,
+    employeeId: row.id,
+    name: `${row.firstName} ${row.lastName}`,
+    position: row.position.name,
+    role: row.user.role.name,
+  };
+}
+
+@Injectable()
+export class EmployeeSocialService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private scope(user: StaffSession) {
+    return {
+      restaurantId: user.restaurantId,
+      isActive: true,
+      user: { isActive: true },
+      restaurant: { isActive: true },
+    };
+  }
+
+  private pair(userId: number, peerId: number) {
+    return {
+      OR: [
+        { requesterId: userId, addresseeId: peerId },
+        { requesterId: peerId, addresseeId: userId },
+      ],
+    };
+  }
+
+  private async profile(db: Database, user: StaffSession, peerId: number) {
+    if (!Number.isSafeInteger(peerId) || peerId <= 0 || peerId > 2147483647)
+      throw new BadRequestException("Invalid user ID");
+    const row = await db.employee.findFirst({
+      where: { ...this.scope(user), userId: peerId },
+      select: profileSelect,
+    });
+    if (!row || !panelRole(row.user.role.systemKey, row.user.role.name))
+      throw new NotFoundException("Employee unavailable");
+    return visibleProfile(row);
+  }
+
+  async directory(user: StaffSession) {
+    const rows = await this.prisma.employee.findMany({
+      where: this.scope(user),
+      select: profileSelect,
+      orderBy: [{ firstName: "asc" }, { lastName: "asc" }, { id: "asc" }],
+    });
+    const people = rows
+      .filter((row) => panelRole(row.user.role.systemKey, row.user.role.name))
+      .map(visibleProfile);
+    const relations = await this.prisma.friendship.findMany({
+      where: {
+        OR: [{ requesterId: user.userId }, { addresseeId: user.userId }],
+      },
+    });
+    return people.map((person) => {
+      const between = relations.filter(
+        (row) =>
+          row.requesterId === person.userId ||
+          row.addresseeId === person.userId,
+      );
+      // Tolerate legacy inverse rows; approved relationships take precedence.
+      const relation =
+        between.find((row) => row.status === "approved") ??
+        between.find((row) => row.status === "pending");
+      const relationship: Relationship =
+        person.userId === user.userId
+          ? "self"
+          : relation?.status === "approved"
+            ? "friends"
+            : relation?.status === "pending"
+              ? relation.addresseeId === user.userId
+                ? "incoming"
+                : "outgoing"
+              : "none";
+      return { ...person, relationship };
+    });
+  }
+
+  getProfile(user: StaffSession, peerId: number) {
+    return this.profile(this.prisma, user, peerId);
+  }
+
+  async friends(user: StaffSession) {
+    const people = await this.directory(user);
+    return {
+      friends: people.filter((person) => person.relationship === "friends"),
+      incoming: people.filter((person) => person.relationship === "incoming"),
+      outgoing: people.filter((person) => person.relationship === "outgoing"),
+    };
+  }
+
+  private async withPair<T>(
+    user: StaffSession,
+    peerId: number,
+    action: (db: Database) => Promise<T>,
+  ) {
+    if (!Number.isSafeInteger(peerId) || peerId <= 0 || peerId > 2147483647)
+      throw new BadRequestException("Invalid user ID");
+    if (peerId === user.userId)
+      throw new BadRequestException("Cannot add yourself");
+    return this.prisma.$transaction(async (db) => {
+      // Serialize both directions of a pair, including simultaneous A→B / B→A.
+      const low = Math.min(user.userId, peerId),
+        high = Math.max(user.userId, peerId);
+      await db.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(${low}::int, ${high}::int)`;
+      await this.profile(db, user, peerId);
+      return action(db);
+    });
+  }
+
+  request(user: StaffSession, peerId: number) {
+    return this.withPair(user, peerId, async (db) => {
+      const existing = await db.friendship.findMany({
+        where: this.pair(user.userId, peerId),
+      });
+      if (existing.some((row) => row.status !== "rejected"))
+        throw new ConflictException("Friendship or request already exists");
+      await db.friendship.deleteMany({ where: this.pair(user.userId, peerId) });
+      await db.friendship.create({
+        data: {
+          requesterId: user.userId,
+          addresseeId: peerId,
+          status: "pending",
+        },
+      });
+      return { status: "pending" as const };
+    });
+  }
+
+  respond(user: StaffSession, peerId: number, status: "approved" | "rejected") {
+    return this.withPair(user, peerId, async (db) => {
+      const incoming = await db.friendship.findFirst({
+        where: {
+          requesterId: peerId,
+          addresseeId: user.userId,
+          status: "pending",
+        },
+      });
+      if (!incoming) throw new ForbiddenException("No incoming request");
+      await db.friendship.update({
+        where: { id: incoming.id },
+        data: { status },
+      });
+      return { status };
+    });
+  }
+
+  remove(user: StaffSession, peerId: number) {
+    return this.withPair(user, peerId, async (db) => {
+      await db.friendship.deleteMany({ where: this.pair(user.userId, peerId) });
+    });
+  }
+}

@@ -16,6 +16,7 @@ import { EmployeesModule } from "./employees/employees.module";
 import { OrdersModule } from "./orders/orders.module";
 import { RestaurantModule } from "./restaurant/restaurant.module";
 import { ChatModule } from "./chat/chat.module";
+import { EmployeeSocialModule } from "./employee-social/employee-social.module";
 
 function validateEnvironment(config: Record<string, unknown>) {
   const databaseUrl = config.DATABASE_URL;
@@ -48,6 +49,7 @@ function validateEnvironment(config: Record<string, unknown>) {
     OrdersModule,
     RestaurantModule,
     ChatModule,
+    EmployeeSocialModule,
     AnalyticsModule,
   ],
 })
