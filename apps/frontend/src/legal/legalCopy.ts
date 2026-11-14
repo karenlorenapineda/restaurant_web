@@ -12,7 +12,7 @@ export interface LegalCopy {
   privacySections: [string, string][];
   termsSections: [string, string][];
 }
-export const legalUpdated = "2026-11-05";
+export const legalUpdated = "2026-11-14";
 export const legalCopy: Record<Locale, LegalCopy> = {
   es: {
     privacy: "Política de privacidad",
@@ -32,7 +32,7 @@ export const legalCopy: Record<Locale, LegalCopy> = {
       ],
       [
         "Datos que utiliza la aplicación",
-        "En el modo conectado se guardan los datos que envías en los pedidos: nombre, teléfono, dirección cuando hay entrega, platos, cantidades y notas. La gestión interna utiliza datos de empleados, su puesto y usuario vinculado; el chat guarda emisor, destinatario, mensaje y fecha. El servidor también genera registros técnicos de peticiones, que pueden incluir dirección IP, ruta, fecha y navegador. Evita incluir datos sensibles o de otras personas en notas y mensajes. El registro y el acceso utilizan tu correo y contraseña; se guarda una derivación de la contraseña con sal, no la contraseña original.",
+        "En el modo conectado se guardan los datos que envías en los pedidos: nombre, teléfono, dirección cuando hay entrega, platos, cantidades y notas. La gestión interna utiliza datos de empleados, su puesto y usuario vinculado; el chat guarda emisor, destinatario, mensaje y fecha. Los perfiles del equipo muestran nombre, puesto y rol a los compañeros activos del mismo restaurante. Las amistades guardan los dos usuarios, el estado y la fecha de la solicitud; tu lista de amigos y solicitudes solo está disponible para tu cuenta. Eliminar una amistad o cancelar una solicitud elimina esa relación; rechazar conserva su estado hasta una nueva solicitud. El servidor también genera registros técnicos de peticiones, que pueden incluir dirección IP, ruta, fecha y navegador. Evita incluir datos sensibles o de otras personas en notas y mensajes. El registro y el acceso utilizan tu correo y contraseña; se guarda una derivación de la contraseña con sal, no la contraseña original.",
       ],
       [
         "Para qué se utilizan y quién accede",
@@ -98,7 +98,7 @@ export const legalCopy: Record<Locale, LegalCopy> = {
       ],
       [
         "Information used by the application",
-        "Connected mode stores the information you submit with orders: name, phone number, delivery address when relevant, dishes, quantities and notes. Internal management uses employee information, positions and linked users; chat stores sender, recipient, message and date. The server also generates request logs, which may include IP address, path, date and browser. Avoid sensitive information or other people’s data in notes and messages. Registration and login use your email and password; a salted password hash is stored rather than the original password.",
+        "Connected mode stores the information you submit with orders: name, phone number, delivery address when relevant, dishes, quantities and notes. Internal management uses employee information, positions and linked users; chat stores sender, recipient, message and date. Team profiles show name, position and role to active colleagues at the same restaurant. Friendships store both users, the request status and date; your friend and request lists are available only to your account. Removing a friend or cancelling a request deletes that relationship; declining retains its status until a new request. The server also generates request logs, which may include IP address, path, date and browser. Avoid sensitive information or other people’s data in notes and messages. Registration and login use your email and password; a salted password hash is stored rather than the original password.",
       ],
       [
         "Purposes and access",
@@ -164,7 +164,7 @@ export const legalCopy: Record<Locale, LegalCopy> = {
       ],
       [
         "Dados utilizados pela aplicação",
-        "No modo ligado ao servidor são guardados os dados enviados nos pedidos: nome, telefone, morada quando existe entrega, pratos, quantidades e notas. A gestão interna utiliza dados de funcionários, cargos e utilizadores associados; o chat guarda remetente, destinatário, mensagem e data. O servidor também gera registos técnicos de pedidos que podem incluir endereço IP, caminho, data e navegador. Evite dados sensíveis ou de outras pessoas nas notas e mensagens. O registo e o acesso utilizam o seu email e palavra-passe; é guardada uma derivação da palavra-passe com sal, não a palavra-passe original.",
+        "No modo ligado ao servidor são guardados os dados enviados nos pedidos: nome, telefone, morada quando existe entrega, pratos, quantidades e notas. A gestão interna utiliza dados de funcionários, cargos e utilizadores associados; o chat guarda remetente, destinatário, mensagem e data. Os perfis da equipa mostram nome, cargo e função aos colegas ativos do mesmo restaurante. As amizades guardam os dois utilizadores, o estado e a data do pedido; as listas de amigos e pedidos estão disponíveis apenas para a sua conta. Remover uma amizade ou cancelar um pedido elimina essa relação; recusar conserva o estado até um novo pedido. O servidor também gera registos técnicos de pedidos que podem incluir endereço IP, caminho, data e navegador. Evite dados sensíveis ou de outras pessoas nas notas e mensagens. O registo e o acesso utilizam o seu email e palavra-passe; é guardada uma derivação da palavra-passe com sal, não a palavra-passe original.",
       ],
       [
         "Finalidades e acesso",

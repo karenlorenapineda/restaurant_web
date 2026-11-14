@@ -96,3 +96,7 @@ Registro y login tienen límites persistentes por origen y cuenta. Los excesos d
 Google OAuth conectado con estado/nonce/PKCE y sesión persistente. El botón aparece al configurar las credenciales del cliente web; sin aplicación de Google permanece deshabilitado. Activación y alcance de las pruebas: [Google OAuth](docs/OAUTH_GOOGLE.md).
 
 Para configurar o recuperar el primer administrador: [Administrador inicial](docs/ADMIN_INICIAL.md).
+
+## Interacción entre empleados
+
+En `/empleados`, **Equipo y amigos** permite ver perfiles, enviar y responder solicitudes de amistad, consultar amigos y eliminar amistades. Desde un perfil se abre el chat y desde el chat se vuelve al perfil. Disponible en ES/EN/PT para personal activo del mismo restaurante. Detalles y validación: [perfiles y amistades](docs/api/employee-social-api.md).

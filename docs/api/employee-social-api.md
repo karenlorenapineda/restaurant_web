@@ -8,7 +8,7 @@ La sección **Equipo y amigos** aparece en `/empleados` en modo conectado para a
 - Solo muestra compañeros activos del mismo restaurante y con un rol reconocido de personal. Una baja o cambio de restaurante impide nuevas interacciones y oculta el perfil de las listas.
 - Los perfiles sociales exponen exclusivamente `userId`, `employeeId`, `name`, `position` y `role`. No exponen correo, teléfono, credenciales o datos laborales privados, tampoco para administradores. La gestión administrativa existente conserva sus propios permisos.
 - Las amistades usan IDs de **usuario**, no IDs de empleado. El origen de la solicitud se obtiene de la sesión.
-- Se reutiliza `Friendship` y sus estados existentes. No cambia el esquema, no hay migraciones nuevas y no se ejecuta ningún cambio de datos sobre las bases de desarrollo.
+- Se reutiliza `Friendship` y sus estados existentes. No cambia el esquema, no hay migraciones nuevas y las pruebas utilizan una base desechable independiente.
 - Se guardan los dos usuarios, el estado de la solicitud y su fecha. Una amistad no hace pública la lista de amigos de otra persona. Eliminar/cancelar elimina esa relación; rechazar conserva el estado hasta una nueva solicitud.
 
 ## Rutas
@@ -45,3 +45,15 @@ bash scripts/validate-employee-social.sh
 El último comando crea un contenedor PostgreSQL desechable, sin volumen compartido y con un puerto de base de datos asignado automáticamente. Compila el servidor, aplica las migraciones existentes únicamente a esa base nueva y ejecuta las pruebas de permisos, perfiles, ciclo de amistad, concurrencia, persistencia tras reiniciar y chat HTTPS/WebSocket. Detiene y elimina su contenedor al terminar. No usa el archivo `.env` ni las bases y contenedores habituales.
 
 Para una revisión manual, entrar con dos cuentas de empleados activos del mismo restaurante: consultar perfiles, enviar y aceptar una solicitud, comprobar la lista en ambas cuentas, abrir el chat desde el perfil, intercambiar mensajes y eliminar la amistad. Repetir el envío con rechazo o cancelación. Verificar que una cuenta cliente y un empleado de otro restaurante no pueden acceder a esos perfiles ni amistades.
+
+## Validación de la integración actual — 14 de noviembre de 2026
+
+Rama `codex/user-interaction`, basada en la autenticación y el administrador inicial actuales. Se incorpora el trabajo de perfiles y amistades del commit `9674325`; se conserva el registro y Google OAuth de la rama de autenticación.
+
+- 462 pruebas de backend y 167 de frontend superadas.
+- Prueba real aislada con PostgreSQL, HTTPS y WebSocket superada: ciclo de amistad, solicitudes inversas simultáneas, aislamiento por cuenta/restaurante, datos privados, persistencia tras reiniciar y envío/recepción del chat.
+- Las solicitudes nuevas se consultan con **Actualizar**; las acciones propias refrescan la lista. Las notificaciones generales pertenecen a otro módulo.
+
+El alcance del módulo son los usuarios empleados del restaurante. Los clientes públicos no acceden al directorio ni al chat interno. La edición del perfil, los avatares y el estado de conexión pertenecen al módulo de gestión de usuarios y no se presentan como completados aquí.
+
+Comprobación visual en la web local: la sesión real del administrador muestra **Equipo y amigos**, el perfil propio y las pestañas de amigos y solicitudes. La instancia actual solo contiene ese empleado; el recorrido entre varias cuentas se ha comprobado en la base aislada.

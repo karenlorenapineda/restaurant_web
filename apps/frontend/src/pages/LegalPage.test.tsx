@@ -59,7 +59,7 @@ describe.each([
     );
     expect(document.querySelector("time")).toHaveAttribute(
       "datetime",
-      "2026-11-05",
+      "2026-11-14",
     );
     if (kind === "privacy")
       expect(
