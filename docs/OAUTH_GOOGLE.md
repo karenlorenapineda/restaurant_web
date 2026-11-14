@@ -61,4 +61,4 @@ También se comprobó la imagen de producción en el proyecto Docker aislado `pi
 - Web habitual actualizada y saludable. Diez migraciones aplicadas, `GET /api/auth/providers` devuelve `google: true` y `POST /api/auth/google/start` devuelve 201, destino Google, callback HTTPS esperado, PKCE S256 y cookie temporal Secure/HttpOnly.
 - Acceso real con Google completado: retorno a `/cuenta`, sesión iniciada visible y cuenta verificada con rol público y sesión persistente confirmadas en el servidor. No se registran correos ni identificadores personales en este documento. Los otros proyectos de previsualización siguieron funcionando.
 
-La navegación pública muestra únicamente «Entrar»; «Empleados» aparece en modo API solo para una sesión de personal autorizada. El acceso directo a la ruta del panel conserva su protección.
+El menú tiene un único acceso «Empleados»: sin sesión abre el formulario de entrada, con personal autorizado abre el panel y con una cuenta pública abre su cuenta. El acceso al panel conserva su protección.

@@ -331,6 +331,7 @@ it("preserves entered values when switching languages", async () => {
   );
 });
 it("opens sign-in and account from the app navigation", async () => {
+  vi.stubEnv("VITE_DATA_MODE", "api");
   let done = false;
   vi.stubGlobal(
     "fetch",
@@ -346,13 +347,13 @@ it("opens sign-in and account from the app navigation", async () => {
   );
   window.history.replaceState({}, "", "/");
   render(<App />);
-  fireEvent.click(screen.getByRole("link", { name: "Entrar" }));
+  fireEvent.click(screen.getByRole("link", { name: "EMPLEADOS" }));
   await ready();
   fill();
   fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
   await screen.findByText("Sesión iniciada");
   expect(window.location.pathname).toBe("/cuenta");
-  expect(screen.getByRole("link", { name: "Mi cuenta" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "EMPLEADOS" })).toHaveAttribute(
     "href",
     "/cuenta",
   );

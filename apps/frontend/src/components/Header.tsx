@@ -1,6 +1,5 @@
 import { demoMode } from "../api/client";
 import { useOptionalAuth } from "../auth/AuthProvider";
-import { useAuthCopy } from "../auth/authCopy";
 import { T, t, useLocale } from "../i18n";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useState } from "react";
@@ -10,9 +9,12 @@ import type { NavigationHandlers } from "../navigation";
 export function Header({ navigate, goToContact }: NavigationHandlers) {
   useLocale();
   const auth = useOptionalAuth();
-  const copy = useAuthCopy();
-  const showEmployees = demoMode() || !!auth?.user?.staff;
-  const accountPath = auth?.user ? "/cuenta" : "/entrar";
+  const accountPath =
+    demoMode() || auth?.user?.staff
+      ? "/empleados"
+      : auth?.user
+        ? "/cuenta"
+        : "/entrar";
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
@@ -85,21 +87,13 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
           >
             <T>CONTACTO</T>
           </a>
-          {showEmployees && (
-            <a
-              className="transition hover:text-[#e8b45f]"
-              href="/empleados"
-              onClick={(event) => navigate("/empleados", event)}
-            >
-              <T>EMPLEADOS</T>
-            </a>
-          )}
+
           <a
             href={accountPath}
             onClick={(e) => navigate(accountPath, e)}
             className="rounded-sm border border-[#e8b45f] px-3 py-2 text-[#e8b45f]"
           >
-            {auth?.user ? copy.account : copy.login}
+            <T>EMPLEADOS</T>
           </a>
           <LanguageSwitcher />
         </div>
@@ -148,18 +142,7 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
             >
               <T>Contacto</T>
             </a>
-            {showEmployees && (
-              <a
-                className="py-2 transition hover:text-[#e8b45f]"
-                href="/empleados"
-                onClick={(event) => {
-                  setIsMenuOpen(false);
-                  navigate("/empleados", event);
-                }}
-              >
-                <T>Empleados</T>
-              </a>
-            )}
+
             <a
               href={accountPath}
               onClick={(e) => {
@@ -168,7 +151,7 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
               }}
               className="py-2 text-[#e8b45f]"
             >
-              {auth?.user ? copy.account : copy.login}
+              <T>Empleados</T>
             </a>
             <div className="border-t border-white/10 pt-4">
               <LanguageSwitcher />
