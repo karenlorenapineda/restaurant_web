@@ -32,7 +32,7 @@ Google OAuth está conectado a las sesiones del proyecto. Las rutas y el botón 
 
 `20261105120000_add_persistent_auth_sessions` añade tabla de sesiones, clave interna opcional de rol e índices en una transacción. No reescribe usuarios, contraseñas ni roles existentes. Si existen correos duplicados ignorando mayúsculas o identidades OAuth repetidas, se detiene en lugar de fusionar cuentas; revisar antes en una copia.
 
-No se aplicó a las bases habituales. No ejecutar `prisma migrate reset` sobre una base de proyecto.
+Las tres migraciones de autenticación, cuotas y OAuth se aplicaron a la base habitual el 14 de noviembre de 2026, con copia de seguridad y comprobación previa sobre una copia. No ejecutar `prisma migrate reset` sobre una base de proyecto.
 
 ## Verificación
 
@@ -47,7 +47,7 @@ Para repetir: crear una base desechable nueva y vacía, compilar el backend y ej
 ## Pendiente
 
 1. Configurar una clave de chat propia (`CHAT_ENCRYPTION_KEY`) y su gestión antes de usar datos reales; el adaptador heredado conserva un valor de prueba por defecto.
-2. Crear la aplicación OAuth de Google, configurar sus credenciales y realizar la prueba final con una cuenta real. El flujo y las transacciones state/nonce/PKCE ya están implementados y probados con un proveedor de prueba.
+2. Completar la prueba final de Google OAuth con una cuenta real. El cliente ya está configurado y desplegado; falta resolver el certificado local en el navegador y completar la identificación.
 
 ## Frontend conectado
 

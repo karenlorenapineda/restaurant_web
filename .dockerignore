@@ -16,3 +16,6 @@ revision-pr-12-13.md
 **/.env
 **/.env.*
 !**/.env.example
+
+# Private deployment backups
+.local-backups
