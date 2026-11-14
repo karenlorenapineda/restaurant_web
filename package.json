@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run test --workspaces --if-present",
-    "test:ci": "npm run test:ci --workspaces --if-present"
+    "test:ci": "npm run test:ci --workspaces --if-present",
+    "admin:bootstrap": "docker compose run --rm --no-deps backend node scripts/bootstrap-admin.cjs"
   },
   "devDependencies": {
     "concurrently": "^10.0.4",

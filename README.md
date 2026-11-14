@@ -94,3 +94,5 @@ Acceso del frontend: `/entrar`, `/registro` y `/cuenta`, en los tres idiomas. La
 Registro y login tienen límites persistentes por origen y cuenta. Los excesos devuelven 429 con espera visible en los tres idiomas; las cuotas sobreviven al reinicio. Incluye migración y prueba aislada por HTTPS: [límites de acceso](docs/AUTENTICACION.md#límites-de-acceso).
 
 Google OAuth conectado con estado/nonce/PKCE y sesión persistente. El botón aparece al configurar las credenciales del cliente web; sin aplicación de Google permanece deshabilitado. Activación y alcance de las pruebas: [Google OAuth](docs/OAUTH_GOOGLE.md).
+
+Para configurar o recuperar el primer administrador: [Administrador inicial](docs/ADMIN_INICIAL.md).

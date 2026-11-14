@@ -1,0 +1,31 @@
+# Administrador inicial
+
+La cuenta y su asociación de empleado se guardan en PostgreSQL. Borrar el volumen las elimina. Este procedimiento permite volver a crearlas; no recupera los demás datos borrados.
+
+1. Arranca el proyecto con `docker compose up -d --build` y espera a que terminen las migraciones.
+2. Entra una vez en la web con Google para crear tu cuenta verificada.
+3. Configura `ADMIN_EMAIL` en el `.env` local con el correo de esa cuenta.
+4. Ejecuta desde la raíz del repositorio:
+
+```sh
+npm run admin:bootstrap
+```
+
+Recarga la página y pulsa **Empleados**. La sesión existente adquiere los permisos de administrador al consultar de nuevo el servidor.
+
+El `.env` queda fuera de los volúmenes de Docker y no se publica en Git. Después de borrar los volúmenes basta con repetir el inicio con Google y el comando, siempre que conserves ese archivo y sus credenciales OAuth. El comando nunca se ejecuta automáticamente al arrancar ni al registrarse.
+
+## Opciones
+
+- `ADMIN_FIRST_NAME` y `ADMIN_LAST_NAME`: nombre del empleado nuevo (por defecto, Administrador Inicial).
+- `ADMIN_RESTAURANT_NAME`: restaurante que se busca o crea (por defecto, Picasso).
+- `ADMIN_RESTAURANT_ADDRESS`: dirección al crear un restaurante; por defecto queda vacía para no inventar una dirección.
+- `ADMIN_RESTAURANT_ID`: permite seleccionar un restaurante existente de forma inequívoca.
+
+La operación es una única transacción y se puede repetir sin duplicar empleado, puesto o restaurante. Conserva las asociaciones y nombres existentes. Rechaza cuentas sin Google verificado, bajas, traslados de restaurante y la creación de un segundo administrador cuando ya hay otro activo. Para otros administradores se necesita una gestión explícita de usuarios y permisos.
+
+Si hay varios restaurantes con el mismo nombre, configura su ID. Si ya existe otro administrador activo, utiliza esa cuenta para gestionar los accesos. El comando no cambia contraseñas ni solicita tokens de Google.
+
+## Verificación aislada
+
+`scripts/bootstrap-admin-smoke.cjs` requiere una base local vacía llamada `picasso_admin_bootstrap_test`, migrada previamente. Comprueba Google verificado, repetición concurrente, conservación de datos y rechazo de elevaciones indebidas. No utiliza la base habitual.

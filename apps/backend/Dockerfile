@@ -33,6 +33,8 @@ COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_m
 COPY --from=production-dependencies --chown=node:node /app/apps/backend/dist ./apps/backend/dist
 COPY --from=production-dependencies --chown=node:node /app/apps/backend/prisma ./apps/backend/prisma
 
+COPY --chown=node:node scripts/bootstrap-admin.cjs ./scripts/bootstrap-admin.cjs
+
 USER node
 
 EXPOSE 3000
