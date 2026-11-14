@@ -1,3 +1,4 @@
+import { demoMode } from "../api/client";
 import { useOptionalAuth } from "../auth/AuthProvider";
 import { useAuthCopy } from "../auth/authCopy";
 import { T, t, useLocale } from "../i18n";
@@ -10,6 +11,7 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
   useLocale();
   const auth = useOptionalAuth();
   const copy = useAuthCopy();
+  const showEmployees = demoMode() || !!auth?.user?.staff;
   const accountPath = auth?.user ? "/cuenta" : "/entrar";
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -83,13 +85,15 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
           >
             <T>CONTACTO</T>
           </a>
-          <a
-            className="transition hover:text-[#e8b45f]"
-            href="/empleados"
-            onClick={(event) => navigate("/empleados", event)}
-          >
-            <T>EMPLEADOS</T>
-          </a>
+          {showEmployees && (
+            <a
+              className="transition hover:text-[#e8b45f]"
+              href="/empleados"
+              onClick={(event) => navigate("/empleados", event)}
+            >
+              <T>EMPLEADOS</T>
+            </a>
+          )}
           <a
             href={accountPath}
             onClick={(e) => navigate(accountPath, e)}
@@ -144,16 +148,18 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
             >
               <T>Contacto</T>
             </a>
-            <a
-              className="py-2 transition hover:text-[#e8b45f]"
-              href="/empleados"
-              onClick={(event) => {
-                setIsMenuOpen(false);
-                navigate("/empleados", event);
-              }}
-            >
-              <T>Empleados</T>
-            </a>
+            {showEmployees && (
+              <a
+                className="py-2 transition hover:text-[#e8b45f]"
+                href="/empleados"
+                onClick={(event) => {
+                  setIsMenuOpen(false);
+                  navigate("/empleados", event);
+                }}
+              >
+                <T>Empleados</T>
+              </a>
+            )}
             <a
               href={accountPath}
               onClick={(e) => {
