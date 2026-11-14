@@ -2,7 +2,7 @@
 
 Rama `feature/authentication-integration`. El flujo de código de autorización está implementado sobre la base original del compañero y `openid-client` 6.8.6. Utiliza OpenID Connect para identificar al usuario y después crea la misma cookie de sesión persistente que el acceso con contraseña.
 
-**Estado actual — 14 de noviembre de 2026:** el equipo ha configurado el cliente de Google en el `.env` local y OAuth está habilitado en la web habitual. Se han aplicado las diez migraciones y el inicio obtiene la URL de autorización con discovery real de Google. La prueba completa con una cuenta real sigue pendiente: el navegador muestra el aviso del certificado local antes de poder iniciar sesión. La implementación también está probada con un proveedor de prueba HTTPS, incluida la firma de tokens.
+**Estado actual — 14 de noviembre de 2026:** el equipo ha configurado el cliente de Google en el `.env` local y OAuth está habilitado en la web habitual. Se han aplicado las diez migraciones y el inicio obtiene la URL de autorización con discovery real de Google. La prueba con una cuenta real se completó el 14 de noviembre: el botón volvió a `/cuenta` con sesión iniciada y una cuenta Google verificada, rol público y sesión persistente confirmados en el servidor. La implementación también está probada con un proveedor de prueba HTTPS, incluida la firma de tokens.
 
 ## Activación por el equipo
 
@@ -53,11 +53,12 @@ El script usa un proveedor de prueba con discovery, token endpoint y JWKS por HT
 
 También se comprobó la imagen de producción en el proyecto Docker aislado `picasso-oauth-ui-validation-20261108`, HTTPS 18453, con Google deshabilitado: disponibilidad, inicio rechazado sin crear cookie, callback controlado, query omitida de logs, política de referencia y frontend construido. No se hizo revisión visual en navegador ni se modificaron las bases habituales.
 
-
 ## Activación local — 14 de noviembre de 2026
 
 - Copia de seguridad PostgreSQL validada antes de desplegar, guardada con permisos privados en `.local-backups/`. Ese directorio se excluye de Git y del contexto de construcción Docker.
 - Las tres migraciones pendientes se comprobaron primero sobre una copia de la base: se conservaron las filas y columnas originales de 23 tablas.
 - El primer arranque detectó que el volumen conservaba una contraseña PostgreSQL anterior. Tras autorización explícita, se guardó también la configuración anterior de roles y se alineó la cuenta interna con el valor ya configurado en `.env`. No se imprimieron credenciales.
 - Web habitual actualizada y saludable. Diez migraciones aplicadas, `GET /api/auth/providers` devuelve `google: true` y `POST /api/auth/google/start` devuelve 201, destino Google, callback HTTPS esperado, PKCE S256 y cookie temporal Secure/HttpOnly.
-- No se ha completado todavía el acceso con una cuenta real ni el canje del código. El navegador requiere que el usuario revise el certificado local y complete la identificación de Google. Los otros proyectos de previsualización siguieron funcionando.
+- Acceso real con Google completado: retorno a `/cuenta`, sesión iniciada visible y cuenta verificada con rol público y sesión persistente confirmadas en el servidor. No se registran correos ni identificadores personales en este documento. Los otros proyectos de previsualización siguieron funcionando.
+
+La navegación pública muestra únicamente «Entrar»; «Empleados» aparece en modo API solo para una sesión de personal autorizada. El acceso directo a la ruta del panel conserva su protección.

@@ -47,7 +47,7 @@ Para repetir: crear una base desechable nueva y vacía, compilar el backend y ej
 ## Pendiente
 
 1. Configurar una clave de chat propia (`CHAT_ENCRYPTION_KEY`) y su gestión antes de usar datos reales; el adaptador heredado conserva un valor de prueba por defecto.
-2. Completar la prueba final de Google OAuth con una cuenta real. El cliente ya está configurado y desplegado; falta resolver el certificado local en el navegador y completar la identificación.
+   Google OAuth quedó activado y probado con una cuenta real el 14 de noviembre de 2026: retorno a `/cuenta`, cuenta verificada y sesión persistente, sin asignación automática de permisos de personal.
 
 ## Frontend conectado
 
