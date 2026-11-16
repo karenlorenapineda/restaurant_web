@@ -29,3 +29,9 @@ Si hay varios restaurantes con el mismo nombre, configura su ID. Si ya existe ot
 ## Verificación aislada
 
 `scripts/bootstrap-admin-smoke.cjs` requiere una base local vacía llamada `picasso_admin_bootstrap_test`, migrada previamente. Comprueba Google verificado, repetición concurrente, conservación de datos y rechazo de elevaciones indebidas. No utiliza la base habitual.
+
+## Puestos disponibles después de recrear la base
+
+Las migraciones incluyen el catálogo inicial: Administrador, Chef Ejecutivo, Jefe de Sala, Mesero, Bartender y Cajero. `docker compose up -d --build` vuelve a crearlos automáticamente en una base vacía, antes de arrancar el servidor. En una base existente se añaden solo los que falten, sin modificar IDs, nombres ni descripciones existentes. Los puestos no conceden permisos: el alta sigue eligiendo Sala o Cocina por separado.
+
+Borrar el volumen sí elimina los datos almacenados. Este catálogo se reconstruye desde el repositorio; puestos personalizados, cuentas y empleados requieren restaurar una copia de seguridad o volver a crearse. No es necesario ejecutar el seed general de demostración.
