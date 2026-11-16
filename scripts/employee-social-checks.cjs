@@ -131,6 +131,90 @@ module.exports = async function checkEmployeeSocial({
     where: { id: kitchen.employee.id },
     data: { isActive: true },
   });
+  const template = await prisma.user.findUnique({ where: { id: customer.id } });
+  const candidate = await prisma.user.create({
+    data: {
+      email: "new-google-staff@example.test",
+      roleId: template.roleId,
+      languageId: template.languageId,
+      oauthProvider: "google",
+      oauthId: "enrollment-fixture",
+      emailVerified: true,
+    },
+  });
+  const lookup = { method: "POST", body: { email: candidate.email } };
+  for (const actor of [waiter, kitchen, customer, unknown])
+    await expectStatus(root + "accounts/find", actor.cookie, 403, lookup);
+  await expectStatus(root + "accounts/find", admin.cookie, 201, lookup);
+  await expectStatus(root + "accounts/find", admin.cookie, 400, {
+    method: "POST",
+    body: { email: "invalid" },
+  });
+  await prisma.user.update({
+    where: { id: candidate.id },
+    data: { emailVerified: false },
+  });
+  await expectStatus(root + "accounts/find", admin.cookie, 404, lookup);
+  await prisma.user.update({
+    where: { id: candidate.id },
+    data: { emailVerified: true },
+  });
+  const position = await prisma.employeePosition.findFirst();
+  const enrollment = {
+    email: candidate.email,
+    firstName: "Nueva",
+    lastName: "Compañera",
+    positionId: position.id,
+    role: "staff",
+  };
+  for (const actor of [waiter, kitchen, customer, unknown])
+    await expectStatus(root + "accounts/enroll", actor.cookie, 403, {
+      method: "POST",
+      body: enrollment,
+    });
+  await expectStatus(root + "accounts/enroll", admin.cookie, 400, {
+    method: "POST",
+    body: { ...enrollment, role: "admin" },
+  });
+  await expectStatus(root + "accounts/enroll", admin.cookie, 400, {
+    method: "POST",
+    body: { ...enrollment, restaurantId: foreign.employee.restaurantId },
+  });
+  await expectStatus(root + "accounts/enroll", admin.cookie, 400, {
+    method: "POST",
+    body: { ...enrollment, positionId: 2147483647 },
+  });
+  assert.equal(
+    await prisma.employee.count({ where: { userId: candidate.id } }),
+    0,
+  );
+  const attempts = await Promise.all([
+    api(root + "accounts/enroll", {
+      cookie: admin.cookie,
+      method: "POST",
+      body: enrollment,
+    }),
+    api(root + "accounts/enroll", {
+      cookie: admin.cookie,
+      method: "POST",
+      body: enrollment,
+    }),
+  ]);
+  assert.deepEqual(attempts.map((r) => r.status).sort(), [201, 404]);
+  const enrolled = await prisma.user.findUnique({
+    where: { id: candidate.id },
+    include: { role: true, employee: true },
+  });
+  assert.equal(enrolled.role.systemKey, "staff");
+  assert.equal(enrolled.employee.restaurantId, admin.employee.restaurantId);
+  assert.equal(
+    await prisma.employee.count({ where: { userId: candidate.id } }),
+    1,
+  );
+  await expectStatus(root + "accounts/find", admin.cookie, 404, lookup);
+  console.log(
+    "PASS: admin Google account lookup and atomic enrollment; role and restaurant escalation rejected",
+  );
   // A new backend process reads the same friendship; the parent test checks chat too.
   console.log(
     "PASS: employee profiles, friendship lifecycle, role/origin/restaurant isolation and concurrent reverse requests",

@@ -10,6 +10,8 @@ import { panelRole } from "../auth/auth-context.service";
 import type { StaffSession } from "../auth/permissions/access-policy";
 import { PrismaService } from "../database/prisma.service";
 
+import { EnrollStaffDto } from "./staff-enrollment.dto";
+
 const profileSelect = {
   id: true,
   userId: true,
@@ -36,6 +38,65 @@ function visibleProfile(row: ProfileRow) {
 @Injectable()
 export class EmployeeSocialService {
   constructor(private readonly prisma: PrismaService) {}
+
+  private async eligibleAccount(db: Database, email: string) {
+    const account = await db.user.findFirst({
+      where: { email: { equals: email, mode: "insensitive" } },
+      include: { role: true, employee: true },
+    });
+    if (
+      !account ||
+      !account.isActive ||
+      !account.emailVerified ||
+      account.oauthProvider !== "google" ||
+      !account.oauthId ||
+      account.employee ||
+      account.role.systemKey !== "public_customer"
+    )
+      throw new NotFoundException("No eligible Google account");
+    return account;
+  }
+  async findAccount(email: string) {
+    const account = await this.eligibleAccount(this.prisma, email);
+    return { email: account.email };
+  }
+  async enroll(user: StaffSession, data: EnrollStaffDto) {
+    return this.prisma.$transaction(async (db) => {
+      const account = await this.eligibleAccount(db, data.email);
+      await db.$queryRaw`SELECT user_id FROM users WHERE user_id = ${account.id} FOR UPDATE`;
+      await this.eligibleAccount(db, data.email);
+      const restaurant = await db.restaurant.findFirst({
+        where: { id: user.restaurantId, isActive: true },
+      });
+      const position = await db.employeePosition.findUnique({
+        where: { id: data.positionId },
+      });
+      if (!restaurant || !position)
+        throw new BadRequestException("Invalid restaurant or position");
+      const role = await db.userRole.upsert({
+        where: { systemKey: data.role },
+        create: {
+          systemKey: data.role,
+          name: data.role === "staff" ? "Sala" : "Cocina",
+        },
+        update: {},
+      });
+      const employee = await db.employee.create({
+        data: {
+          userId: account.id,
+          restaurantId: user.restaurantId,
+          positionId: data.positionId,
+          firstName: data.firstName,
+          lastName: data.lastName,
+        },
+      });
+      await db.user.update({
+        where: { id: account.id },
+        data: { roleId: role.id },
+      });
+      return { employeeId: employee.id };
+    });
+  }
 
   private scope(user: StaffSession) {
     return {

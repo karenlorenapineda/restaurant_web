@@ -57,3 +57,9 @@ Rama `codex/user-interaction`, basada en la autenticación y el administrador in
 El alcance del módulo son los usuarios empleados del restaurante. Los clientes públicos no acceden al directorio ni al chat interno. La edición del perfil, los avatares y el estado de conexión pertenecen al módulo de gestión de usuarios y no se presentan como completados aquí.
 
 Comprobación visual en la web local: la sesión real del administrador muestra **Equipo y amigos**, el perfil propio y las pestañas de amigos y solicitudes. La instancia actual solo contiene ese empleado; el recorrido entre varias cuentas se ha comprobado en la base aislada.
+
+## Alta por correo desde administración
+
+En **Empleados → Dar acceso a un empleado**, buscar el correo exacto de una cuenta que haya iniciado sesión con Google. Solo se admiten cuentas activas verificadas con rol público y sin empleado. Completar nombre, apellidos, puesto y acceso Sala/Cocina. El restaurante se toma de la sesión del administrador y el alta del empleado y el rol es atómica. La persona debe recargar la web después. No se crean cuentas ni contraseñas y no se permite otorgar administración por este formulario.
+
+`POST /api/employee-social/accounts/find` recibe `{email}` y devuelve solo el correo de una cuenta elegible. `POST /api/employee-social/accounts/enroll` recibe `{email,firstName,lastName,positionId,role}`, donde role es `staff` o `kitchen`. Ambas rutas son exclusivas de administración; requieren cookie y origen válido. Se vuelve a comprobar la cuenta al guardar y se bloquean altas concurrentes de un mismo usuario. Una cuenta no elegible devuelve 404; los datos inválidos, 400.

@@ -1,3 +1,4 @@
+import { EnrollEmployee } from "../features/employee-panel/EnrollEmployee";
 import { T, t } from "../i18n";
 import { useState } from "react";
 import { EmployeeCommunity } from "../features/employee-panel/EmployeeCommunity";
@@ -292,6 +293,9 @@ export function ConnectedEmployeePanel({
                 />
               ) : null}
 
+              {activeTab === "employees" && isAdmin && (
+                <EnrollEmployee positions={data.positions} onSaved={refresh} />
+              )}
               {activeTab === "employees" && isAdmin ? (
                 <EmployeesManagement
                   apiMode

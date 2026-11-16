@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
@@ -9,16 +10,29 @@ import {
   Post,
 } from "@nestjs/common";
 import {
+  StaffRoles,
   AllStaff,
   CurrentStaff,
   StaffSession,
 } from "../auth/permissions/access-policy";
 import { EmployeeSocialService } from "./employee-social.service";
 
+import { FindStaffAccountDto, EnrollStaffDto } from "./staff-enrollment.dto";
+
 @AllStaff()
 @Controller("employee-social")
 export class EmployeeSocialController {
   constructor(private readonly social: EmployeeSocialService) {}
+  @StaffRoles("admin")
+  @Post("accounts/find")
+  findAccount(@Body() data: FindStaffAccountDto) {
+    return this.social.findAccount(data.email);
+  }
+  @StaffRoles("admin")
+  @Post("accounts/enroll")
+  enroll(@CurrentStaff() user: StaffSession, @Body() data: EnrollStaffDto) {
+    return this.social.enroll(user, data);
+  }
   @Get("directory")
   directory(@CurrentStaff() user: StaffSession) {
     return this.social.directory(user);
