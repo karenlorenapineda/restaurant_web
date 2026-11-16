@@ -8,6 +8,10 @@ export interface ManagedUser {
   employeeActive: boolean;
   employeeId: number;
   position: string;
+  positionId?: number;
+  phone?: string | null;
+  hireDate?: string;
+  birthDate?: string | null;
   role: "admin" | "empleado" | "cocina" | null;
   deletedAt: string | null;
   protectedAdmin: boolean;

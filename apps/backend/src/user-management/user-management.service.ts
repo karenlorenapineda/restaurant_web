@@ -23,6 +23,10 @@ const fields = {
       lastName: true,
       isActive: true,
       restaurantId: true,
+      positionId: true,
+      phone: true,
+      hireDate: true,
+      birthDate: true,
       position: { select: { name: true } },
     },
   },
@@ -45,6 +49,10 @@ export class UserManagementService {
       lastName: user.employee!.lastName,
       employeeActive: user.employee!.isActive,
       position: user.employee!.position.name,
+      positionId: user.employee!.positionId,
+      phone: user.employee!.phone,
+      hireDate: user.employee!.hireDate,
+      birthDate: user.employee!.birthDate,
     };
   }
   async list(actor: StaffSession) {
@@ -167,6 +175,18 @@ export class UserManagementService {
       const target = await this.target(db, actor, id);
       if (target.deletedAt)
         throw new ConflictException("Restore this account first");
+      if (
+        data.positionId !== undefined &&
+        data.positionId !== target.employee!.positionId
+      ) {
+        await this.protect(db, actor, id);
+        if (
+          !(await db.employeePosition.findUnique({
+            where: { id: data.positionId },
+          }))
+        )
+          throw new BadRequestException("Invalid position");
+      }
       await db.employee.update({ where: { id: target.employee!.id }, data });
       return { id };
     });

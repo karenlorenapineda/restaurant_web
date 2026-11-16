@@ -1,7 +1,12 @@
 import { useLocale } from "../../i18n";
 const copy = {
   es: {
-    title: "Cuentas y permisos",
+    employeeDeactivateNote:
+      "Desactiva el acceso al panel del empleado; su cuenta pública sigue disponible.",
+    phone: "Teléfono",
+    position: "Puesto",
+    employeeDeactivate: "Desactivar empleado",
+    title: "Empleados",
     intro:
       "Gestiona las cuentas de empleados de este restaurante. Para incorporar a alguien, utiliza Dar acceso a un empleado en Empleados.",
     search: "Buscar por nombre o correo",
@@ -57,7 +62,12 @@ const copy = {
       "La operación ya no es válida o dejaría el restaurante sin administrador. Actualiza las cuentas antes de continuar.",
   },
   en: {
-    title: "Accounts and permissions",
+    employeeDeactivateNote:
+      "Disables employee panel access; the public account remains available.",
+    phone: "Phone",
+    position: "Position",
+    employeeDeactivate: "Deactivate employee",
+    title: "Employees",
     intro:
       "Manage employee accounts at this restaurant. To add someone, use Give an employee access under Employees.",
     search: "Search by name or email",
@@ -113,7 +123,12 @@ const copy = {
       "This operation is no longer valid or would leave the restaurant without an administrator. Refresh accounts before continuing.",
   },
   pt: {
-    title: "Contas e permissões",
+    employeeDeactivateNote:
+      "Desativa o acesso ao painel; a conta pública continua disponível.",
+    phone: "Telefone",
+    position: "Cargo",
+    employeeDeactivate: "Desativar funcionário",
+    title: "Funcionários",
     intro:
       "Faça a gestão das contas dos funcionários deste restaurante. Para adicionar alguém, utilize Dar acesso a um funcionário em Funcionários.",
     search: "Procurar por nome ou email",

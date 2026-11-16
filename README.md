@@ -103,4 +103,8 @@ En `/empleados`, **Equipo y amigos** permite ver perfiles, enviar y responder so
 
 ## Permisos avanzados
 
-Administración dispone de **Cuentas y permisos**: consulta y edición de cuentas de empleados, roles Sala/Cocina/Administración, transferencia de administración, bloqueo y baja reversible con restauración. El alta por correo de Google sigue en Empleados. Siempre se protege al último administrador activo del restaurante. [Guía, API y pruebas](docs/PERMISOS_AVANZADOS.md).
+Administración dispone de **Empleados**: consulta y edición de cuentas de empleados, roles Sala/Cocina/Administración, transferencia de administración, bloqueo y baja reversible con restauración. El alta por correo de Google sigue en Empleados. Siempre se protege al último administrador activo del restaurante. [Guía, API y pruebas](docs/PERMISOS_AVANZADOS.md).
+
+## Perfil propio
+
+El enlace **Mi perfil** del panel lleva a `/cuenta`. El personal activo puede consultar sus datos existentes (correo, puesto, rol, restaurante, incorporación y nacimiento cuando esté informado) y editar nombre, apellidos y teléfono. No permite modificar permisos ni incorpora subida de imágenes. Las cuentas públicas mantienen su vista de cuenta sin ficha laboral.

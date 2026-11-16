@@ -2,7 +2,7 @@
 
 ## Recorrido desde el panel
 
-Solo administración ve **Cuentas y permisos**. El listado incluye las cuentas vinculadas a empleados de su restaurante, también bloqueados o dados de baja. Permite buscar por nombre/correo, consultar la ficha y editar nombre y apellidos. El correo de Google es la identidad de acceso: no se reasigna desde este formulario. El resto de los datos laborales y puestos se gestionan en Empleados.
+Solo administración ve **Empleados**. Al seleccionar una persona se abre una ficha única con datos laborales, estado y permisos. El listado incluye las cuentas vinculadas a empleados de su restaurante, también bloqueados o dados de baja. Permite buscar por nombre/correo, consultar la ficha y editar nombre y apellidos. El correo de Google es la identidad de acceso: no se reasigna desde este formulario. El resto de los datos laborales y puestos se gestionan en Empleados.
 
 Para incorporar una cuenta nueva, la persona entra primero con Google y el administrador la busca por correo en **Empleados → Dar acceso a un empleado**. El alta crea la ficha y asigna Sala/Cocina en una transacción, sin introducir IDs ni contraseñas. Una cuenta pública sin empleado no puede entrar al panel interno ni consultar usuarios.
 
@@ -54,3 +54,5 @@ La prueba `scripts/managed-users-checks.cjs` se ejecuta con `bash scripts/valida
 Las pruebas de frontend verifican selección/búsqueda, revisión y cancelación antes de conceder permisos, rechazo de operaciones obsoletas, protección del último administrador, restauración separada de la reactivación, actualización de la sesión propia y ES/EN/PT.
 
 Validación del 16 de noviembre de 2026: 463 pruebas de backend y 175 de frontend superadas; compilaciones de producción y prueba integrada con PostgreSQL/HTTPS/WebSocket superadas. La revisión de la instancia habitual confirmó la nueva sección y los controles deshabilitados del último administrador. Se guardó una copia privada de PostgreSQL antes de aplicar la migración aditiva. La ficha del único administrador, que estaba previamente de baja, se reactivó con autorización expresa del usuario.
+
+La ficha única permite editar nombre, apellidos, teléfono y puesto en una sola operación. El puesto del último administrador sigue protegido. La desactivación del empleado y el bloqueo de la cuenta se ofrecen como acciones distintas con su explicación antes de confirmar. Ya no hay una sección de navegación separada para permisos.

@@ -85,6 +85,7 @@ it("protects the last admin while allowing contact edits and keeps account data 
         body: JSON.stringify({
           firstName: "Nombre actualizado",
           lastName: "Prueba",
+          phone: "",
         }),
       }),
     ),

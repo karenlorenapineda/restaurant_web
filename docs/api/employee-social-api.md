@@ -63,3 +63,11 @@ Comprobación visual en la web local: la sesión real del administrador muestra 
 En **Empleados → Dar acceso a un empleado**, buscar el correo exacto de una cuenta que haya iniciado sesión con Google. Solo se admiten cuentas activas verificadas con rol público y sin empleado. Completar nombre, apellidos, puesto y acceso Sala/Cocina. El restaurante se toma de la sesión del administrador y el alta del empleado y el rol es atómica. La persona debe recargar la web después. No se crean cuentas ni contraseñas y no se permite otorgar administración por este formulario; se asigna después en Cuentas y permisos.
 
 `POST /api/employee-social/accounts/find` recibe `{email}` y devuelve solo el correo de una cuenta elegible. `POST /api/employee-social/accounts/enroll` recibe `{email,firstName,lastName,positionId,role}`, donde role es `staff` o `kitchen`. Ambas rutas son exclusivas de administración; requieren cookie y origen válido. Se vuelve a comprobar la cuenta al guardar y se bloquean altas concurrentes de un mismo usuario. Una cuenta no elegible devuelve 404; los datos inválidos, 400.
+
+## Perfil privado propio
+
+`GET /api/employee-social/me` devuelve los datos de la ficha del personal autenticado: nombre, apellidos, teléfono, fechas, correo, puesto, rol, restaurante e idioma. Solo el propio usuario obtiene su contacto y fechas a través de esta ruta. `PATCH` admite exclusivamente `{firstName,lastName,phone}`; el teléfono puede vaciarse con `""`. El servidor obtiene el usuario y empleado de la sesión; rechaza IDs, roles, puestos o campos ajenos al perfil. Exige personal, cuenta y restaurante activos. La interfaz de Mi perfil refresca la sesión tras guardar.
+
+La gestión administrativa se ha reunido en Empleados: seleccionar una persona abre datos laborales, estado y permisos. Se conserva la separación de acciones de baja del empleado y bloqueo de cuenta. No hay migraciones nuevas ni funciones de subida de imágenes en este cambio.
+
+Validación del cambio de ficha única y perfil: 463 pruebas de backend y 175 de frontend superadas, además de PostgreSQL/HTTPS/WebSocket con datos desechables. El navegador de la instancia habitual estaba sin sesión al terminar; la interacción del formulario está cubierta por las pruebas de interfaz.

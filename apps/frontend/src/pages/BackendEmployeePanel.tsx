@@ -1,8 +1,7 @@
 import { UserAccessManagement } from "../features/employee-panel/UserAccessManagement";
-import { useUserAccessCopy } from "../features/employee-panel/userAccessCopy";
 import { useOptionalAuth } from "../auth/AuthProvider";
 import { EnrollEmployee } from "../features/employee-panel/EnrollEmployee";
-import { T, t } from "../i18n";
+import { T, t, useLocale } from "../i18n";
 import { useState } from "react";
 import { EmployeeCommunity } from "../features/employee-panel/EmployeeCommunity";
 import { useEmployeeSocialCopy } from "../features/employee-panel/employeeSocialCopy";
@@ -10,7 +9,6 @@ import type { NavigationHandlers } from "../navigation";
 import { Button } from "../components/ui/controls";
 import {
   MenuManagement,
-  EmployeesManagement,
   SuppliesManagement,
   OrdersManagement,
   TabButton,
@@ -99,8 +97,9 @@ export function ConnectedEmployeePanel({
   onLogout: () => void;
   logoutBusy?: boolean;
 }) {
+  const locale = useLocale();
   const authCopy = useAuthCopy();
-  const accessCopy = useUserAccessCopy();
+  const [employeeRevision, setEmployeeRevision] = useState(0);
   const accountAuth = useOptionalAuth();
   const socialCopy = useEmployeeSocialCopy();
   const [chatUserId, setChatUserId] = useState<number>();
@@ -142,10 +141,6 @@ export function ConnectedEmployeePanel({
     saveInventory,
     deleteSupply,
     deleteInventoryItem,
-    addEmployee,
-    updateEmployee,
-    saveEmployee,
-    removeEmployeeDraft,
     pendingOrder,
     selectedOrderId,
     setSelectedOrderId,
@@ -190,13 +185,6 @@ export function ConnectedEmployeePanel({
                   onClick={() => setActiveTab("employees")}
                 />
               ) : null}
-              {isAdmin && (
-                <TabButton
-                  active={activeTab === "accounts"}
-                  label={accessCopy.title}
-                  onClick={() => setActiveTab("accounts")}
-                />
-              )}
               <TabButton
                 active={activeTab === "supplies"}
                 label={t("Insumos")}
@@ -223,6 +211,17 @@ export function ConnectedEmployeePanel({
                 onClick={() => setActiveTab("community")}
               />
             </div>
+            <a
+              className="mt-5 block text-center text-[#e8b45f] underline"
+              href="/cuenta"
+              onClick={(event) => navigate("/cuenta", event)}
+            >
+              {
+                { es: "Mi perfil", en: "My profile", pt: "O meu perfil" }[
+                  locale
+                ]
+              }
+            </a>
             <div className="mt-6 grid gap-3 border-t border-white/10 pt-6">
               {isAdmin ? (
                 <a
@@ -305,32 +304,26 @@ export function ConnectedEmployeePanel({
                 />
               ) : null}
 
-              {activeTab === "accounts" && isAdmin && (
-                <UserAccessManagement
-                  currentUserId={session.userId!}
-                  onSessionChanged={async () => {
-                    await accountAuth?.refresh();
-                  }}
-                  onChanged={refresh}
-                />
-              )}
               {activeTab === "employees" && isAdmin && (
-                <EnrollEmployee positions={data.positions} onSaved={refresh} />
+                <>
+                  <EnrollEmployee
+                    positions={data.positions}
+                    onSaved={async () => {
+                      await refresh();
+                      setEmployeeRevision((v) => v + 1);
+                    }}
+                  />
+                  <UserAccessManagement
+                    key={employeeRevision}
+                    positions={data.positions}
+                    currentUserId={session.userId!}
+                    onSessionChanged={async () => {
+                      await accountAuth?.refresh();
+                    }}
+                    onChanged={refresh}
+                  />
+                </>
               )}
-              {activeTab === "employees" && isAdmin ? (
-                <EmployeesManagement
-                  apiMode
-                  restaurants={data.restaurants}
-                  positions={data.positions}
-                  onSave={saveEmployee}
-                  employees={employees}
-                  isAdmin={isAdmin}
-                  onAdd={addEmployee}
-                  onDelete={removeEmployeeDraft}
-                  onUpdate={updateEmployee}
-                />
-              ) : null}
-
               {activeTab === "supplies" ? (
                 <SuppliesManagement
                   apiMode

@@ -1,3 +1,4 @@
+import { OwnProfile } from "../features/employee-panel/OwnProfile";
 import { GoogleSignIn, readOAuthFailure } from "../auth/GoogleSignIn";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, MouseEvent } from "react";
@@ -215,6 +216,7 @@ export function AuthPage({
                 <p className="break-words text-lg">{auth.user.email}</p>
                 {auth.user.staff ? (
                   <>
+                    <OwnProfile onSaved={auth.refresh} />
                     <p>
                       {auth.user.staff.name} · {auth.user.staff.roleLabel}
                     </p>

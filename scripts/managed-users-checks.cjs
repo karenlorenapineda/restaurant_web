@@ -99,6 +99,22 @@ module.exports = async function ({
     ])
       await expectStatus(route, who, status, options);
   }
+  const otherPosition = await prisma.employeePosition.findFirst({
+    where: { id: { not: position.id } },
+  });
+  await expectStatus(prefix + "/" + a.id, ca, 409, {
+    method: "PATCH",
+    body: {
+      firstName: "Admin",
+      lastName: "Fixture",
+      phone: "",
+      positionId: otherPosition.id,
+    },
+  });
+  await expectStatus(prefix + "/" + b.id, ca, 400, {
+    method: "PATCH",
+    body: { firstName: "Staff", lastName: "Fixture", positionId: 2147483647 },
+  });
   const listing = (await expectStatus(prefix, ca, 200)).body;
   assert.deepEqual(
     listing.map((u) => u.id).sort((x, y) => x - y),

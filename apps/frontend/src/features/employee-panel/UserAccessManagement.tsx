@@ -1,3 +1,4 @@
+import type { PositionOption } from "../../api/employeePanel";
 import { useEffect, useRef, useState } from "react";
 import { listManagedUsers } from "../../api/managedUsers";
 import type { ManagedUser } from "../../api/managedUsers";
@@ -12,12 +13,15 @@ type Action =
   | "activate"
   | "remove"
   | "restore"
-  | "employeeActivate";
+  | "employeeActivate"
+  | "employeeDeactivate";
 export function UserAccessManagement({
   currentUserId,
   onSessionChanged,
   onChanged,
+  positions = [],
 }: {
+  positions?: PositionOption[];
   currentUserId: number;
   onSessionChanged: () => Promise<void>;
   onChanged: () => Promise<void>;
@@ -36,6 +40,8 @@ export function UserAccessManagement({
     [lastName, setLast] = useState("");
   const life = useRef<AbortController | null>(null),
     lock = useRef(false);
+  const [phone, setPhone] = useState(""),
+    [positionId, setPosition] = useState<number>();
   const selected = users.find((u) => u.id === selectedId);
   useEffect(() => {
     const controller = new AbortController();
@@ -60,6 +66,8 @@ export function UserAccessManagement({
   }
   function choose(user: ManagedUser) {
     setSelected(user.id);
+    setPhone(user.phone ?? "");
+    setPosition(user.positionId);
     setFirst(user.firstName);
     setLast(user.lastName);
     setRole(
@@ -88,14 +96,19 @@ export function UserAccessManagement({
       const path =
         action === "transfer"
           ? "managed-users/transfer"
-          : action === "employeeActivate"
-            ? `employees/${selected.employeeId}/activate`
+          : action === "employeeActivate" || action === "employeeDeactivate"
+            ? `employees/${selected.employeeId}/${action === "employeeActivate" ? "activate" : "deactivate"}`
             : `managed-users/${selected.id}${action === "role" ? "/role" : action === "edit" || action === "remove" ? "" : `/${action}`}`;
       await request(path, {
         method:
           action === "remove"
             ? "DELETE"
-            : ["role", "edit", "employeeActivate"].includes(action)
+            : [
+                  "role",
+                  "edit",
+                  "employeeActivate",
+                  "employeeDeactivate",
+                ].includes(action)
               ? "PATCH"
               : "POST",
         body:
@@ -104,7 +117,12 @@ export function UserAccessManagement({
             : action === "role"
               ? { role }
               : action === "edit"
-                ? { firstName, lastName }
+                ? {
+                    firstName,
+                    lastName,
+                    phone,
+                    ...(positionId ? { positionId } : {}),
+                  }
                 : undefined,
       });
       if (life.current?.signal.aborted) return;
@@ -162,9 +180,11 @@ export function UserAccessManagement({
             ? copy.deleteNote
             : pending === "restore"
               ? copy.restoreNote
-              : pending === "employeeActivate"
-                ? copy.employeeNote
-                : copy.activateNote;
+              : pending === "employeeDeactivate"
+                ? copy.employeeDeactivateNote
+                : pending === "employeeActivate"
+                  ? copy.employeeNote
+                  : copy.activateNote;
   return (
     <Panel className="mt-6">
       <h3 className="font-display text-3xl font-bold">{copy.title}</h3>
@@ -261,6 +281,30 @@ export function UserAccessManagement({
                         onChange={(e) => setLast(e.target.value)}
                       />
                     </Field>
+                    <Field label={copy.phone}>
+                      <Input
+                        type="tel"
+                        maxLength={255}
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                      />
+                    </Field>
+                    <Field label={copy.position}>
+                      <Select
+                        value={positionId ?? ""}
+                        disabled={selected.protectedAdmin || !positions.length}
+                        onChange={(e) => setPosition(Number(e.target.value))}
+                      >
+                        <option value="" disabled>
+                          {selected.position}
+                        </option>
+                        {positions.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
                     <Button type="submit">{copy.save}</Button>
                   </fieldset>
                 </form>
@@ -325,6 +369,15 @@ export function UserAccessManagement({
                       >
                         {copy.remove}
                       </Button>
+                      {selected.active && selected.employeeActive && (
+                        <Button
+                          variant="secondary"
+                          disabled={selected.protectedAdmin}
+                          onClick={() => setPending("employeeDeactivate")}
+                        >
+                          {copy.employeeDeactivate}
+                        </Button>
+                      )}
                       {selected.active && !selected.employeeActive && (
                         <Button onClick={() => setPending("employeeActivate")}>
                           {copy.employeeActivate}

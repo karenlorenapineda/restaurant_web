@@ -1,3 +1,4 @@
+import { EditOwnProfileDto } from "./own-profile.dto";
 import {
   Body,
   Controller,
@@ -32,6 +33,17 @@ export class EmployeeSocialController {
   @Post("accounts/enroll")
   enroll(@CurrentStaff() user: StaffSession, @Body() data: EnrollStaffDto) {
     return this.social.enroll(user, data);
+  }
+  @Get("me")
+  ownProfile(@CurrentStaff() user: StaffSession) {
+    return this.social.ownProfile(user);
+  }
+  @Patch("me")
+  editOwnProfile(
+    @CurrentStaff() user: StaffSession,
+    @Body() data: EditOwnProfileDto,
+  ) {
+    return this.social.editOwnProfile(user, data);
   }
   @Get("directory")
   directory(@CurrentStaff() user: StaffSession) {

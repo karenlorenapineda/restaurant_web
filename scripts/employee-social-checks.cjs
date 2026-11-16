@@ -58,6 +58,45 @@ module.exports = async function checkEmployeeSocial({
   console.log(
     "PASS: last administrator cannot change position or deactivate; concurrent removals preserve an administrator",
   );
+  for (const [who, status] of [
+    [undefined, 401],
+    [customer.cookie, 403],
+    [unknown.cookie, 403],
+  ])
+    await expectStatus("employee-social/me", who, status);
+  const own = (await expectStatus("employee-social/me", waiter.cookie, 200))
+    .body;
+  assert.equal(
+    own.email,
+    (await prisma.user.findUnique({ where: { id: waiter.id } })).email,
+  );
+  await expectStatus("employee-social/me", waiter.cookie, 400, {
+    method: "PATCH",
+    body: { firstName: "X", lastName: "Y", phone: "123", role: "admin" },
+  });
+  await expectStatus("employee-social/me", waiter.cookie, 400, {
+    method: "PATCH",
+    body: { firstName: "X", lastName: "Y", phone: "123", userId: kitchen.id },
+  });
+  await expectStatus("employee-social/me", waiter.cookie, 200, {
+    method: "PATCH",
+    body: {
+      firstName: own.firstName,
+      lastName: own.lastName,
+      phone: "+34 123",
+    },
+  });
+  assert.equal(
+    (await expectStatus("employee-social/me", waiter.cookie, 200)).body.phone,
+    "+34 123",
+  );
+  await expectStatus("employee-social/me", waiter.cookie, 200, {
+    method: "PATCH",
+    body: { firstName: own.firstName, lastName: own.lastName, phone: "" },
+  });
+  console.log(
+    "PASS: own profile, private contacts, updates and rejection of identity/role spoofing",
+  );
   const root = "employee-social/";
   const pair = root + "friends/";
   const profiles = (await expectStatus(root + "directory", waiter.cookie, 200))

@@ -1,6 +1,7 @@
 import { Transform } from "class-transformer";
 import {
   IsIn,
+  IsOptional,
   IsInt,
   IsNotEmpty,
   IsPositive,
@@ -15,6 +16,8 @@ export class TransferAdminDto {
   @IsInt() @IsPositive() @Max(2147483647) targetUserId: number;
 }
 export class EditManagedUserDto {
+  @IsOptional() @IsString() @MaxLength(255) phone?: string;
+  @IsOptional() @IsInt() @IsPositive() @Max(2147483647) positionId?: number;
   @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
   @IsString()
   @IsNotEmpty()

@@ -1,3 +1,4 @@
+import { EditOwnProfileDto } from "./own-profile.dto";
 import {
   BadRequestException,
   ConflictException,
@@ -96,6 +97,49 @@ export class EmployeeSocialService {
       });
       return { employeeId: employee.id };
     });
+  }
+
+  async ownProfile(user: StaffSession) {
+    const employee = await this.prisma.employee.findFirst({
+      where: { id: user.employeeId, userId: user.userId, ...this.scope(user) },
+      select: {
+        firstName: true,
+        lastName: true,
+        phone: true,
+        birthDate: true,
+        hireDate: true,
+        position: { select: { name: true } },
+        restaurant: { select: { name: true } },
+        user: {
+          select: {
+            email: true,
+            role: { select: { name: true } },
+            language: { select: { name: true } },
+          },
+        },
+      },
+    });
+    if (!employee) throw new NotFoundException("Employee unavailable");
+    return {
+      firstName: employee.firstName,
+      lastName: employee.lastName,
+      phone: employee.phone,
+      birthDate: employee.birthDate,
+      hireDate: employee.hireDate,
+      position: employee.position.name,
+      restaurant: employee.restaurant.name,
+      email: employee.user.email,
+      role: employee.user.role.name,
+      language: employee.user.language.name,
+    };
+  }
+  async editOwnProfile(user: StaffSession, data: EditOwnProfileDto) {
+    const result = await this.prisma.employee.updateMany({
+      where: { id: user.employeeId, userId: user.userId, ...this.scope(user) },
+      data,
+    });
+    if (result.count !== 1) throw new NotFoundException("Employee unavailable");
+    return this.ownProfile(user);
   }
 
   private scope(user: StaffSession) {
