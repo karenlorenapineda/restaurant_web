@@ -6,6 +6,7 @@ export type Page =
   | "menu"
   | "order"
   | "design-system"
+  | "user-activity"
   | "privacy"
   | "terms"
   | "login"
@@ -36,6 +37,10 @@ export function getPageFromPath(): Page {
 
   if (window.location.pathname === "/menu") {
     return "menu";
+  }
+
+  if (window.location.pathname === "/actividad") {
+    return "user-activity";
   }
 
   if (window.location.pathname === "/empleados") {
