@@ -35,3 +35,7 @@ Si hay varios restaurantes con el mismo nombre, configura su ID. Si ya existe ot
 Las migraciones incluyen el catálogo inicial: Administrador, Chef Ejecutivo, Jefe de Sala, Mesero, Bartender y Cajero. `docker compose up -d --build` vuelve a crearlos automáticamente en una base vacía, antes de arrancar el servidor. En una base existente se añaden solo los que falten, sin modificar IDs, nombres ni descripciones existentes. Los puestos no conceden permisos: el alta sigue eligiendo Sala o Cocina por separado.
 
 Borrar el volumen sí elimina los datos almacenados. Este catálogo se reconstruye desde el repositorio; puestos personalizados, cuentas y empleados requieren restaurar una copia de seguridad o volver a crearse. No es necesario ejecutar el seed general de demostración.
+
+## Protección del último administrador
+
+El último administrador activo de cada restaurante no puede cambiar de puesto ni darse de baja desde las rutas de empleados. Puede editar datos de contacto y guardar su puesto actual. El servidor devuelve 409 si una operación lo dejaría sin esta protección; la interfaz deshabilita el puesto y la casilla Activo. Las bajas y cambios de puesto se serializan por restaurante para que dos bajas simultáneas no eliminen a todos los administradores. El puesto es distinto del rol: esta protección no crea un mecanismo nuevo para transferir administración. Las modificaciones directas a la base de datos quedan fuera de estos controles.

@@ -1,3 +1,5 @@
+import { panelRole } from "../auth/auth-context.service";
+import { Prisma } from "@prisma/client";
 import {
   Injectable,
   NotFoundException,
@@ -36,12 +38,25 @@ export class EmployeesService {
         isActive: true,
         phone: management,
         user: {
-          select: { email: management, role: { select: { name: true } } },
+          select: {
+            isActive: true,
+            email: management,
+            role: { select: { name: true, systemKey: true } },
+          },
         },
         position: { select: { name: true } },
       },
     });
+    const admins = employees.filter(
+      (e) =>
+        e.isActive &&
+        e.user.isActive &&
+        panelRole(e.user.role.systemKey, e.user.role.name) === "admin",
+    );
     return employees.map((employee) => ({
+      ...(management && admins.length === 1 && admins[0]!.id === employee.id
+        ? { protectedAdmin: true }
+        : {}),
       id: employee.id,
       userId: employee.userId,
       firstName: employee.firstName,
@@ -70,15 +85,45 @@ export class EmployeesService {
     return this.prisma.employee.create({ data: { ...data, restaurantId } });
   }
 
+  private async protectLastAdmin(
+    db: Prisma.TransactionClient,
+    id: number,
+    restaurantId: number,
+    positionId?: number,
+  ) {
+    await db.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(14881, ${restaurantId}::int)`;
+    const employees = await db.employee.findMany({
+      where: {
+        restaurantId,
+        isActive: true,
+        user: { isActive: true },
+        restaurant: { isActive: true },
+      },
+      include: { user: { include: { role: true } } },
+    });
+    const admins = employees.filter(
+      (e) => panelRole(e.user.role.systemKey, e.user.role.name) === "admin",
+    );
+    if (
+      admins.length === 1 &&
+      admins[0]!.id === id &&
+      (positionId === undefined || positionId !== admins[0]!.positionId)
+    )
+      throw new ConflictException(
+        "El último administrador activo no puede cambiar de puesto ni darse de baja. Debe existir otro administrador activo.",
+      );
+  }
+
   async updateEmployee(
     id: number,
     data: UpdateEmployeeDto,
     restaurantId: number,
   ) {
     try {
-      return await this.prisma.employee.update({
-        where: { id, restaurantId },
-        data: data,
+      return await this.prisma.$transaction(async (db) => {
+        if (data.positionId !== undefined)
+          await this.protectLastAdmin(db, id, restaurantId, data.positionId);
+        return db.employee.update({ where: { id, restaurantId }, data });
       });
     } catch (error) {
       if (isPrismaNotFoundError(error)) {
@@ -107,12 +152,12 @@ export class EmployeesService {
 
   async deactivateEmployee(id: number, restaurantId: number) {
     try {
-      return await this.prisma.employee.update({
-        where: { id, restaurantId },
-        data: {
-          isActive: false,
-          terminationDate: new Date(),
-        },
+      return await this.prisma.$transaction(async (db) => {
+        await this.protectLastAdmin(db, id, restaurantId);
+        return db.employee.update({
+          where: { id, restaurantId },
+          data: { isActive: false, terminationDate: new Date() },
+        });
       });
     } catch (error) {
       if (isPrismaNotFoundError(error)) {

@@ -63,7 +63,7 @@ export function EmployeesManagement({
     value: string | boolean,
   ) => void;
 }) {
-  useLocale();
+  const locale = useLocale();
   const labels = useIntegrationCopy();
   return (
     <Panel className="mt-6">
@@ -139,7 +139,9 @@ export function EmployeesManagement({
                   <Select
                     aria-label={labels.positionId}
                     value={employee.positionId ?? ""}
-                    disabled={!isAdmin || !positions.length}
+                    disabled={
+                      !isAdmin || !positions.length || employee.protectedAdmin
+                    }
                     onChange={(e) =>
                       onUpdate(employee.id, "positionId", e.target.value)
                     }
@@ -161,6 +163,17 @@ export function EmployeesManagement({
                       </option>
                     ))}
                   </Select>
+                  {employee.protectedAdmin && (
+                    <p role="status">
+                      {
+                        {
+                          es: "El último administrador no puede cambiar de puesto ni darse de baja.",
+                          en: "The last administrator cannot change position or be deactivated.",
+                          pt: "O último administrador não pode mudar de cargo nem ser desativado.",
+                        }[locale]
+                      }
+                    </p>
+                  )}
                   {!positions.length && (
                     <p role="status">{labels.noPositions}</p>
                   )}
@@ -263,7 +276,10 @@ export function EmployeesManagement({
             )}
             <label className="flex items-end gap-3 pb-3 text-sm font-semibold text-zinc-200">
               <input
-                disabled={apiMode && (!isAdmin || employee.id < 0)}
+                disabled={
+                  apiMode &&
+                  (!isAdmin || employee.id < 0 || employee.protectedAdmin)
+                }
                 checked={employee.active}
                 className="h-5 w-5 accent-[#e8b45f]"
                 onChange={(event) =>

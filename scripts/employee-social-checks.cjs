@@ -12,6 +12,52 @@ module.exports = async function checkEmployeeSocial({
   customer,
   unknown,
 }) {
+  const currentAdmin = await prisma.employee.findUnique({
+    where: { id: admin.employee.id },
+  });
+  const differentPosition = await prisma.employeePosition.findFirst({
+    where: { id: { not: currentAdmin.positionId } },
+  });
+  await expectStatus(
+    "employees/" + admin.employee.id + "/deactivate",
+    admin.cookie,
+    409,
+    { method: "PATCH" },
+  );
+  await expectStatus("employees/" + admin.employee.id, admin.cookie, 409, {
+    method: "PATCH",
+    body: { positionId: differentPosition.id },
+  });
+  const {
+    EmployeesService,
+  } = require("../apps/backend/dist/employees/employees.service");
+  const service = new EmployeesService(prisma);
+  const originalRole = (
+    await prisma.user.findUnique({ where: { id: kitchen.id } })
+  ).roleId;
+  const adminRole = (await prisma.user.findUnique({ where: { id: admin.id } }))
+    .roleId;
+  await prisma.user.update({
+    where: { id: kitchen.id },
+    data: { roleId: adminRole },
+  });
+  const removals = await Promise.allSettled([
+    service.deactivateEmployee(admin.employee.id, currentAdmin.restaurantId),
+    service.deactivateEmployee(kitchen.employee.id, currentAdmin.restaurantId),
+  ]);
+  assert.equal(removals.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal(removals.filter((r) => r.status === "rejected").length, 1);
+  await prisma.employee.updateMany({
+    where: { id: { in: [admin.employee.id, kitchen.employee.id] } },
+    data: { isActive: true, terminationDate: null },
+  });
+  await prisma.user.update({
+    where: { id: kitchen.id },
+    data: { roleId: originalRole },
+  });
+  console.log(
+    "PASS: last administrator cannot change position or deactivate; concurrent removals preserve an administrator",
+  );
   const root = "employee-social/";
   const pair = root + "friends/";
   const profiles = (await expectStatus(root + "directory", waiter.cookie, 200))

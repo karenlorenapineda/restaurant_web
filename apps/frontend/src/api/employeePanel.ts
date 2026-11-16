@@ -127,6 +127,7 @@ export async function fetchPanelData(signal?: AbortSignal): Promise<PanelData> {
   const employees: EmployeeRecord[] = employeeRows.map((row) => ({
     id: row.id,
     name: String(row.name),
+    protectedAdmin: row.protectedAdmin === true,
     active: Boolean(row.active),
     email: String(row.email ?? ""),
     phone: String(row.phone ?? ""),

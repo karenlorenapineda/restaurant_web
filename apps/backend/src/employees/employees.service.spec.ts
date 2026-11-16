@@ -8,6 +8,8 @@ describe("EmployeesService", () => {
   let service: EmployeesService;
 
   const prismaMock = {
+    $transaction: jest.fn(),
+    $queryRaw: jest.fn(),
     user: { findFirst: jest.fn() },
     employee: {
       findMany: jest.fn(),
@@ -32,6 +34,8 @@ describe("EmployeesService", () => {
 
   beforeEach(async () => {
     jest.resetAllMocks();
+    prismaMock.$transaction.mockImplementation((fn) => fn(prismaMock));
+    prismaMock.employee.findMany.mockResolvedValue([]);
     prismaMock.user.findFirst.mockResolvedValue({ id: 1 });
 
     const module: TestingModule = await Test.createTestingModule({
@@ -120,7 +124,13 @@ describe("EmployeesService", () => {
           where: { restaurantId: 5 },
           select: expect.objectContaining({
             phone: true,
-            user: { select: { email: true, role: { select: { name: true } } } },
+            user: {
+              select: {
+                isActive: true,
+                email: true,
+                role: { select: { name: true, systemKey: true } },
+              },
+            },
           }),
         }),
       );
@@ -228,6 +238,25 @@ describe("EmployeesService", () => {
         service.updateEmployee(7, { firstName: "Taylor" }, 5),
       ).rejects.toBe(error);
     });
+  });
+
+  it("protects the last active admin from deactivation and position changes while allowing contact edits", async () => {
+    prismaMock.employee.findMany.mockResolvedValue([
+      {
+        id: 7,
+        positionId: 2,
+        user: { role: { systemKey: "admin", name: "Administrador" } },
+      },
+    ]);
+    await expect(service.deactivateEmployee(7, 5)).rejects.toThrow(
+      "último administrador",
+    );
+    await expect(
+      service.updateEmployee(7, { positionId: 3 }, 5),
+    ).rejects.toThrow("último administrador");
+    expect(prismaMock.employee.update).not.toHaveBeenCalled();
+    await service.updateEmployee(7, { firstName: "Nuevo" }, 5);
+    expect(prismaMock.employee.update).toHaveBeenCalled();
   });
 
   describe("activateEmployee", () => {

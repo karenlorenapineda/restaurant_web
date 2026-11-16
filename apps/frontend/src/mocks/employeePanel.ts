@@ -17,6 +17,7 @@ export interface EmployeeSession {
 }
 
 export interface EmployeeRecord {
+  protectedAdmin?: boolean;
   userId?: number;
   firstName?: string;
   lastName?: string;
