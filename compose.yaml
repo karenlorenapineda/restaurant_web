@@ -42,6 +42,7 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: ${PORT:-3000}
       AUTH_TRUST_PROXY_HOPS: "1"
+      CHAT_ENCRYPTION_KEY: ${CHAT_ENCRYPTION_KEY:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_FIRST_NAME: ${ADMIN_FIRST_NAME:-Administrador}
       ADMIN_LAST_NAME: ${ADMIN_LAST_NAME:-Inicial}

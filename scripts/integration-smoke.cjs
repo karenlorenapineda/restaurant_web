@@ -17,6 +17,8 @@ if (
   )
 )
   throw new Error("Integration database must be local");
+// Isolated disposable-database test key; never a server default.
+process.env.CHAT_ENCRYPTION_KEY ??= "0123456789abcdef0123456789abcdef";
 const prisma = new PrismaClient();
 const port = 3001;
 const backendBase = `http://127.0.0.1:${port}`;

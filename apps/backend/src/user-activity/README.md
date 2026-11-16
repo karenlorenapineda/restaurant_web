@@ -50,10 +50,9 @@ Todos son `GET` bajo `/user-activity`.
 
 - `lastLogin` solo guarda el **último** inicio de sesión (sin histórico), así que no se
   puede calcular "usuarios activos por día" real; se aproxima con "último login dentro del rango".
-- `restaurantId` solo filtra las métricas ligadas a empleados o pedidos (pedidos atendidos,
-  ranking por pedidos, mensajes de empleados). Los usuarios clientes no pertenecen a un restaurante.
+- Las métricas se limitan a usuarios con ficha del restaurante; el chat y las amistades exigen que ambos participantes pertenezcan al restaurante. Los clientes sin ficha no se incluyen en estos informes internos.
 - Los límites de día son UTC.
-- El proyecto no tiene guards de autenticación todavía: los endpoints son públicos como los de `analytics`.
+- Las rutas requieren administración. El restaurante se fuerza desde la sesión y se rechaza solicitar otra sede.
 - La página `/actividad` no tiene enlace en el menú: se accede por URL (se puede enlazar desde el panel de empleados cuando se decida).
 
 ## Cómo se ha verificado

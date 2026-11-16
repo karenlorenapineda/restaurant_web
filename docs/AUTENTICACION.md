@@ -122,3 +122,13 @@ Comprueba cinco fallos y bloqueo, `Retry-After`, persistencia tras reiniciar, re
 También se verificó la imagen de producción en el proyecto Docker independiente `picasso-auth-limits-ui-validation-20261107`, HTTPS 18449, con Nginx real y un gestor automático de cookies Secure: límites, normalización de correo, cabeceras falsas, `Retry-After`, sesión/logout durante el bloqueo y carga del frontend construido. No es una revisión visual en navegador. Las bases habituales no se han migrado ni modificado.
 
 El inicio de OAuth tiene además un máximo de 10 intentos por origen en 15 minutos. Comparte la cuota general de 60 con login/registro y devuelve la misma espera 429. El retorno se vincula al navegador con una cookie temporal HttpOnly/Secure y una transacción de PostgreSQL de un solo uso, con caducidad de 10 minutos. El cliente OIDC comprueba también la firma del token con las claves de Google. El callback elimina el intento antes de canjear el código; repetirlo no crea una sesión nueva. El detalle de activación y las comprobaciones están en [Google OAuth](OAUTH_GOOGLE.md).
+
+## Integración con los módulos de main
+
+La analítica de actividad requiere administración y fuerza el restaurante de la sesión en todos los informes y exportaciones. El canal Socket.IO `/analytics` comprueba origen, cookie, rol y restaurante al conectar/suscribirse/refrescar y antes de cada entrega a un destinatario. Una sesión revocada no sigue recibiendo informes por permanecer en una sala.
+
+El cifrado de chat exige `CHAT_ENCRYPTION_KEY` en el entorno: 64 caracteres hexadecimales (recomendado) o 32 bytes UTF-8 para compatibilidad. No hay clave de producción por defecto. Generarla una vez con `openssl rand -hex 32`, conservarla junto a las copias privadas y no cambiarla sin migrar los mensajes cifrados. Los valores fijos de los scripts de pruebas pertenecen únicamente a bases nuevas desechables.
+
+Regresión completa aislada: `bash scripts/validate-auth-suite.sh` valida registro/login/sesiones, límites persistentes y OAuth con emisor de prueba firmado. `bash scripts/validate-employee-social.sh` valida perfiles, amigos, permisos, gestión de cuentas, informes y canales HTTPS/WebSocket. Ninguno usa la base habitual.
+
+En una actualización con mensajes existentes, conserva exactamente la clave con la que se cifraron. El formato anterior de 32 bytes sigue siendo compatible si se proporciona explícitamente por entorno. Si la instancia usaba la antigua clave implícita del código, no generes otra y reinicies: primero prepara una copia y una migración de cifrado con el responsable de esa instancia. Quitar el valor por defecto no vuelve a cifrar las filas existentes. La instancia local revisada tenía cero mensajes; se comprobó de nuevo antes de desplegar.

@@ -9,6 +9,11 @@ const db = new PrismaClient();
 const settings = settingsFromEnv({ ADMIN_EMAIL: " ADMIN@example.com " });
 async function main() {
   assert.equal(await db.user.count(), 0, "Use a fresh test database");
+  const initialPositions = await db.employeePosition.count();
+  assert.ok(
+    await db.employeePosition.findFirst({ where: { name: "Administrador" } }),
+    "Apply the reference-data migrations first",
+  );
   assert.throws(() => settingsFromEnv({ ADMIN_EMAIL: "invalid" }));
   await assert.rejects(bootstrapAdmin(db, settings), /Primero inicia/);
   assert.equal(await db.restaurant.count(), 0);
@@ -40,7 +45,7 @@ async function main() {
   assert.deepEqual(results[0], results[1]);
   assert.equal(await db.employee.count(), 1);
   assert.equal(await db.restaurant.count(), 1);
-  assert.equal(await db.employeePosition.count(), 1);
+  assert.equal(await db.employeePosition.count(), initialPositions);
   const promoted = await db.user.findUnique({
     where: { id: user.id },
     include: { role: true, employee: true },

@@ -19,6 +19,8 @@ assert.ok(
   ["localhost", "127.0.0.1"].includes(url.hostname),
   "Test database must be local",
 );
+// Isolated disposable-database test key; never a server default.
+process.env.CHAT_ENCRYPTION_KEY ??= "0123456789abcdef0123456789abcdef";
 const prisma = new PrismaClient();
 const backendPort = 3004,
   httpsPort = 18448;

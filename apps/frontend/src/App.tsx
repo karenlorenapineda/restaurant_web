@@ -1,7 +1,7 @@
 import { AuthProvider } from "./auth/AuthProvider";
 import { AuthPage } from "./pages/AuthPage";
 import { LegalPage } from "./pages/LegalPage";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { MouseEvent } from "react";
 
 import { Footer } from "./components/Footer";
@@ -15,7 +15,11 @@ import { HomePage } from "./pages/HomePage";
 import { MenuPage } from "./pages/MenuPage";
 import { OrderPage } from "./pages/OrderPage";
 import { DesignSystemPage } from "./pages/DesignSystemPage";
-import { UserActivityPage } from "./pages/UserActivityPage";
+const UserActivityPage = lazy(() =>
+  import("./pages/UserActivityPage").then((module) => ({
+    default: module.UserActivityPage,
+  })),
+);
 import { BackendEmployeePanel } from "./pages/BackendEmployeePanel";
 import { demoMode } from "./api/client";
 
@@ -28,7 +32,7 @@ export function App() {
 }
 
 function Application() {
-  useLocale();
+  const locale = useLocale();
   const [status, setStatus] = useState<HealthStatus>("checking");
   const [page, setPage] = useState<Page>(getPageFromPath);
 
@@ -121,7 +125,21 @@ function Application() {
       ) : page === "design-system" ? (
         <DesignSystemPage />
       ) : page === "user-activity" ? (
-        <UserActivityPage />
+        <Suspense
+          fallback={
+            <p role="status" className="px-5 py-32">
+              {
+                {
+                  es: "Cargando página…",
+                  en: "Loading page…",
+                  pt: "A carregar página…",
+                }[locale]
+              }
+            </p>
+          }
+        >
+          <UserActivityPage />
+        </Suspense>
       ) : page === "employees" ? (
         demoMode() ? (
           <EmployeePanelPage navigate={navigate} />

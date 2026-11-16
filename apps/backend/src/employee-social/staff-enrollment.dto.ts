@@ -7,6 +7,7 @@ import {
   IsPositive,
   IsString,
   MaxLength,
+  Max,
 } from "class-validator";
 export class FindStaffAccountDto {
   @Transform(({ value }) =>
@@ -27,6 +28,6 @@ export class EnrollStaffDto extends FindStaffAccountDto {
   @IsNotEmpty()
   @MaxLength(255)
   lastName: string;
-  @IsInt() @IsPositive() positionId: number;
+  @IsInt() @IsPositive() @Max(2147483647) positionId: number;
   @IsIn(["staff", "kitchen"]) role: "staff" | "kitchen";
 }

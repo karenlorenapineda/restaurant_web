@@ -22,6 +22,8 @@ assert.ok(
   ["localhost", "127.0.0.1"].includes(url.hostname),
   "Test database must be local",
 );
+// Isolated disposable-database test key; never a server default.
+process.env.CHAT_ENCRYPTION_KEY ??= "0123456789abcdef0123456789abcdef";
 const prisma = new PrismaClient();
 const backendPort = 3003,
   httpsPort = 18447;
@@ -569,6 +571,18 @@ async function main() {
     foreign,
     customer,
     unknown,
+  });
+  await require("./pr-security-checks.cjs")({
+    prisma,
+    api,
+    expectStatus,
+    admin,
+    foreign,
+    customer,
+    waiter,
+    kitchen,
+    base,
+    ca: fs.readFileSync(path.join(temp, "cert.pem")),
   });
   await require("./managed-users-checks.cjs")({
     prisma,

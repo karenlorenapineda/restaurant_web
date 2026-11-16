@@ -84,12 +84,13 @@ export function EnrollEmployee({
     setMessage(undefined);
     try {
       if (save) {
+        if (!firstName.trim() || !lastName.trim()) throw Error("Invalid name");
         await request("employee-social/accounts/enroll", {
           method: "POST",
           body: {
             email: found,
-            firstName,
-            lastName,
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
             positionId: Number(positionId),
             role,
           },

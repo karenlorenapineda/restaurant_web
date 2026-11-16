@@ -87,7 +87,8 @@ async function profileRequest(body?: unknown, signal?: AbortSignal) {
       (k) =>
         typeof (value as unknown as Record<string, unknown>)[k] === "string",
     ) ||
-    (value.phone !== null && typeof value.phone !== "string")
+    (value.phone !== null && typeof value.phone !== "string") ||
+    (value.birthDate !== null && typeof value.birthDate !== "string")
   )
     throw Error("Invalid profile");
   return value;
@@ -128,8 +129,13 @@ export function OwnProfile({ onSaved }: { onSaved: () => Promise<void> }) {
     setError(false);
     setSaved(false);
     try {
+      if (!firstName.trim() || !lastName.trim()) throw Error("Invalid name");
       const p = await profileRequest(
-        { firstName, lastName, phone },
+        {
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          phone: phone.trim(),
+        },
         life.current?.signal,
       );
       if (life.current?.signal.aborted) return;

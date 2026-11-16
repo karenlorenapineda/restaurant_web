@@ -63,6 +63,26 @@ export class EmployeeSocialService {
   }
   async enroll(user: StaffSession, data: EnrollStaffDto) {
     return this.prisma.$transaction(async (db) => {
+      await db.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(14881, ${user.restaurantId}::int)`;
+      const actor = await db.user.findFirst({
+        where: {
+          id: user.userId,
+          isActive: true,
+          employee: {
+            is: {
+              restaurantId: user.restaurantId,
+              isActive: true,
+              restaurant: { isActive: true },
+            },
+          },
+        },
+        include: { role: true },
+      });
+      if (
+        !actor ||
+        panelRole(actor.role.systemKey, actor.role.name) !== "admin"
+      )
+        throw new ForbiddenException("Active administrator required");
       const account = await this.eligibleAccount(db, data.email);
       await db.$queryRaw`SELECT user_id FROM users WHERE user_id = ${account.id} FOR UPDATE`;
       await this.eligibleAccount(db, data.email);

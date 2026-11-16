@@ -1,20 +1,24 @@
 # restaurant_web
 
+Picasso es una aplicación académica de gestión de restaurante: carta pública, pedidos, inventario, personal, chat y relaciones entre empleados. React/Vite construyen la interfaz; NestJS organiza la API; PostgreSQL y Prisma guardan los datos y sus relaciones.
 
 Frontend/backend integration, isolated test database and endpoint coverage:
 [step-by-step guide](docs/INTEGRACION.md).
 
 ## Run locally
 
-Requires Docker and Node.js 22.
+Requires Docker and Node.js >=22.12.0.
 
-Start PostgreSQL:
+For the HTTPS deployment, copy `.env.example` to `.env`, set the database password/URL and generate `CHAT_ENCRYPTION_KEY` once with `openssl rand -hex 32`. Keep the key with private backups; do not commit it. Google OAuth is optional; configure its three variables together to enable it.
+
+For direct local development, publish only the development database port and install dependencies:
 
 ```bash
-docker compose up -d database
+docker compose -f compose.yaml -f compose.dev.yaml up -d database
+npm ci
 ```
 
-Set `DATABASE_URL` in `.env` to use `localhost:5432`, then start the frontend and backend:
+Set `apps/backend/.env` with the same database credentials, using `localhost:5432` in its `DATABASE_URL`, and the chat encryption key. The root `.env` retains `database:5432` for Docker. Never commit either file.
 
 Before starting, inspect migration status:
 
@@ -108,3 +112,7 @@ Administración dispone de **Empleados**: consulta y edición de cuentas de empl
 ## Perfil propio
 
 El enlace **Mi perfil** del panel lleva a `/cuenta`. El personal activo puede consultar sus datos existentes (correo, puesto, rol, restaurante, incorporación y nacimiento cuando esté informado) y editar nombre, apellidos y teléfono. No permite modificar permisos ni incorpora subida de imágenes. Las cuentas públicas mantienen su vista de cuenta sin ficha laboral.
+
+## Alcance frente a la evaluación de 42
+
+El criterio mínimo son 14 puntos de módulos completamente demostrados, además de todos los requisitos obligatorios. Este PR integra autenticación, permisos, perfiles de empleados y amistades; no declara que el proyecto entero esté listo para defensa. [Revisión y evidencia del PR](docs/REVISION_42_PR.md). La ficha de perfil sin avatar ni estado de conexión no se presenta como el módulo completo de gestión de usuarios. La asignación de roles del equipo y contribuciones individuales para la defensa continúa pendiente de confirmación del equipo.

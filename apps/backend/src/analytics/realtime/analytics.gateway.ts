@@ -1,4 +1,8 @@
-import { HttpException } from "@nestjs/common";
+import { StaffAccessService } from "../../auth/permissions/staff-access.service";
+import { assertSameOrigin } from "../../auth/guard/auth-origin.guard";
+import { socketSessionCookie } from "../../chat/chat.gateway";
+import { restaurantScope } from "../../auth/permissions/restaurant-scope";
+import { ForbiddenException, HttpException } from "@nestjs/common";
 import {
   ConnectedSocket,
   MessageBody,
@@ -39,23 +43,81 @@ export type SubscribeAck =
  *
  * Calling "subscribe" again with other filters replaces the previous one.
  *
- * CORS: `*` by default, like the chat gateway. Set ANALYTICS_CORS_ORIGIN to
- * the frontend origin to restrict it.
+ * Requires same-origin HTTPS and a current administrator session. Restaurant
+ * scope is forced from the session and revalidated before every delivery.
  */
 @WebSocketGateway({
   namespace: "analytics",
-  cors: { origin: process.env.ANALYTICS_CORS_ORIGIN ?? "*" },
+  cors: { origin: false },
 })
 export class AnalyticsGateway implements OnGatewayInit, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Namespace;
 
-  constructor(private readonly realtime: AnalyticsRealtimeService) {}
+  constructor(
+    private readonly realtime: AnalyticsRealtimeService,
+    private readonly access: StaffAccessService,
+  ) {}
 
   afterInit(): void {
-    this.realtime.setEmitter((room, event, payload) => {
-      this.server.to(room).emit(event, payload);
+    this.server.use(async (client, next) => {
+      try {
+        await this.authorize(client);
+        next();
+      } catch {
+        next(new Error("Authentication required"));
+      }
     });
+    this.realtime.setEmitter((room, event, payload) => {
+      void this.deliver(room, event, payload);
+    });
+  }
+  private async authorize(
+    client: Pick<Socket, "handshake">,
+    restaurantId?: number,
+  ) {
+    const headers = client.handshake.headers;
+    assertSameOrigin({
+      origin: headers.origin,
+      host: headers.host,
+      secFetchSite:
+        typeof headers["sec-fetch-site"] === "string"
+          ? headers["sec-fetch-site"]
+          : undefined,
+    });
+    const user = await this.access.fromToken(
+      socketSessionCookie(headers.cookie),
+    );
+    if (
+      user.role !== "admin" ||
+      (restaurantId !== undefined && user.restaurantId !== restaurantId)
+    )
+      throw new ForbiddenException("Administrator access required");
+    return user;
+  }
+  private async deliver(
+    room: string,
+    event: string,
+    payload: DashboardSnapshot,
+  ) {
+    try {
+      const sockets = await this.server.in(room).fetchSockets();
+      await Promise.all(
+        sockets.map(async (socket) => {
+          try {
+            if (typeof socket.data.analyticsRestaurantId !== "number")
+              throw Error("No subscription");
+            await this.authorize(socket, socket.data.analyticsRestaurantId);
+            socket.emit(event, payload);
+          } catch {
+            this.realtime.unsubscribe(socket.id);
+            socket.disconnect(true);
+          }
+        }),
+      );
+    } catch {
+      /* Delivery fails closed; no unvalidated room broadcast. */
+    }
   }
 
   handleDisconnect(client: Socket): void {
@@ -87,10 +149,12 @@ export class AnalyticsGateway implements OnGatewayInit, OnGatewayDisconnect {
     }
 
     try {
+      const user = await this.authorize(client);
+      const scoped = restaurantScope(dto, user);
       const previous = this.roomOf(client);
       const { room, snapshot, requestVersion } = await this.realtime.subscribe(
         client.id,
-        dto,
+        scoped,
       );
 
       // A later filter change or unsubscribe may have overtaken this query.
@@ -116,6 +180,8 @@ export class AnalyticsGateway implements OnGatewayInit, OnGatewayDisconnect {
         return { status: "error", message: "Socket disconnected" };
       }
 
+      await this.authorize(client, scoped.restaurantId);
+      client.data.analyticsRestaurantId = scoped.restaurantId;
       return {
         status: "subscribed",
         room,
@@ -123,6 +189,7 @@ export class AnalyticsGateway implements OnGatewayInit, OnGatewayDisconnect {
         snapshot,
       };
     } catch (error) {
+      this.realtime.unsubscribe(client.id);
       return {
         status: "error",
         message:
@@ -139,9 +206,20 @@ export class AnalyticsGateway implements OnGatewayInit, OnGatewayDisconnect {
   ): Promise<
     { status: "ok"; snapshot: DashboardSnapshot } | { status: "not_subscribed" }
   > {
-    const snapshot = await this.realtime.refreshNow(client.id);
-
-    return snapshot ? { status: "ok", snapshot } : { status: "not_subscribed" };
+    try {
+      const expected = client.data.analyticsRestaurantId;
+      if (typeof expected !== "number") return { status: "not_subscribed" };
+      await this.authorize(client, expected);
+      const snapshot = await this.realtime.refreshNow(client.id);
+      await this.authorize(client, expected);
+      return snapshot
+        ? { status: "ok", snapshot }
+        : { status: "not_subscribed" };
+    } catch {
+      this.realtime.unsubscribe(client.id);
+      client.disconnect(true);
+      return { status: "not_subscribed" };
+    }
   }
 
   @SubscribeMessage("unsubscribe")
@@ -149,6 +227,7 @@ export class AnalyticsGateway implements OnGatewayInit, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
   ): Promise<{ status: "unsubscribed" }> {
     const room = this.roomOf(client);
+    delete client.data.analyticsRestaurantId;
     this.realtime.unsubscribe(client.id);
     if (room) {
       await client.leave(room);

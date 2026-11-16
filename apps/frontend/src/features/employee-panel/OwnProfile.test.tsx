@@ -63,3 +63,35 @@ it("allows retry after load failure and translates the profile", async () => {
   act(() => setLocale("pt"));
   expect(screen.getByRole("heading", { name: "O meu perfil" })).toBeVisible();
 });
+
+it("rejects malformed dates without rendering a broken profile", async () => {
+  setLocale("es");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ ...data, birthDate: 42 }),
+    }),
+  );
+  render(<OwnProfile onSaved={async () => {}} />);
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Guardar perfil" }),
+  ).not.toBeInTheDocument();
+});
+it("does not submit whitespace-only names", async () => {
+  setLocale("es");
+  const fetcher = vi
+    .fn()
+    .mockResolvedValue({ ok: true, status: 200, json: async () => data });
+  vi.stubGlobal("fetch", fetcher);
+  render(<OwnProfile onSaved={async () => {}} />);
+  await screen.findByDisplayValue("Ana");
+  fireEvent.change(screen.getByLabelText("Nombre"), {
+    target: { value: "   " },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
+  await screen.findByRole("alert");
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});

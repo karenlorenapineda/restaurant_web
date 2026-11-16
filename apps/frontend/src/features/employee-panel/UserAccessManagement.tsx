@@ -62,7 +62,27 @@ export function UserAccessManagement({
     const signal = life.current?.signal;
     if (!signal || signal.aborted) return;
     const rows = await listManagedUsers(signal);
-    if (!signal.aborted) setUsers(rows);
+    if (!signal.aborted) {
+      setUsers(rows);
+      const current = rows.find((row) => row.id === selectedId);
+      if (current) {
+        setFirst(current.firstName);
+        setLast(current.lastName);
+        setPhone(current.phone ?? "");
+        setPosition(current.positionId);
+        setRole(
+          current.role === "admin"
+            ? "admin"
+            : current.role === "cocina"
+              ? "kitchen"
+              : "staff",
+        );
+        setPending(undefined);
+      } else {
+        setSelected(undefined);
+        setPending(undefined);
+      }
+    }
   }
   function choose(user: ManagedUser) {
     setSelected(user.id);
@@ -93,6 +113,8 @@ export function UserAccessManagement({
         return;
       }
       if (!selected) return;
+      if (action === "edit" && (!firstName.trim() || !lastName.trim()))
+        throw Error("Invalid name");
       const path =
         action === "transfer"
           ? "managed-users/transfer"
@@ -118,9 +140,9 @@ export function UserAccessManagement({
               ? { role }
               : action === "edit"
                 ? {
-                    firstName,
-                    lastName,
-                    phone,
+                    firstName: firstName.trim(),
+                    lastName: lastName.trim(),
+                    phone: phone.trim(),
                     ...(positionId ? { positionId } : {}),
                   }
                 : undefined,

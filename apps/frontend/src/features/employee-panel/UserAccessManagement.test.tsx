@@ -201,3 +201,15 @@ it("filters accounts and translates without losing the selected account", async 
     screen.getByRole("button", { name: "Transferir a minha administração" }),
   ).toBeVisible();
 });
+
+it("refreshes editor values so a stale role or name is not silently reapplied", async () => {
+  show();
+  await choose(2);
+  fireEvent.change(screen.getByLabelText("Nombre"), {
+    target: { value: "Draft" },
+  });
+  rows = [row(1), row(2, { firstName: "Updated elsewhere", role: "cocina" })];
+  fireEvent.click(screen.getByRole("button", { name: "Actualizar cuentas" }));
+  await screen.findByDisplayValue("Updated elsewhere");
+  expect(screen.getByLabelText("Permisos")).toHaveValue("kitchen");
+});
