@@ -570,6 +570,16 @@ async function main() {
     customer,
     unknown,
   });
+  await require("./managed-users-checks.cjs")({
+    prisma,
+    api,
+    expectStatus,
+    admin,
+    customer,
+    waiter,
+    kitchen,
+    foreign,
+  });
   await stopBackend();
   await startBackend();
   assert.deepEqual(

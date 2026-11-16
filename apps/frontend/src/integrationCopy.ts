@@ -77,7 +77,7 @@ const messages = {
     identity:
       "Usa IDs de usuario, no IDs de empleado. El backend todavía no permite consultar usuarios ni iniciar sesión.",
     noEmployeeEdit:
-      "Email y rol son de consulta. Selecciona un puesto del catálogo. La gestión de cuentas y permisos sigue pendiente.",
+      "Email y rol son de consulta. Selecciona un puesto del catálogo. Los accesos se gestionan en Cuentas y permisos.",
     payment:
       "El pedido se envía al restaurante. El pago online todavía no está disponible.",
     success: "Pedido enviado al restaurante",
@@ -190,7 +190,7 @@ const messages = {
     identity:
       "Use user IDs, not employee IDs. The backend does not yet support listing users or signing in.",
     noEmployeeEdit:
-      "Email and role are read-only. Select a position from the catalog. Account and permission management is still pending.",
+      "Email and role are read-only. Select a position from the catalog. Access is managed under Accounts and permissions.",
     payment:
       "The order is sent to the restaurant. Online payment is not available yet.",
     success: "Order sent to the restaurant",
@@ -301,7 +301,7 @@ const messages = {
     identity:
       "Use IDs de utilizador, não de funcionário. Ainda não há consulta de utilizadores nem início de sessão no backend.",
     noEmployeeEdit:
-      "Email e função são de consulta. Selecione um cargo do catálogo. A gestão de contas e permissões continua pendente.",
+      "Email e função são de consulta. Selecione um cargo do catálogo. Os acessos são geridos em Contas e permissões.",
     payment:
       "O pedido é enviado ao restaurante. O pagamento online ainda não está disponível.",
     success: "Pedido enviado ao restaurante",

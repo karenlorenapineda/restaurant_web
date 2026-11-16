@@ -12,7 +12,7 @@ export interface LegalCopy {
   privacySections: [string, string][];
   termsSections: [string, string][];
 }
-export const legalUpdated = "2026-11-14";
+export const legalUpdated = "2026-11-16";
 export const legalCopy: Record<Locale, LegalCopy> = {
   es: {
     privacy: "Política de privacidad",
@@ -44,7 +44,7 @@ export const legalCopy: Record<Locale, LegalCopy> = {
       ],
       [
         "Conservación y seguridad",
-        "Los registros de pedidos, personal y mensajes del servidor se conservan para operar y revisar las pruebas del proyecto. Estos registros no tienen configurado un plazo de borrado automático: solicita al equipo la revisión o eliminación de tus registros cuando dejen de ser necesarios. Las copias de seguridad y los registros técnicos pueden conservar información adicional durante su gestión. HTTPS protege el transporte cuando se usa el despliegue configurado, pero ninguna medida elimina todos los riesgos. La aplicación no solicita ni procesa números de tarjeta ni códigos de seguridad.",
+        "Los registros de pedidos, personal y mensajes del servidor se conservan para operar y revisar las pruebas del proyecto. La baja de una cuenta desde administración bloquea el acceso y conserva su historial; es reversible y no elimina físicamente sus datos. Estos registros no tienen configurado un plazo de borrado automático: solicita al equipo la revisión o eliminación de tus registros cuando dejen de ser necesarios. Las copias de seguridad y los registros técnicos pueden conservar información adicional durante su gestión. HTTPS protege el transporte cuando se usa el despliegue configurado, pero ninguna medida elimina todos los riesgos. La aplicación no solicita ni procesa números de tarjeta ni códigos de seguridad.",
       ],
       [
         "Consultas y cambios de esta política",
@@ -110,7 +110,7 @@ export const legalCopy: Record<Locale, LegalCopy> = {
       ],
       [
         "Retention and security",
-        "Server order, staff and message records are retained to operate and review project tests. These records have no automatic deletion period configured: ask the team to review or delete records when they are no longer needed. Backups and technical logs may retain additional information while they are managed. HTTPS protects transport when using the configured deployment, but no measure removes every risk. The application does not request or process card numbers or security codes.",
+        "Server order, staff and message records are retained to operate and review project tests. Account deactivation by an administrator blocks access and preserves history; it is reversible and does not physically erase the data. These records have no automatic deletion period configured: ask the team to review or delete records when they are no longer needed. Backups and technical logs may retain additional information while they are managed. HTTPS protects transport when using the configured deployment, but no measure removes every risk. The application does not request or process card numbers or security codes.",
       ],
       [
         "Requests and policy changes",
@@ -176,7 +176,7 @@ export const legalCopy: Record<Locale, LegalCopy> = {
       ],
       [
         "Conservação e segurança",
-        "Os registos de pedidos, funcionários e mensagens do servidor são conservados para operar e rever os testes do projeto. Estes registos não têm um prazo de eliminação automática configurado: peça à equipa que reveja ou elimine os registos quando deixarem de ser necessários. Cópias de segurança e registos técnicos podem conservar informação adicional durante a sua gestão. HTTPS protege o transporte no alojamento configurado, mas nenhuma medida elimina todos os riscos. A aplicação não solicita nem processa números de cartão ou códigos de segurança.",
+        "Os registos de pedidos, funcionários e mensagens do servidor são conservados para operar e rever os testes do projeto. A desativação de uma conta pela administração bloqueia o acesso e conserva o histórico; é reversível e não elimina fisicamente os dados. Estes registos não têm um prazo de eliminação automática configurado: peça à equipa que reveja ou elimine os registos quando deixarem de ser necessários. Cópias de segurança e registos técnicos podem conservar informação adicional durante a sua gestão. HTTPS protege o transporte no alojamento configurado, mas nenhuma medida elimina todos os riscos. A aplicação não solicita nem processa números de cartão ou códigos de segurança.",
       ],
       [
         "Pedidos e alterações da política",

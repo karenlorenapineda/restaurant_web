@@ -272,7 +272,11 @@ describe("EmployeesService", () => {
       await expect(service.activateEmployee(7, 5)).resolves.toEqual(employee);
 
       expect(prismaMock.employee.update).toHaveBeenCalledWith({
-        where: { id: 7, restaurantId: 5 },
+        where: {
+          id: 7,
+          restaurantId: 5,
+          user: { isActive: true, deletedAt: null },
+        },
         data: {
           isActive: true,
           terminationDate: null,

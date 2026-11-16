@@ -100,3 +100,7 @@ Para configurar o recuperar el primer administrador: [Administrador inicial](doc
 ## Interacción entre empleados
 
 En `/empleados`, **Equipo y amigos** permite ver perfiles, enviar y responder solicitudes de amistad, consultar amigos y eliminar amistades. Desde un perfil se abre el chat y desde el chat se vuelve al perfil. Disponible en ES/EN/PT para personal activo del mismo restaurante. Detalles y validación: [perfiles y amistades](docs/api/employee-social-api.md).
+
+## Permisos avanzados
+
+Administración dispone de **Cuentas y permisos**: consulta y edición de cuentas de empleados, roles Sala/Cocina/Administración, transferencia de administración, bloqueo y baja reversible con restauración. El alta por correo de Google sigue en Empleados. Siempre se protege al último administrador activo del restaurante. [Guía, API y pruebas](docs/PERMISOS_AVANZADOS.md).

@@ -1,3 +1,6 @@
+import { UserAccessManagement } from "../features/employee-panel/UserAccessManagement";
+import { useUserAccessCopy } from "../features/employee-panel/userAccessCopy";
+import { useOptionalAuth } from "../auth/AuthProvider";
 import { EnrollEmployee } from "../features/employee-panel/EnrollEmployee";
 import { T, t } from "../i18n";
 import { useState } from "react";
@@ -97,6 +100,8 @@ export function ConnectedEmployeePanel({
   logoutBusy?: boolean;
 }) {
   const authCopy = useAuthCopy();
+  const accessCopy = useUserAccessCopy();
+  const accountAuth = useOptionalAuth();
   const socialCopy = useEmployeeSocialCopy();
   const [chatUserId, setChatUserId] = useState<number>();
   const [profileUserId, setProfileUserId] = useState<number>();
@@ -185,6 +190,13 @@ export function ConnectedEmployeePanel({
                   onClick={() => setActiveTab("employees")}
                 />
               ) : null}
+              {isAdmin && (
+                <TabButton
+                  active={activeTab === "accounts"}
+                  label={accessCopy.title}
+                  onClick={() => setActiveTab("accounts")}
+                />
+              )}
               <TabButton
                 active={activeTab === "supplies"}
                 label={t("Insumos")}
@@ -293,6 +305,15 @@ export function ConnectedEmployeePanel({
                 />
               ) : null}
 
+              {activeTab === "accounts" && isAdmin && (
+                <UserAccessManagement
+                  currentUserId={session.userId!}
+                  onSessionChanged={async () => {
+                    await accountAuth?.refresh();
+                  }}
+                  onChanged={refresh}
+                />
+              )}
               {activeTab === "employees" && isAdmin && (
                 <EnrollEmployee positions={data.positions} onSaved={refresh} />
               )}

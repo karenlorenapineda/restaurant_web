@@ -22,7 +22,7 @@ El `.env` queda fuera de los volúmenes de Docker y no se publica en Git. Despu�
 - `ADMIN_RESTAURANT_ADDRESS`: dirección al crear un restaurante; por defecto queda vacía para no inventar una dirección.
 - `ADMIN_RESTAURANT_ID`: permite seleccionar un restaurante existente de forma inequívoca.
 
-La operación es una única transacción y se puede repetir sin duplicar empleado, puesto o restaurante. Conserva las asociaciones y nombres existentes. Rechaza cuentas sin Google verificado, bajas, traslados de restaurante y la creación de un segundo administrador cuando ya hay otro activo. Para otros administradores se necesita una gestión explícita de usuarios y permisos.
+La operación es una única transacción y se puede repetir sin duplicar empleado, puesto o restaurante. Conserva las asociaciones y nombres existentes. Rechaza cuentas sin Google verificado, bajas, traslados de restaurante y la creación de un segundo administrador cuando ya hay otro activo. Para otros administradores, utiliza Cuentas y permisos en el panel.
 
 Si hay varios restaurantes con el mismo nombre, configura su ID. Si ya existe otro administrador activo, utiliza esa cuenta para gestionar los accesos. El comando no cambia contraseñas ni solicita tokens de Google.
 
@@ -38,4 +38,4 @@ Borrar el volumen sí elimina los datos almacenados. Este catálogo se reconstru
 
 ## Protección del último administrador
 
-El último administrador activo de cada restaurante no puede cambiar de puesto ni darse de baja desde las rutas de empleados. Puede editar datos de contacto y guardar su puesto actual. El servidor devuelve 409 si una operación lo dejaría sin esta protección; la interfaz deshabilita el puesto y la casilla Activo. Las bajas y cambios de puesto se serializan por restaurante para que dos bajas simultáneas no eliminen a todos los administradores. El puesto es distinto del rol: esta protección no crea un mecanismo nuevo para transferir administración. Las modificaciones directas a la base de datos quedan fuera de estos controles.
+El último administrador activo de cada restaurante no puede cambiar de puesto ni darse de baja desde las rutas de empleados. Puede editar datos de contacto y guardar su puesto actual. El servidor devuelve 409 si una operación lo dejaría sin esta protección; la interfaz deshabilita el puesto y la casilla Activo. Las bajas y cambios de puesto se serializan por restaurante para que dos bajas simultáneas no eliminen a todos los administradores. El puesto es distinto del rol: la transferencia explícita está disponible en Cuentas y permisos. Las modificaciones directas a la base de datos quedan fuera de estos controles.

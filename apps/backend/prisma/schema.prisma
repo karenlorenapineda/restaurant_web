@@ -39,6 +39,7 @@ model User {
   roleId         Int       @map("role_id")
   languageId     Int       @map("language_id")
   isActive       Boolean   @default(true) @map("is_active")
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
   emailVerified  Boolean   @default(false) @map("email_verified")
   lastLogin      DateTime? @map("last_login") @db.Timestamp(6)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamp(6)

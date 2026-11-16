@@ -136,7 +136,7 @@ export class EmployeesService {
   async activateEmployee(id: number, restaurantId: number) {
     try {
       return await this.prisma.employee.update({
-        where: { id, restaurantId },
+        where: { id, restaurantId, user: { isActive: true, deletedAt: null } },
         data: {
           isActive: true,
           terminationDate: null,
