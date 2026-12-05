@@ -1,3 +1,4 @@
+import { NotifyOnSuccess } from "../notifications/notification-events";
 import {
   Body,
   Controller,
@@ -26,7 +27,9 @@ export class UserManagementController {
   @Get() list(@CurrentStaff() actor: StaffSession) {
     return this.users.list(actor);
   }
-  @Post("transfer") transfer(
+  @NotifyOnSuccess("account.updated")
+  @Post("transfer")
+  transfer(
     @CurrentStaff() actor: StaffSession,
     @Body() data: TransferAdminDto,
   ) {
@@ -38,39 +41,51 @@ export class UserManagementController {
   ) {
     return this.users.get(actor, id);
   }
-  @Patch(":id") edit(
+  @NotifyOnSuccess("account.updated")
+  @Patch(":id")
+  edit(
     @CurrentStaff() actor: StaffSession,
     @Param("id", ParseIntPipe) id: number,
     @Body() data: EditManagedUserDto,
   ) {
     return this.users.edit(actor, id, data);
   }
-  @Patch(":id/role") role(
+  @NotifyOnSuccess("account.updated")
+  @Patch(":id/role")
+  role(
     @CurrentStaff() actor: StaffSession,
     @Param("id", ParseIntPipe) id: number,
     @Body() data: ChangeUserRoleDto,
   ) {
     return this.users.changeRole(actor, id, data.role);
   }
-  @Post(":id/block") block(
+  @NotifyOnSuccess("account.updated")
+  @Post(":id/block")
+  block(
     @CurrentStaff() actor: StaffSession,
     @Param("id", ParseIntPipe) id: number,
   ) {
     return this.users.state(actor, id, "block");
   }
-  @Post(":id/activate") activate(
+  @NotifyOnSuccess("account.updated")
+  @Post(":id/activate")
+  activate(
     @CurrentStaff() actor: StaffSession,
     @Param("id", ParseIntPipe) id: number,
   ) {
     return this.users.state(actor, id, "activate");
   }
-  @Delete(":id") remove(
+  @NotifyOnSuccess("account.deleted")
+  @Delete(":id")
+  remove(
     @CurrentStaff() actor: StaffSession,
     @Param("id", ParseIntPipe) id: number,
   ) {
     return this.users.state(actor, id, "delete");
   }
-  @Post(":id/restore") restore(
+  @NotifyOnSuccess("account.updated")
+  @Post(":id/restore")
+  restore(
     @CurrentStaff() actor: StaffSession,
     @Param("id", ParseIntPipe) id: number,
   ) {

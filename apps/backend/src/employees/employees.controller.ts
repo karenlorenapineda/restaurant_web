@@ -1,3 +1,4 @@
+import { NotifyOnSuccess } from "../notifications/notification-events";
 import {
   AllStaff,
   StaffRoles,
@@ -36,6 +37,7 @@ export class EmployeesController {
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("employee.created")
   @Post()
   createEmployee(
     @Body() createEmployeeData: CreateEmployeeDto,
@@ -48,6 +50,7 @@ export class EmployeesController {
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("employee.updated")
   @Patch(":id")
   updateEmployee(
     @Param("id", ParseIntPipe) id: number,
@@ -62,6 +65,7 @@ export class EmployeesController {
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("employee.updated")
   @Patch(":id/activate")
   activateEmployee(
     @Param("id", ParseIntPipe) id: number,
@@ -71,6 +75,7 @@ export class EmployeesController {
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("employee.deleted")
   @Patch(":id/deactivate")
   deactivateEmployee(
     @Param("id", ParseIntPipe) id: number,

@@ -171,6 +171,134 @@ module.exports = async function checkEmployeeSocial({
       [peer.id],
     );
   }
+  const presence = root + "me/presence";
+  await expectStatus(presence, undefined, 401, { method: "POST" });
+  await expectStatus(presence, customer.cookie, 403, { method: "POST" });
+  await expectStatus(presence, waiter.cookie, 403, {
+    method: "POST",
+    headers: { Origin: "https://foreign.example" },
+  });
+  async function online() {
+    const result = await expectStatus(root + "friends", kitchen.cookie, 200);
+    return result.body.friends.find((row) => row.userId === waiter.id).online;
+  }
+  assert.equal(await online(), false);
+  await expectStatus(presence, waiter.cookie, 204, { method: "POST" });
+  assert.equal(await online(), true);
+  const coworker = (
+    await expectStatus(root + "directory", admin.cookie, 200)
+  ).body.find((row) => row.userId === waiter.id);
+  assert.equal("online" in coworker, false);
+  const { createHash, randomBytes } = require("node:crypto");
+  const token = randomBytes(32).toString("base64url");
+  const secondCookie = "picasso_session=" + token;
+  const second = await prisma.authSession.create({
+    data: {
+      userId: waiter.id,
+      tokenHash: createHash("sha256").update(token).digest("hex"),
+      expiresAt: new Date(Date.now() + 60_000),
+    },
+  });
+  await expectStatus(presence, secondCookie, 204, { method: "POST" });
+  const firstHash = createHash("sha256")
+    .update(waiter.cookie.split("=")[1])
+    .digest("hex");
+  await prisma.authSession.update({
+    where: { tokenHash: firstHash },
+    data: { lastSeenAt: new Date(Date.now() - 120_000) },
+  });
+  assert.equal(await online(), true);
+  await expectStatus("auth/logout", secondCookie, 204, { method: "POST" });
+  assert.equal(await online(), false);
+  assert.equal(await prisma.authSession.count({ where: { id: second.id } }), 0);
+  await expectStatus(presence, waiter.cookie, 204, { method: "POST" });
+  assert.equal(await online(), true);
+  console.log(
+    "PASS: friend-only presence, multiple sessions, inactivity and logout",
+  );
+  const notifications = "notifications";
+  await expectStatus(notifications, undefined, 401);
+  const kitchenInbox = (await expectStatus(notifications, kitchen.cookie, 200))
+    .body;
+  const received = kitchenInbox.items.find(
+    (row) => row.actionType === "friendship.received",
+  );
+  assert.ok(received && !received.isRead);
+  const waiterInbox = (await expectStatus(notifications, waiter.cookie, 200))
+    .body;
+  assert.ok(
+    waiterInbox.items.some((row) => row.actionType === "profile.updated"),
+  );
+  assert.ok(
+    waiterInbox.items.some((row) => row.actionType === "friendship.accepted"),
+  );
+  assert.ok(!waiterInbox.items.some((row) => row.id === received.id));
+  assert.ok(
+    waiterInbox.items.every(
+      (row) =>
+        Object.keys(row).sort().join() === "actionType,createdAt,id,isRead",
+    ),
+  );
+  await expectStatus(
+    notifications + "/" + received.id + "/read",
+    waiter.cookie,
+    404,
+    { method: "PATCH" },
+  );
+  await expectStatus(
+    notifications + "/" + received.id + "/read",
+    kitchen.cookie,
+    403,
+    { method: "PATCH", headers: { Origin: "https://foreign.example" } },
+  );
+  await expectStatus(
+    notifications + "/" + received.id + "/read",
+    kitchen.cookie,
+    204,
+    { method: "PATCH" },
+  );
+  await expectStatus(notifications + "/read-all", kitchen.cookie, 204, {
+    method: "PATCH",
+  });
+  assert.equal(
+    (await expectStatus(notifications, kitchen.cookie, 200)).body.unread,
+    0,
+  );
+  assert.equal(
+    (await expectStatus(notifications, waiter.cookie, 200)).body.unread,
+    waiterInbox.unread,
+  );
+  const existing = await prisma.notification.findMany({
+    where: { userId: admin.id },
+    select: { id: true },
+  });
+  await prisma.notification.createMany({
+    data: Array.from({ length: 26 }, () => ({
+      userId: admin.id,
+      actionType: "order.updated",
+      message: "fixture",
+    })),
+  });
+  const first = (await expectStatus(notifications, admin.cookie, 200)).body;
+  assert.equal(first.items.length, 25);
+  assert.ok(first.next);
+  const older = (
+    await expectStatus(
+      notifications + "?before=" + first.next,
+      admin.cookie,
+      200,
+    )
+  ).body;
+  assert.ok(older.items.length);
+  assert.ok(older.items.every((row) => row.id < first.next));
+  assert.ok(
+    existing.every((row) =>
+      [...first.items, ...older.items].some((item) => item.id === row.id),
+    ) || older.next,
+  );
+  console.log(
+    "PASS: persistent notifications, recipient isolation, pagination and read state",
+  );
   // Removing someone from an unrelated account cannot delete their friendship.
   await expectStatus(pair + kitchen.id, admin.cookie, 204, {
     method: "DELETE",

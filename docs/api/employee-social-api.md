@@ -25,7 +25,7 @@ Todas tienen prefijo `/api/employee-social`, requieren cookie y devuelven `Cache
 | PATCH  | `/friends/:userId/reject` | Rechaza una solicitud recibida; 200                          |
 | DELETE | `/friends/:userId`        | Elimina la amistad o cancela la solicitud entre ambos; 204   |
 
-El directorio incluye `relationship`: `self`, `none`, `incoming`, `outgoing` o `friends`. Las listas de amigos solo incluyen compañeros actualmente accesibles. No hay notificaciones ni actualización automática: el botón **Actualizar** recupera solicitudes nuevas; las acciones propias actualizan la lista al terminar.
+El directorio incluye `relationship`: `self`, `none`, `incoming`, `outgoing` o `friends`. Las listas de amigos solo incluyen compañeros actualmente accesibles. El directorio se actualiza cada 15 segundos mientras está visible y también desde **Actualizar**. Las solicitudes nuevas generan avisos en Notificaciones.
 
 Se rechaza añadirse a uno mismo (400), IDs inválidos (400), compañeros inaccesibles (404), duplicados en cualquier dirección (409) y responder a una solicitud que no se ha recibido (403). Las operaciones se ejecutan en una transacción con bloqueo PostgreSQL por pareja de usuarios, ordenada por ID, para evitar duplicados A→B/B→A concurrentes. Después de un rechazo se puede volver a solicitar amistad.
 
@@ -52,7 +52,7 @@ Rama `codex/user-interaction`, basada en la autenticación y el administrador in
 
 - 462 pruebas de backend y 167 de frontend superadas.
 - Prueba real aislada con PostgreSQL, HTTPS y WebSocket superada: ciclo de amistad, solicitudes inversas simultáneas, aislamiento por cuenta/restaurante, datos privados, persistencia tras reiniciar y envío/recepción del chat.
-- Las solicitudes nuevas se consultan con **Actualizar**; las acciones propias refrescan la lista. Las notificaciones generales pertenecen a otro módulo.
+- Las solicitudes nuevas aparecen al refrescar la lista. El sistema guarda un aviso para el destinatario.
 
 El alcance del módulo son los usuarios empleados del restaurante. Los clientes públicos no acceden al directorio ni al chat interno. La edición del perfil, los avatares y el estado de conexión pertenecen al módulo de gestión de usuarios y no se presentan como completados aquí.
 
@@ -71,3 +71,9 @@ En **Empleados → Dar acceso a un empleado**, buscar el correo exacto de una cu
 La gestión administrativa se ha reunido en Empleados: seleccionar una persona abre datos laborales, estado y permisos. Se conserva la separación de acciones de baja del empleado y bloqueo de cuenta. No hay migraciones nuevas ni funciones de subida de imágenes en este cambio.
 
 Validación del cambio de ficha única y perfil: 463 pruebas de backend y 175 de frontend superadas, además de PostgreSQL/HTTPS/WebSocket con datos desechables. El navegador de la instancia habitual estaba sin sesión al terminar; la interacción del formulario está cubierta por las pruebas de interfaz.
+
+## Presencia y avatar
+
+La sesión del personal envía `POST /api/employee-social/me/presence` cada 25 segundos mientras la aplicación está visible. Solo se marca la sesión autenticada. La presencia caduca tras 75 segundos sin actividad y se revoca al cerrar esa sesión. Varias sesiones cuentan de forma independiente. El directorio y las listas incluyen `online` solo para amistades aceptadas del mismo restaurante. No exponen marcas de tiempo ni otra información de sesión.
+
+El directorio y el perfil propio usan un avatar de iniciales generado localmente. El propio perfil se edita en `/cuenta`, también accesible desde **Equipo y amigos**.

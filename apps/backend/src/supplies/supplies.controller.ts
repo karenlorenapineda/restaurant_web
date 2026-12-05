@@ -1,3 +1,4 @@
+import { NotifyOnSuccess } from "../notifications/notification-events";
 import { AllStaff, StaffRoles } from "../auth/permissions/access-policy";
 import {
   Controller,
@@ -23,12 +24,14 @@ export class SuppliesController {
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("supply.created")
   @Post()
   createIngredient(@Body() newIngredientData: CreateIngredientDto) {
     return this.suppliesService.createIngredient(newIngredientData);
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("supply.updated")
   @Patch(":id")
   updateIngredient(
     @Param("id", ParseIntPipe) id: number,
@@ -38,6 +41,7 @@ export class SuppliesController {
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("supply.deleted")
   @Delete(":id")
   deleteIngredient(@Param("id", ParseIntPipe) id: number) {
     return this.suppliesService.deleteIngredient(id);

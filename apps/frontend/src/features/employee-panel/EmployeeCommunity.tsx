@@ -1,3 +1,5 @@
+import { DefaultAvatar } from "../../components/ui/DefaultAvatar";
+import type { NavigationHandlers } from "../../navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   changeFriendship,
@@ -16,10 +18,12 @@ export function EmployeeCommunity({
   currentUserId,
   initialProfileUserId,
   onOpenChat,
+  navigate,
 }: {
   currentUserId: number;
   initialProfileUserId?: number;
   onOpenChat: (userId: number) => void;
+  navigate?: NavigationHandlers["navigate"];
 }) {
   const copy = useEmployeeSocialCopy();
   const [people, setPeople] = useState<EmployeeProfile[]>([]);
@@ -33,6 +37,7 @@ export function EmployeeCommunity({
   const [saved, setSaved] = useState(false);
   const lifetime = useRef<AbortController | null>(null);
   const lock = useRef(false);
+  const poll = useRef<AbortController | null>(null);
 
   const refresh = useCallback(async (signal: AbortSignal) => {
     const rows = await fetchEmployeeDirectory(signal);
@@ -41,20 +46,59 @@ export function EmployeeCommunity({
   useEffect(() => {
     const controller = new AbortController();
     lifetime.current = controller;
+    lock.current = true;
     refresh(controller.signal)
       .catch(() => {
         if (!controller.signal.aborted) setError(true);
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) {
+          lock.current = false;
+          setLoading(false);
+        }
       });
-    return () => controller.abort();
+    const updateIfVisible = async () => {
+      if (
+        controller.signal.aborted ||
+        lock.current ||
+        poll.current ||
+        document.visibilityState === "hidden"
+      )
+        return;
+      const request = new AbortController();
+      poll.current = request;
+      try {
+        await refresh(request.signal);
+        if (!request.signal.aborted) setError(false);
+      } catch {
+        if (!request.signal.aborted) {
+          // Drop stale presence while keeping the directory available to retry.
+          setPeople((people) =>
+            people.map(({ online: _online, ...person }) => person),
+          );
+          setError(true);
+        }
+      } finally {
+        if (poll.current === request) poll.current = null;
+      }
+    };
+    const interval = window.setInterval(updateIfVisible, 15_000);
+    document.addEventListener("visibilitychange", updateIfVisible);
+    return () => {
+      controller.abort();
+      poll.current?.abort();
+      poll.current = null;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", updateIfVisible);
+    };
   }, [refresh]);
 
   async function run(action?: FriendshipAction) {
     const signal = lifetime.current?.signal;
     if (!signal || signal.aborted || lock.current) return;
     lock.current = true;
+    poll.current?.abort();
+    poll.current = null;
     setBusy(true);
     setError(false);
     setSaved(false);
@@ -148,11 +192,20 @@ export function EmployeeCommunity({
                 className={`rounded-sm border p-4 text-left transition hover:border-[#e8b45f] ${person.userId === selectedId ? "border-[#e8b45f] bg-[#333333]" : "border-white/10 bg-black/20"}`}
               >
                 <span className="block font-bold text-white">
-                  {person.name}
+                  <span className="flex items-center gap-3">
+                    <DefaultAvatar name={person.name} />
+                    <span className="min-w-0 break-words">{person.name}</span>
+                  </span>
                 </span>
                 <span className="mt-2 block text-sm text-zinc-400">
                   {person.position} · {person.role}
                 </span>
+                {typeof person.online === "boolean" && (
+                  <PresenceLabel
+                    online={person.online}
+                    label={person.online ? copy.online : copy.offline}
+                  />
+                )}
               </button>
             ))}
           </div>
@@ -165,9 +218,18 @@ export function EmployeeCommunity({
                 <p className="text-xs font-bold uppercase tracking-wide text-[#e8b45f]">
                   {copy.profile}
                 </p>
-                <h4 className="mt-3 break-words font-display text-3xl font-bold">
-                  {selected.name}
-                </h4>
+                <div className="mt-3 flex items-center gap-4">
+                  <DefaultAvatar name={selected.name} large />
+                  <h4 className="min-w-0 break-words font-display text-3xl font-bold">
+                    {selected.name}
+                  </h4>
+                </div>
+                {typeof selected.online === "boolean" && (
+                  <PresenceLabel
+                    online={selected.online}
+                    label={selected.online ? copy.online : copy.offline}
+                  />
+                )}
                 <dl className="mt-5 grid gap-3 text-sm">
                   <div>
                     <dt className="text-zinc-400">{copy.position}</dt>
@@ -211,6 +273,15 @@ export function EmployeeCommunity({
                       {copy.remove}
                     </Button>
                   )}
+                  {selected.relationship === "self" && navigate && (
+                    <a
+                      className="font-semibold text-[#e8b45f] underline"
+                      href="/cuenta"
+                      onClick={(event) => navigate("/cuenta", event)}
+                    >
+                      {copy.own}
+                    </a>
+                  )}
                   {selected.userId !== currentUserId && (
                     <Button
                       variant="secondary"
@@ -228,5 +299,17 @@ export function EmployeeCommunity({
         </div>
       </fieldset>
     </Panel>
+  );
+}
+
+function PresenceLabel({ online, label }: { online: boolean; label: string }) {
+  return (
+    <span className="mt-2 inline-flex items-center gap-2 text-sm text-zinc-300">
+      <span
+        aria-hidden="true"
+        className={`h-2 w-2 rounded-full ${online ? "bg-emerald-400" : "bg-zinc-500"}`}
+      />
+      {label}
+    </span>
   );
 }

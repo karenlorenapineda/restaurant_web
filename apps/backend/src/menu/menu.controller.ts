@@ -1,3 +1,4 @@
+import { NotifyOnSuccess } from "../notifications/notification-events";
 import {
   AllStaff,
   StaffRoles,
@@ -40,12 +41,14 @@ export class MenuController {
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("menu.created")
   @Post()
   createMenuItem(@Body() newDishData: CreateMenuItemDto) {
     return this.menuService.createMenuItem(newDishData);
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("menu.updated")
   @Patch(":id")
   updateMenuItem(
     @Param("id", ParseIntPipe) id: number,
@@ -55,6 +58,7 @@ export class MenuController {
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("menu.deleted")
   @Delete(":id")
   deleteMenuItem(@Param("id", ParseIntPipe) id: number) {
     return this.menuService.deleteMenuItem(id);

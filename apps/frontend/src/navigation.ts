@@ -11,7 +11,8 @@ export type Page =
   | "terms"
   | "login"
   | "register"
-  | "account";
+  | "account"
+  | "notifications";
 
 export interface NavigationHandlers {
   navigate: (path: string, event: MouseEvent<HTMLAnchorElement>) => void;
@@ -22,6 +23,8 @@ export function getPageFromPath(): Page {
   const path = window.location.pathname.replace(/\/+$/, "");
   if (path === "/entrar" || path === "/login") return "login";
   if (path === "/registro" || path === "/register") return "register";
+  if (path === "/notificaciones" || path === "/notifications")
+    return "notifications";
   if (path === "/cuenta" || path === "/account") return "account";
   if (path === "/privacidad" || path === "/privacy") return "privacy";
   if (path === "/terminos" || path === "/terms") return "terms";

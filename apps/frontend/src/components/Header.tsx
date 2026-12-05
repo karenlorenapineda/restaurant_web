@@ -1,3 +1,4 @@
+import { notificationCopy } from "../features/notificationCopy";
 import { demoMode } from "../api/client";
 import { useOptionalAuth } from "../auth/AuthProvider";
 import { T, t, useLocale } from "../i18n";
@@ -7,7 +8,7 @@ import { useState } from "react";
 import type { NavigationHandlers } from "../navigation";
 
 export function Header({ navigate, goToContact }: NavigationHandlers) {
-  useLocale();
+  const copy = notificationCopy[useLocale()];
   const auth = useOptionalAuth();
   const accountPath =
     demoMode() || auth?.user?.staff
@@ -95,6 +96,15 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
           >
             <T>EMPLEADOS</T>
           </a>
+          {!demoMode() && auth?.user && (
+            <a
+              href="/notificaciones"
+              className="transition hover:text-[#e8b45f]"
+              onClick={(event) => navigate("/notificaciones", event)}
+            >
+              {copy.title}
+            </a>
+          )}
           <LanguageSwitcher />
         </div>
       </nav>
@@ -153,6 +163,18 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
             >
               <T>Empleados</T>
             </a>
+            {!demoMode() && auth?.user && (
+              <a
+                href="/notificaciones"
+                className="py-2"
+                onClick={(event) => {
+                  setIsMenuOpen(false);
+                  navigate("/notificaciones", event);
+                }}
+              >
+                {copy.title}
+              </a>
+            )}
             <div className="border-t border-white/10 pt-4">
               <LanguageSwitcher />
             </div>

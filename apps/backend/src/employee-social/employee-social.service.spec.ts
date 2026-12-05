@@ -25,6 +25,8 @@ const employee = (userId: number, systemKey = "staff") => ({
 });
 describe("Employee social access and friendships", () => {
   const db = {
+    notification: { create: jest.fn() },
+    authSession: { findMany: jest.fn() },
     employee: { findFirst: jest.fn(), findMany: jest.fn() },
     friendship: {
       findMany: jest.fn(),
@@ -43,6 +45,8 @@ describe("Employee social access and friendships", () => {
     db.employee.findFirst.mockResolvedValue(employee(40));
     db.employee.findMany.mockResolvedValue([employee(30), employee(40)]);
     db.friendship.findMany.mockResolvedValue([]);
+    db.friendship.deleteMany.mockResolvedValue({ count: 1 });
+    db.authSession.findMany.mockResolvedValue([]);
   });
   it("exposes only profile fields and applies the active restaurant scope", async () => {
     const result = await service.getProfile(staff, 40);

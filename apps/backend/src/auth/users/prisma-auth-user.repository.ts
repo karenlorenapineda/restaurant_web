@@ -1,3 +1,4 @@
+import { createNotification } from "../../notifications/notification-events";
 import {
   ConflictException,
   Injectable,
@@ -96,6 +97,7 @@ export class PrismaAuthUserRepository implements AuthUserRepository {
           data: { ...data, roleId: role.id, languageId: language.id },
           select: fields,
         });
+        await createNotification(tx, user.id, "account.created");
         return domainUser(user)!;
       });
     } catch (error) {

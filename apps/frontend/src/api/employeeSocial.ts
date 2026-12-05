@@ -9,6 +9,7 @@ export interface EmployeeProfile {
   position: string;
   role: string;
   relationship: Relationship;
+  online?: boolean;
 }
 export async function fetchEmployeeDirectory(signal?: AbortSignal) {
   const value = await request<unknown>("employee-social/directory", { signal });
@@ -26,7 +27,9 @@ export async function fetchEmployeeDirectory(signal?: AbortSignal) {
         ) &&
         ["self", "none", "incoming", "outgoing", "friends"].includes(
           row.relationship,
-        ),
+        ) &&
+        (row.online === undefined ||
+          (row.relationship === "friends" && typeof row.online === "boolean")),
     )
   )
     throw new ApiError(502, "Invalid employee directory");
@@ -45,4 +48,11 @@ export function changeFriendship(userId: number, action: FriendshipAction) {
             : "PATCH",
     },
   );
+}
+
+export function markEmployeePresent(signal: AbortSignal) {
+  return request<void>("employee-social/me/presence", {
+    method: "POST",
+    signal,
+  });
 }

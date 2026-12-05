@@ -1,3 +1,4 @@
+import { DefaultAvatar } from "../../components/ui/DefaultAvatar";
 import { useEffect, useRef, useState } from "react";
 import { request } from "../../api/client";
 import { useLocale } from "../../i18n";
@@ -154,7 +155,15 @@ export function OwnProfile({ onSaved }: { onSaved: () => Promise<void> }) {
   }
   return (
     <section aria-label={copy[0]} className="mt-5 grid gap-4">
-      <h3 className="font-display text-2xl font-bold">{copy[0]}</h3>
+      <div className="flex items-center gap-4">
+        {profile && (
+          <DefaultAvatar
+            name={`${profile.firstName} ${profile.lastName}`}
+            large
+          />
+        )}
+        <h3 className="font-display text-2xl font-bold">{copy[0]}</h3>
+      </div>
       {error && <p role="alert">{copy[12]}</p>}
       {!profile && !error && <p role="status">{copy[13]}</p>}
       {error && !profile && (

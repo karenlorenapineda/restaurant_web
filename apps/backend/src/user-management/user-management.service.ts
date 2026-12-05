@@ -1,3 +1,4 @@
+import { createNotification } from "../notifications/notification-events";
 import {
   Injectable,
   ConflictException,
@@ -188,6 +189,8 @@ export class UserManagementService {
           throw new BadRequestException("Invalid position");
       }
       await db.employee.update({ where: { id: target.employee!.id }, data });
+      if (id !== actor.userId)
+        await createNotification(db, id, "account.updated");
       return { id };
     });
   }
@@ -209,6 +212,8 @@ export class UserManagementService {
       const role = await this.role(db, key);
       await db.user.update({ where: { id }, data: { roleId: role.id } });
       await db.authSession.deleteMany({ where: { userId: id } });
+      if (id !== actor.userId)
+        await createNotification(db, id, "account.updated");
       return { id };
     });
   }
@@ -229,6 +234,7 @@ export class UserManagementService {
       await db.authSession.deleteMany({
         where: { userId: { in: [id, actor.userId] } },
       });
+      await createNotification(db, id, "account.updated");
       return { id };
     });
   }
@@ -274,6 +280,12 @@ export class UserManagementService {
         await db.user.update({ where: { id }, data: { isActive: true } });
       }
       await db.authSession.deleteMany({ where: { userId: id } });
+      if (id !== actor.userId)
+        await createNotification(
+          db,
+          id,
+          action === "delete" ? "account.deleted" : "account.updated",
+        );
       return { id };
     });
   }

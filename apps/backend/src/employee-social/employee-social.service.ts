@@ -1,3 +1,4 @@
+import { createNotification } from "../notifications/notification-events";
 import { EditOwnProfileDto } from "./own-profile.dto";
 import {
   BadRequestException,
@@ -12,6 +13,8 @@ import type { StaffSession } from "../auth/permissions/access-policy";
 import { PrismaService } from "../database/prisma.service";
 
 import { EnrollStaffDto } from "./staff-enrollment.dto";
+
+const PRESENCE_WINDOW_MS = 75_000;
 
 const profileSelect = {
   id: true,
@@ -115,6 +118,7 @@ export class EmployeeSocialService {
         where: { id: account.id },
         data: { roleId: role.id },
       });
+      await createNotification(db, account.id, "employee.created");
       return { employeeId: employee.id };
     });
   }
@@ -162,6 +166,22 @@ export class EmployeeSocialService {
     return this.ownProfile(user);
   }
 
+  async markPresent(user: StaffSession, tokenHash: string) {
+    const now = new Date();
+    await this.prisma.authSession.updateMany({
+      where: {
+        userId: user.userId,
+        tokenHash,
+        expiresAt: { gt: now },
+        OR: [
+          { lastSeenAt: null },
+          { lastSeenAt: { lt: new Date(now.getTime() - 15_000) } },
+        ],
+      },
+      data: { lastSeenAt: now },
+    });
+  }
+
   private scope(user: StaffSession) {
     return {
       restaurantId: user.restaurantId,
@@ -206,7 +226,7 @@ export class EmployeeSocialService {
         OR: [{ requesterId: user.userId }, { addresseeId: user.userId }],
       },
     });
-    return people.map((person) => {
+    const directory = people.map((person) => {
       const between = relations.filter(
         (row) =>
           row.requesterId === person.userId ||
@@ -228,6 +248,26 @@ export class EmployeeSocialService {
               : "none";
       return { ...person, relationship };
     });
+    const friendIds = directory
+      .filter((person) => person.relationship === "friends")
+      .map((person) => person.userId);
+    if (!friendIds.length) return directory;
+    const now = new Date();
+    const active = await this.prisma.authSession.findMany({
+      where: {
+        userId: { in: friendIds },
+        expiresAt: { gt: now },
+        lastSeenAt: { gt: new Date(now.getTime() - PRESENCE_WINDOW_MS) },
+      },
+      select: { userId: true },
+      distinct: ["userId"],
+    });
+    const online = new Set(active.map((session) => session.userId));
+    return directory.map((person) =>
+      person.relationship === "friends"
+        ? { ...person, online: online.has(person.userId) }
+        : person,
+    );
   }
 
   getProfile(user: StaffSession, peerId: number) {
@@ -277,6 +317,7 @@ export class EmployeeSocialService {
           status: "pending",
         },
       });
+      await createNotification(db, peerId, "friendship.received");
       return { status: "pending" as const };
     });
   }
@@ -295,13 +336,22 @@ export class EmployeeSocialService {
         where: { id: incoming.id },
         data: { status },
       });
+      await createNotification(
+        db,
+        peerId,
+        status === "approved" ? "friendship.accepted" : "friendship.rejected",
+      );
       return { status };
     });
   }
 
   remove(user: StaffSession, peerId: number) {
     return this.withPair(user, peerId, async (db) => {
-      await db.friendship.deleteMany({ where: this.pair(user.userId, peerId) });
+      const removed = await db.friendship.deleteMany({
+        where: this.pair(user.userId, peerId),
+      });
+      if (removed.count)
+        await createNotification(db, peerId, "friendship.deleted");
     });
   }
 }

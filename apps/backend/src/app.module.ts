@@ -1,3 +1,4 @@
+import { NotificationsModule } from "./notifications/notifications.module";
 import { UserManagementModule } from "./user-management/user-management.module";
 import { AuthModule } from "./auth/auth.module";
 import { TablesModule } from "./tables/tables.module";
@@ -40,6 +41,7 @@ function validateEnvironment(config: Record<string, unknown>) {
     }),
     DatabaseModule,
     AuthModule,
+    NotificationsModule,
     HealthModule,
     MenuModule,
     InventoryModule,

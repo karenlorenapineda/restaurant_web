@@ -405,6 +405,7 @@ export function ConnectedEmployeePanel({
               ) : null}
               {activeTab === "community" ? (
                 <EmployeeCommunity
+                  navigate={navigate}
                   currentUserId={session.userId!}
                   initialProfileUserId={profileUserId}
                   onOpenChat={(userId) => {

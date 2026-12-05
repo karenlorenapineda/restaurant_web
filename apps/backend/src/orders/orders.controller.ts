@@ -1,3 +1,4 @@
+import { NotifyOnSuccess } from "../notifications/notification-events";
 import {
   Controller,
   Get,
@@ -31,6 +32,7 @@ export class OrdersController {
     return this.ordersService.getOrder(id, user.restaurantId);
   }
   @StaffRoles("admin", "empleado")
+  @NotifyOnSuccess("order.created")
   @Post()
   createOrder(
     @CurrentUser() user: UserSessionPayload,
@@ -38,6 +40,7 @@ export class OrdersController {
   ) {
     return this.ordersService.create(user.restaurantId, dto, user.employeeId);
   }
+  @NotifyOnSuccess("order.updated")
   @Patch(":id/status")
   updateOrderStatus(
     @Param("id", ParseIntPipe) id: number,

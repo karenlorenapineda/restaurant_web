@@ -1,3 +1,7 @@
+import { NotifyOnSuccess } from "../notifications/notification-events";
+import type { Request } from "express";
+import { SESSION_COOKIE_NAME } from "../auth/session/session-cookie";
+import { SessionTokenService } from "../auth/session/session-token.service";
 import { EditOwnProfileDto } from "./own-profile.dto";
 import {
   Body,
@@ -9,6 +13,8 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Req,
+  UnauthorizedException,
 } from "@nestjs/common";
 import {
   StaffRoles,
@@ -23,13 +29,26 @@ import { FindStaffAccountDto, EnrollStaffDto } from "./staff-enrollment.dto";
 @AllStaff()
 @Controller("employee-social")
 export class EmployeeSocialController {
-  constructor(private readonly social: EmployeeSocialService) {}
+  constructor(
+    private readonly social: EmployeeSocialService,
+    private readonly tokens: SessionTokenService,
+  ) {}
+
+  @Post("me/presence")
+  @HttpCode(204)
+  presence(@CurrentStaff() user: StaffSession, @Req() request: Request) {
+    const token: unknown = request.cookies?.[SESSION_COOKIE_NAME];
+    if (typeof token !== "string" || !token) throw new UnauthorizedException();
+    return this.social.markPresent(user, this.tokens.hash(token));
+  }
+
   @StaffRoles("admin")
   @Post("accounts/find")
   findAccount(@Body() data: FindStaffAccountDto) {
     return this.social.findAccount(data.email);
   }
   @StaffRoles("admin")
+  @NotifyOnSuccess("employee.created")
   @Post("accounts/enroll")
   enroll(@CurrentStaff() user: StaffSession, @Body() data: EnrollStaffDto) {
     return this.social.enroll(user, data);
@@ -38,6 +57,7 @@ export class EmployeeSocialController {
   ownProfile(@CurrentStaff() user: StaffSession) {
     return this.social.ownProfile(user);
   }
+  @NotifyOnSuccess("profile.updated")
   @Patch("me")
   editOwnProfile(
     @CurrentStaff() user: StaffSession,
@@ -60,6 +80,7 @@ export class EmployeeSocialController {
   friends(@CurrentStaff() user: StaffSession) {
     return this.social.friends(user);
   }
+  @NotifyOnSuccess("friendship.created")
   @Post("friends/:userId")
   request(
     @CurrentStaff() user: StaffSession,
@@ -67,6 +88,7 @@ export class EmployeeSocialController {
   ) {
     return this.social.request(user, peerId);
   }
+  @NotifyOnSuccess("friendship.accepted")
   @Patch("friends/:userId/accept")
   accept(
     @CurrentStaff() user: StaffSession,
@@ -74,6 +96,7 @@ export class EmployeeSocialController {
   ) {
     return this.social.respond(user, peerId, "approved");
   }
+  @NotifyOnSuccess("friendship.rejected")
   @Patch("friends/:userId/reject")
   reject(
     @CurrentStaff() user: StaffSession,
@@ -81,6 +104,7 @@ export class EmployeeSocialController {
   ) {
     return this.social.respond(user, peerId, "rejected");
   }
+  @NotifyOnSuccess("friendship.deleted")
   @Delete("friends/:userId")
   @HttpCode(204)
   remove(

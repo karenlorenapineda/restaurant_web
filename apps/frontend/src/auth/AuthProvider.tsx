@@ -1,3 +1,5 @@
+import { useEmployeePresence } from "./useEmployeePresence";
+import { demoMode } from "../api/client";
 import {
   createContext,
   useCallback,
@@ -29,6 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     status: "loading",
     error: null,
   });
+  useEmployeePresence(demoMode() ? undefined : state.user?.staff?.employeeId);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const version = useRef(0);

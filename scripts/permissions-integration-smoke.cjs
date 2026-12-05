@@ -688,6 +688,36 @@ async function main() {
   });
   await disconnected;
   assert.equal(leaked, 0);
+  // Chat sends and restaurant writes produce notices without copying message content.
+  const notices = await prisma.notification.findMany({
+    where: { userId: kitchen.id, actionType: "message.created" },
+  });
+  assert.ok(notices.length >= 2);
+  assert.ok(notices.every((row) => row.message === "message.created"));
+  const employeePath = "employees/" + kitchen.employee.id;
+  await expectStatus(employeePath, admin.cookie, 200, {
+    method: "PATCH",
+    body: { phone: "12345" },
+  });
+  await expectStatus(employeePath + "/deactivate", admin.cookie, 200, {
+    method: "PATCH",
+  });
+  await expectStatus(employeePath + "/activate", admin.cookie, 200, {
+    method: "PATCH",
+  });
+  const accountEvents = await prisma.notification.findMany({
+    where: { userId: admin.id },
+    select: { actionType: true },
+  });
+  for (const event of [
+    "employee.created",
+    "employee.updated",
+    "employee.deleted",
+  ])
+    assert.ok(
+      accountEvents.some((row) => row.actionType === event),
+      event,
+    );
   const token = waiter.cookie.split("=")[1];
   await prisma.authSession.updateMany({
     where: { tokenHash: createHash("sha256").update(token).digest("hex") },

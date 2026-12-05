@@ -1,3 +1,4 @@
+import { NotifyOnSuccess } from "../notifications/notification-events";
 import { AllStaff, StaffRoles } from "../auth/permissions/access-policy";
 import {
   Controller,
@@ -24,12 +25,14 @@ export class InventoryController {
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("inventory.created")
   @Post()
   createInventoryItem(@Body() newItemData: CreateInventoryItemDto) {
     return this.inventoryService.createInventoryItem(newItemData);
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("inventory.updated")
   @Patch(":id")
   updateInventoryItem(
     @Param("id", ParseIntPipe) id: number,
@@ -39,6 +42,7 @@ export class InventoryController {
   }
 
   @StaffRoles("admin")
+  @NotifyOnSuccess("inventory.deleted")
   @Delete(":id")
   deleteInventoryItem(@Param("id", ParseIntPipe) id: number) {
     return this.inventoryService.deleteInventoryItem(id);

@@ -45,6 +45,9 @@ import { PrismaAuthSessionRepository } from "./session/prisma-auth-session.repos
     { provide: AUTH_SESSION_REPOSITORY, useClass: PrismaAuthSessionRepository },
   ],
   exports: [
+    AuthContextService,
+    AuthOriginGuard,
+    SessionTokenService,
     AuthService,
     AuthSessionService,
     SessionAuthGuard,

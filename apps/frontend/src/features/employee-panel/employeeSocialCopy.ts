@@ -1,6 +1,8 @@
 import { useLocale } from "../../i18n";
 const copy = {
   es: {
+    online: "En línea",
+    offline: "Sin conexión",
     title: "Equipo y amigos",
     intro:
       "Consulta los perfiles del equipo y gestiona tus amistades dentro del restaurante.",
@@ -32,6 +34,8 @@ const copy = {
     none: "Compañero de equipo",
   },
   en: {
+    online: "Online",
+    offline: "Offline",
     title: "Team and friends",
     intro: "View team profiles and manage friendships within the restaurant.",
     team: "Team",
@@ -61,6 +65,8 @@ const copy = {
     none: "Team member",
   },
   pt: {
+    online: "Online",
+    offline: "Offline",
     title: "Equipa e amigos",
     intro:
       "Consulte os perfis da equipa e faça a gestão de amizades no restaurante.",
