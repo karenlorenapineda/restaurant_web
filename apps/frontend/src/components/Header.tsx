@@ -1,11 +1,19 @@
-import { T, t, useLocale } from "../i18n";
+import { demoMode } from "../api/client";
+import { useOptionalAuth } from "../auth/AuthProvider";
+import { T, t } from "../i18n";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useState } from "react";
 
 import type { NavigationHandlers } from "../navigation";
 
 export function Header({ navigate, goToContact }: NavigationHandlers) {
-  useLocale();
+  const auth = useOptionalAuth();
+  const accountPath =
+    demoMode() || auth?.user?.staff
+      ? "/empleados"
+      : auth?.user
+        ? "/cuenta"
+        : "/entrar";
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
@@ -38,7 +46,7 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
         <button
           aria-expanded={isMenuOpen}
           aria-label={t("Abrir menu de navegacion")}
-          className="grid h-11 w-11 place-items-center rounded-sm border border-white/30 bg-black/20 md:hidden"
+          className="grid h-11 w-11 place-items-center rounded-sm border border-white/30 bg-black/20 lg:hidden"
           onClick={() => setIsMenuOpen((currentValue) => !currentValue)}
           type="button"
         >
@@ -49,7 +57,7 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
           </span>
         </button>
 
-        <div className="hidden items-center gap-3 text-sm font-semibold tracking-[0.14em] text-zinc-200 md:flex lg:gap-7">
+        <div className="hidden items-center gap-3 text-xs font-semibold tracking-[0.08em] text-zinc-200 lg:flex xl:gap-7 xl:text-sm xl:tracking-[0.14em]">
           <a
             className="transition hover:text-[#e8b45f]"
             href="/"
@@ -78,10 +86,11 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
           >
             <T>CONTACTO</T>
           </a>
+
           <a
-            className="transition hover:text-[#e8b45f]"
-            href="/empleados"
-            onClick={(event) => navigate("/empleados", event)}
+            href={accountPath}
+            onClick={(e) => navigate(accountPath, e)}
+            className="rounded-sm border border-[#e8b45f] px-3 py-2 text-[#e8b45f]"
           >
             <T>EMPLEADOS</T>
           </a>
@@ -90,7 +99,7 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
       </nav>
 
       {isMenuOpen ? (
-        <div className="border-t border-white/10 bg-black/88 px-5 py-5 shadow-2xl shadow-black/50 md:hidden">
+        <div className="border-t border-white/10 bg-black/88 px-5 py-5 shadow-2xl shadow-black/50 lg:hidden">
           <div className="mx-auto grid max-w-7xl gap-4 text-sm font-semibold uppercase tracking-[0.08em] text-zinc-200">
             <a
               className="py-2 transition hover:text-[#e8b45f]"
@@ -132,13 +141,14 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
             >
               <T>Contacto</T>
             </a>
+
             <a
-              className="py-2 transition hover:text-[#e8b45f]"
-              href="/empleados"
-              onClick={(event) => {
+              href={accountPath}
+              onClick={(e) => {
                 setIsMenuOpen(false);
-                navigate("/empleados", event);
+                navigate(accountPath, e);
               }}
+              className="py-2 text-[#e8b45f]"
             >
               <T>Empleados</T>
             </a>

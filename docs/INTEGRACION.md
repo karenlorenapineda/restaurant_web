@@ -28,7 +28,7 @@ Las URLs HTTP son relativas (`/api/...`); Vite y Nginx las reenvían al backend.
 | Empleados            | GET/POST/PATCH `/employees`; activar/desactivar por sus rutas específicas                          |
 | Chat interno         | GET historial + Socket.IO `join`, `sendMessage`, `newMessage`                                      |
 
-El panel conectado recupera el diseño original: selector de vistas admin/sala/cocina, barra lateral, métricas de platos, formularios, tablero y conversaciones. Reutiliza `MenuManagement`, `SuppliesManagement`, `EmployeesManagement`, `OrdersManagement` y `ChatManagement`; la conexión se concentra en `useConnectedPanel` y `api/employeePanel.ts`. Las vistas de sala/cocina mantienen sus opciones y campos de consulta. El selector es exclusivamente de desarrollo y no concede permisos en el servidor.
+El panel conectado recupera el diseño original: selector de vistas admin/sala/cocina, barra lateral, métricas de platos, formularios, tablero y conversaciones. Reutiliza `MenuManagement`, `SuppliesManagement`, `EmployeesManagement`, `OrdersManagement` y `ChatManagement`; la conexión se concentra en `useConnectedPanel` y `api/employeePanel.ts`. Las vistas de sala/cocina mantienen sus opciones y campos de consulta. En modo API la identidad y la vista proceden de `/auth/session`; el selector permanece solo en la demostración de datos locales. Los endpoints comprueban sesión, rol y restaurante en el servidor; ver [política de permisos](AUTENTICACION.md#permisos-http-y-websocket).
 
 Los formularios conservan Button, Input, Select, Field y Panel. Las escrituras tienen botón Guardar; no se envía una petición por cada tecla. Los botones se bloquean durante el envío. Después del éxito se vuelve a consultar el servidor. Si falla la escritura, se conserva el formulario y se muestra el error. Si la escritura funciona pero falla la actualización de la lista, se indica expresamente que no debe repetirse el envío.
 
@@ -72,7 +72,7 @@ Preparar únicamente esa base:
 export DATABASE_URL='postgresql://picasso:local_test_only@localhost:55433/picasso_integration'
 npx prisma generate --schema apps/backend/prisma/schema.prisma
 npx prisma migrate deploy --schema apps/backend/prisma/schema.prisma
-node scripts/seed-integration.cjs
+INTEGRATION_TEST_PASSWORD="<contraseña local de 12-128 caracteres>" node scripts/seed-integration.cjs
 PORT=3001 npm run start:dev --workspace @picasso/backend
 ```
 
@@ -94,13 +94,13 @@ Para el backend normal, el proxy sigue apuntando por defecto a `localhost:3000`.
 
 El modo por defecto consulta APIs. Para explorar las pantallas antiguas sin backend, arrancar Vite con `VITE_DATA_MODE=demo`. No se activa automáticamente si falla la red: un error real nunca se disimula con datos de ejemplo.
 
-El panel conectado funciona en desarrollo. En builds de producción queda deshabilitado por defecto mientras no exista autenticación; `VITE_ENABLE_DEV_PANEL=true` permite compilarlo explícitamente para un entorno de pruebas aislado. **Esto solo limita la interfaz: no protege las rutas del backend.** No sustituye los guards ni los permisos pendientes.
+El panel conectado usa la sesión real también en producción. Los permisos se comprueban en HTTP y WebSocket, incluso si se manipula el frontend. `VITE_ENABLE_DEV_PANEL` solo conserva su función en las vistas de demostración local; no concede permisos del backend.
 
-El widget público de chat de demostración no se muestra en modo API: el backend actual solo soporta conversaciones entre usuarios existentes, sin invitados. El chat interno conserva el directorio y las conversaciones originales. Para probarlo, se selecciona un empleado como emisor y otro como destinatario; la petición utiliza sus IDs de usuario devueltos por la API. Tras una reconexión vuelve a ejecutar `join` y recuperar historial, evitando duplicados por ID.
+El widget público de chat de demostración no se muestra en modo API: el backend actual solo soporta conversaciones entre usuarios existentes, sin invitados. El chat interno conserva el directorio y las conversaciones originales. El emisor procede de la sesión autenticada; se selecciona únicamente el destinatario del directorio de empleados. La petición utiliza IDs de usuario, no IDs de empleado. Tras una reconexión vuelve a ejecutar `join` y recuperar historial, evitando duplicados por ID.
 
 ## 7. Límites que debe resolver el equipo de backend
 
-- Autenticación, autorización por rol y asociación del usuario al restaurante. El backend aún crea pedidos con la identidad temporal restaurante 1 / empleado 1.
+- Autenticación y permisos por rol/restaurante integrados: los pedidos usan empleado/restaurante de la sesión, sin identidad temporal. Los límites y el flujo de Google OAuth están integrados; queda configurar la aplicación real de Google; ver [autenticación](AUTENTICACION.md).
 - Catálogo y gestión de usuarios pendientes del módulo de autenticación. Los puestos se consultan con GET `/api/employees/positions`. Crear empleado requiere `userId` existente y un puesto seleccionado del catálogo. La UI no inventa usuarios ni permite editar emails o roles con endpoints inexistentes.
 - GET de empleados ahora devuelve nombre y apellidos separados, además del nombre completo. PATCH recibe esos campos sin dividir nombres compuestos. La API no admite vaciar un teléfono guardado; el formulario lo indica como error y conserva los datos.
 - Los cambios de receta existentes se envían con el plato. Altas y bajas de ingredientes usan peticiones separadas: si alguna falla tras guardar el plato, se informa del resultado parcial y se recargan los datos para evitar repetir altas inadvertidamente.
@@ -138,3 +138,9 @@ Esta prueba usa servicios y PostgreSQL reales, pero no abre un navegador ni vali
 ## Despliegue y datos antiguos
 
 El arranque Docker aplica las migraciones mediante un servicio previo al backend. La migración de la carta antigua se ha verificado sobre una copia aislada; la base original sigue intacta. Procedimiento y evidencias: [despliegue y migración](DESPLIEGUE_Y_MIGRACION.md).
+
+La prueba de integración original utiliza ahora sesiones persistentes de fixture exclusivamente dentro de su base desechable, en lugar de la antigua identidad fija. El chat no envía `senderId`. El registro y las cookies de navegador se validan en `auth-integration-smoke.cjs`; los permisos y WebSocket con TLS se validan en `permissions-integration-smoke.cjs`. Para el seed interactivo, proporcionar `INTEGRATION_TEST_PASSWORD` y acceder por HTTPS con `one@integration.local` o `two@integration.local`; solo actualiza esas cuentas de prueba dentro de `picasso_integration`.
+
+Registro y login utilizan ahora cuotas compartidas en PostgreSQL y pueden devolver 429 con `Retry-After`. El frontend muestra la espera sin repetir automáticamente la petición. La migración `20261107210000_add_auth_rate_limits` debe aplicarse junto con el backend actualizado. Compose mantiene el backend privado detrás de Nginx, que sobrescribe las cabeceras de origen; el desarrollo directo no confía en ellas. Ver [límites de acceso](AUTENTICACION.md#límites-de-acceso).
+
+Google utiliza la sesión del proyecto y el mismo control de permisos. Se habilita en ejecución al configurar el cliente web; instrucciones y pruebas: [Google OAuth](OAUTH_GOOGLE.md).

@@ -1,6 +1,6 @@
 # Restaurant API
 
-Datos del único restaurante del proyecto. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Autenticación pendiente de integración.
+Datos del único restaurante del proyecto. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Requiere personal activo; devuelve solo el restaurante asociado a la sesión. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
 
 ## GET /api/restaurant
 

@@ -1,17 +1,25 @@
-import { IsInt, IsNotEmpty, IsString, Min } from 'class-validator';
-
+import {
+  IsInt,
+  IsNotEmpty,
+  IsString,
+  Min,
+  Max,
+  MaxLength,
+} from "class-validator";
 export class SendMessageDto {
-
-  @IsInt({message: "Sender ID must be a number."})
+  @IsInt()
   @Min(1)
-  senderId: number; // Campo temporal hasta integrar JWT, Tambien quitar cuando lo tengamossss
-
-
-  @IsInt({message: "Receiver ID must be a number."})
-  @Min(1)
+  @Max(2147483647)
   receiverId: number;
-
-  @IsString({message: "Message must be a string."})
+  @IsString()
   @IsNotEmpty()
+  @MaxLength(4000)
   message: string;
+}
+export class JoinChatDto {
+  // Retained for old clients; it can only equal the authenticated user's ID.
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  userId: number;
 }

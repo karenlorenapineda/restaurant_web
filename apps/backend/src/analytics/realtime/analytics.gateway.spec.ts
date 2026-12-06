@@ -1,3 +1,4 @@
+import { StaffAccessService } from "../../auth/permissions/staff-access.service";
 import { BadRequestException } from "@nestjs/common";
 import { Namespace, Socket } from "socket.io";
 
@@ -11,6 +12,15 @@ function makeClient(id = "sock-1", rooms: string[] = []) {
 
   return {
     id,
+    handshake: {
+      headers: {
+        origin: "https://localhost",
+        host: "localhost",
+        cookie: "picasso_session=fixture",
+      },
+    },
+    data: { analyticsRestaurantId: 2 },
+    disconnect: jest.fn(),
     rooms: set,
     join: jest.fn(async (room: string) => void set.add(room)),
     leave: jest.fn(async (room: string) => void set.delete(room)),
@@ -20,7 +30,17 @@ function makeClient(id = "sock-1", rooms: string[] = []) {
   };
 }
 
+const access = {
+  fromToken: jest
+    .fn()
+    .mockResolvedValue({ userId: 1, role: "admin", restaurantId: 2 }),
+};
 function makeGateway() {
+  access.fromToken.mockResolvedValue({
+    userId: 1,
+    role: "admin",
+    restaurantId: 2,
+  });
   const realtime = {
     subscribe: jest.fn().mockResolvedValue({
       room: "analytics:abc",
@@ -35,6 +55,7 @@ function makeGateway() {
   };
   const gateway = new AnalyticsGateway(
     realtime as unknown as AnalyticsRealtimeService,
+    access as unknown as StaffAccessService,
   );
 
   return { gateway, realtime };
@@ -136,18 +157,26 @@ describe("AnalyticsGateway", () => {
     });
   });
 
-  it("sends pushed updates only to the room of that dashboard", () => {
+  it("revalidates recipients instead of broadcasting private snapshots", async () => {
     const { gateway, realtime } = makeGateway();
-    const emit = jest.fn();
-    const to = jest.fn().mockReturnValue({ emit });
-    gateway.server = { to } as unknown as Namespace;
-
+    const client = makeClient() as unknown as Socket & { emit: jest.Mock };
+    client.emit = jest.fn();
+    gateway.server = {
+      use: jest.fn(),
+      in: jest.fn().mockReturnValue({
+        fetchSockets: jest.fn().mockResolvedValue([client]),
+      }),
+    } as never;
     gateway.afterInit();
     const emitter = realtime.setEmitter.mock.calls[0]?.[0];
     emitter("analytics:abc", "analytics:update", snapshot);
-
-    expect(to).toHaveBeenCalledWith("analytics:abc");
-    expect(emit).toHaveBeenCalledWith("analytics:update", snapshot);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(client.emit).toHaveBeenCalledWith("analytics:update", snapshot);
+    access.fromToken.mockRejectedValueOnce(Error("revoked"));
+    emitter("analytics:abc", "analytics:update", snapshot);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(client.emit).toHaveBeenCalledTimes(1);
+    expect(client.disconnect).toHaveBeenCalledWith(true);
   });
   it("does not join a room when a newer subscribe request superseded it", async () => {
     const { gateway, realtime } = makeGateway();
@@ -205,11 +234,11 @@ describe("AnalyticsGateway", () => {
       getPaymentMethodsBreakdown: jest.fn().mockResolvedValue([]),
     };
     const real = new AnalyticsRealtimeService(analytics as never);
-    const gateway = new AnalyticsGateway(real);
+    const gateway = new AnalyticsGateway(real, access as never);
 
     for (let i = 0; i < 50; i++) {
       const client = makeClient(`sock-${i}`);
-      await gateway.handleSubscribe({ restaurantId: String(i % 3) }, client);
+      await gateway.handleSubscribe({ restaurantId: "2" }, client);
       gateway.handleDisconnect(client);
     }
 

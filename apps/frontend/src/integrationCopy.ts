@@ -5,7 +5,7 @@ const messages = {
     noTables: "No hay mesas disponibles.",
     seats: "plazas",
     existingUserNote:
-      "Vincula un usuario ya existente mediante su ID. La creación de cuentas y el selector de usuarios se incorporarán con autenticación.",
+      "Vincula una cuenta ya registrada mediante su ID. El selector de usuarios se incorporará con la gestión de cuentas.",
 
     panel: "Panel de empleados",
     pending:
@@ -77,7 +77,7 @@ const messages = {
     identity:
       "Usa IDs de usuario, no IDs de empleado. El backend todavía no permite consultar usuarios ni iniciar sesión.",
     noEmployeeEdit:
-      "Email y rol son de consulta. Selecciona un puesto del catálogo. La gestión de cuentas y permisos sigue pendiente.",
+      "Email y rol son de consulta. Selecciona un puesto del catálogo. Los accesos se gestionan en Cuentas y permisos.",
     payment:
       "El pedido se envía al restaurante. El pago online todavía no está disponible.",
     success: "Pedido enviado al restaurante",
@@ -118,7 +118,7 @@ const messages = {
     noTables: "No tables available.",
     seats: "seats",
     existingUserNote:
-      "Link an existing user by ID. Account creation and user selection will be added with authentication.",
+      "Link an already registered account by ID. User selection will be added with account management.",
 
     panel: "Employee dashboard",
     pending:
@@ -190,7 +190,7 @@ const messages = {
     identity:
       "Use user IDs, not employee IDs. The backend does not yet support listing users or signing in.",
     noEmployeeEdit:
-      "Email and role are read-only. Select a position from the catalog. Account and permission management is still pending.",
+      "Email and role are read-only. Select a position from the catalog. Access is managed under Accounts and permissions.",
     payment:
       "The order is sent to the restaurant. Online payment is not available yet.",
     success: "Order sent to the restaurant",
@@ -229,7 +229,7 @@ const messages = {
     noTables: "Não há mesas disponíveis.",
     seats: "lugares",
     existingUserNote:
-      "Associe um utilizador existente pelo ID. A criação de contas e a seleção de utilizadores serão incluídas com a autenticação.",
+      "Associe uma conta já registada pelo ID. A seleção de utilizadores será incluída na gestão de contas.",
 
     panel: "Painel de funcionários",
     pending:
@@ -301,7 +301,7 @@ const messages = {
     identity:
       "Use IDs de utilizador, não de funcionário. Ainda não há consulta de utilizadores nem início de sessão no backend.",
     noEmployeeEdit:
-      "Email e função são de consulta. Selecione um cargo do catálogo. A gestão de contas e permissões continua pendente.",
+      "Email e função são de consulta. Selecione um cargo do catálogo. Os acessos são geridos em Contas e permissões.",
     payment:
       "O pedido é enviado ao restaurante. O pagamento online ainda não está disponível.",
     success: "Pedido enviado ao restaurante",

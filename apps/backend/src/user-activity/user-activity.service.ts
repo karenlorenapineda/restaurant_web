@@ -79,6 +79,32 @@ export class UserActivityService {
     private readonly analytics: AnalyticsService,
   ) {}
 
+  private userScope(query: AnalyticsQueryDto): Prisma.UserWhereInput {
+    return query.restaurantId
+      ? { employee: { is: { restaurantId: query.restaurantId } } }
+      : {};
+  }
+  private chatScope(query: AnalyticsQueryDto): Prisma.ChatMessageWhereInput {
+    return query.restaurantId
+      ? { sender: this.userScope(query), receiver: this.userScope(query) }
+      : {};
+  }
+  private friendshipScope(
+    query: AnalyticsQueryDto,
+  ): Prisma.FriendshipWhereInput {
+    return query.restaurantId
+      ? { requester: this.userScope(query), addressee: this.userScope(query) }
+      : {};
+  }
+  private userSql(query: AnalyticsQueryDto, alias: "u" | "m") {
+    if (!query.restaurantId) return Prisma.empty;
+    const match = (column: Prisma.Sql) =>
+      Prisma.sql`EXISTS (SELECT 1 FROM employees scoped WHERE scoped.user_id=${column} AND scoped.restaurant_id=${query.restaurantId})`;
+    return alias === "u"
+      ? Prisma.sql`AND ${match(Prisma.sql`u.user_id`)}`
+      : Prisma.sql`AND ${match(Prisma.sql`m.sender_id`)} AND ${match(Prisma.sql`m.receiver_id`)}`;
+  }
+
   /** Same date rules as the sales analytics (calendar-valid, half-open UTC window). */
   resolveDateRange(query: AnalyticsQueryDto): DateRange {
     return this.analytics.resolveDateRange(query);
@@ -87,7 +113,13 @@ export class UserActivityService {
   async getSummary(query: AnalyticsQueryDto): Promise<UserActivitySummary> {
     const range = this.resolveDateRange(query);
     const inRange = { gte: range.from, lt: range.endExclusive };
-    const createdBeforeEnd = { createdAt: { lt: range.endExclusive } };
+    const userScope = this.userScope(query);
+    const chatScope = this.chatScope(query);
+    const friendshipScope = this.friendshipScope(query);
+    const createdBeforeEnd = {
+      ...userScope,
+      createdAt: { lt: range.endExclusive },
+    };
     const dormantBefore = new Date(
       range.endExclusive.getTime() - DORMANT_AFTER_DAYS * DAY_MS,
     );
@@ -116,8 +148,8 @@ export class UserActivityService {
       this.prisma.user.count({
         where: { ...createdBeforeEnd, emailVerified: true },
       }),
-      this.prisma.user.count({ where: { createdAt: inRange } }),
-      this.prisma.user.count({ where: { lastLogin: inRange } }),
+      this.prisma.user.count({ where: { ...userScope, createdAt: inRange } }),
+      this.prisma.user.count({ where: { ...userScope, lastLogin: inRange } }),
       this.prisma.user.count({
         where: { ...createdBeforeEnd, lastLogin: null },
       }),
@@ -128,17 +160,21 @@ export class UserActivityService {
           OR: [{ lastLogin: null }, { lastLogin: { lt: dormantBefore } }],
         },
       }),
-      this.prisma.chatMessage.count({ where: { sentAt: inRange } }),
       this.prisma.chatMessage.count({
-        where: { sentAt: inRange, isRead: false },
+        where: { ...chatScope, sentAt: inRange },
+      }),
+      this.prisma.chatMessage.count({
+        where: { ...chatScope, sentAt: inRange, isRead: false },
       }),
       this.prisma.chatMessage.groupBy({
         by: ["senderId"],
-        where: { sentAt: inRange },
+        where: { ...chatScope, sentAt: inRange },
       }),
-      this.prisma.friendship.count({ where: { createdAt: inRange } }),
       this.prisma.friendship.count({
-        where: { createdAt: inRange, status: "approved" },
+        where: { ...friendshipScope, createdAt: inRange },
+      }),
+      this.prisma.friendship.count({
+        where: { ...friendshipScope, createdAt: inRange, status: "approved" },
       }),
       this.prisma.order.count({ where: orderWhere }),
       this.prisma.order.groupBy({ by: ["employeeId"], where: orderWhere }),
@@ -176,6 +212,7 @@ export class UserActivityService {
       SELECT date_trunc(${groupBy}, u.created_at) AS period, COUNT(*) AS new_users
       FROM users u
       WHERE u.created_at >= ${range.from} AND u.created_at < ${range.endExclusive}
+      ${this.userSql(query, "u")}
       GROUP BY period
       ORDER BY period ASC
     `);
@@ -201,6 +238,7 @@ export class UserActivityService {
         COUNT(DISTINCT m.sender_id) AS active_senders
       FROM chat_messages m
       WHERE m.sent_at >= ${range.from} AND m.sent_at < ${range.endExclusive}
+      ${this.userSql(query, "m")}
       GROUP BY period
       ORDER BY period ASC
     `);
@@ -226,6 +264,7 @@ export class UserActivityService {
       FROM users u
       JOIN user_roles r ON r.role_id = u.role_id
       WHERE u.created_at < ${range.endExclusive}
+      ${this.userSql(query, "u")}
       GROUP BY r.role_name
       ORDER BY users DESC, r.role_name ASC
     `);
@@ -279,6 +318,7 @@ export class UserActivityService {
             JOIN users u ON u.user_id = m.sender_id
             LEFT JOIN employees e ON e.user_id = u.user_id
             WHERE m.sent_at >= ${range.from} AND m.sent_at < ${range.endExclusive}
+      ${this.userSql(query, "m")}
               ${query.restaurantId ? Prisma.sql`AND e.restaurant_id = ${query.restaurantId}` : Prisma.empty}
             GROUP BY u.user_id, u.email, e.first_name, e.last_name
             ORDER BY value DESC, u.user_id ASC
@@ -304,8 +344,12 @@ export class UserActivityService {
     const [summary, previousNewUsers, previousChatMessages, peakRows] =
       await Promise.all([
         this.getSummary(query),
-        this.prisma.user.count({ where: { createdAt: previous } }),
-        this.prisma.chatMessage.count({ where: { sentAt: previous } }),
+        this.prisma.user.count({
+          where: { ...this.userScope(query), createdAt: previous },
+        }),
+        this.prisma.chatMessage.count({
+          where: { ...this.chatScope(query), sentAt: previous },
+        }),
         this.prisma.$queryRaw<
           { dow: number; hour: number; messages: bigint }[]
         >(Prisma.sql`
@@ -315,6 +359,7 @@ export class UserActivityService {
             COUNT(*) AS messages
           FROM chat_messages m
           WHERE m.sent_at >= ${range.from} AND m.sent_at < ${range.endExclusive}
+      ${this.userSql(query, "m")}
           GROUP BY 1, 2
         `),
       ]);

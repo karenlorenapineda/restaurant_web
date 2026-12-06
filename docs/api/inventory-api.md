@@ -1,6 +1,6 @@
 # Inventory API
 
-Artículos como vasos o servilletas; pedidos no los descuenta automáticamente. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Autenticación pendiente de integración.
+Artículos como vasos o servilletas; pedidos no los descuenta automáticamente. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Lecturas para personal activo; escrituras para administración. Catálogo compartido. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
 
 ## GET /api/inventory
 

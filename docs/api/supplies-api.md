@@ -1,6 +1,6 @@
 # Supplies API
 
-Ingredientes usados por recetas; pedidos los descuenta al pasar a `preparing`. Si están usados por recetas, DELETE responde 409 y no elimina. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Autenticación pendiente de integración.
+Ingredientes usados por recetas; pedidos los descuenta al pasar a `preparing`. Si están usados por recetas, DELETE responde 409 y no elimina. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Lecturas para personal activo; escrituras para administración. Catálogo compartido. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
 
 ## GET /api/supplies
 

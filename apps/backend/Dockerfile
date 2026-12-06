@@ -33,15 +33,11 @@ COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_m
 COPY --from=production-dependencies --chown=node:node /app/apps/backend/dist ./apps/backend/dist
 COPY --from=production-dependencies --chown=node:node /app/apps/backend/prisma ./apps/backend/prisma
 
+COPY --chown=node:node scripts/initialize-admin.cjs ./scripts/initialize-admin.cjs
 RUN mkdir -p /app/uploads && chown node:node /app/uploads
-
-COPY --chown=node:node apps/backend/entrypoint.sh ./entrypoint.sh
-
-RUN chmod +x ./entrypoint.sh
 
 USER node
 
 EXPOSE 3000
 
-ENTRYPOINT ["./entrypoint.sh"]
 CMD ["node", "apps/backend/dist/main.js"]

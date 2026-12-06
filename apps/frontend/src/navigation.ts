@@ -10,7 +10,13 @@ export type Page =
   | "user-activity"
   | "shared-order"
   | "privacy"
-  | "terms";
+  | "terms"
+  | "login"
+  | "register"
+  | "account"
+  | "notifications";
+
+export const employeeNotificationsPath = "/empleados/notificaciones";
 
 export interface NavigationHandlers {
   navigate: (path: string, event: MouseEvent<HTMLAnchorElement>) => void;
@@ -19,6 +25,15 @@ export interface NavigationHandlers {
 
 export function getPageFromPath(): Page {
   const path = window.location.pathname.replace(/\/+$/, "");
+  if (path === "/entrar" || path === "/login") return "login";
+  if (path === "/registro" || path === "/register") return "register";
+  if (
+    path === employeeNotificationsPath ||
+    path === "/notificaciones" ||
+    path === "/notifications"
+  )
+    return "notifications";
+  if (path === "/cuenta" || path === "/account") return "account";
   if (path === "/privacidad" || path === "/privacy") return "privacy";
   if (path === "/terminos" || path === "/terms") return "terms";
   if (window.location.pathname === "/design-system") return "design-system";
@@ -55,4 +70,10 @@ export function getPageFromPath(): Page {
   }
 
   return "home";
+}
+
+export function navigateTo(path: string, replace = false) {
+  window.history[replace ? "replaceState" : "pushState"]({}, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }

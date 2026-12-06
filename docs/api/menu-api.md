@@ -1,6 +1,6 @@
 # Menu API
 
-Consulta y gestión de platos. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Autenticación pendiente de integración.
+Consulta y gestión de platos. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Carta y destacados son públicos; la gestión requiere personal activo y las escrituras, administración. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
 
 ## GET /api/menu
 

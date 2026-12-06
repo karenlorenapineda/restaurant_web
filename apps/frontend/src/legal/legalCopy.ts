@@ -12,7 +12,7 @@ export interface LegalCopy {
   privacySections: [string, string][];
   termsSections: [string, string][];
 }
-export const legalUpdated = "2026-11-05";
+export const legalUpdated = "2026-11-16";
 export const legalCopy: Record<Locale, LegalCopy> = {
   es: {
     privacy: "Política de privacidad",
@@ -32,7 +32,7 @@ export const legalCopy: Record<Locale, LegalCopy> = {
       ],
       [
         "Datos que utiliza la aplicación",
-        "En el modo conectado se guardan los datos que envías en los pedidos: nombre, teléfono, dirección cuando hay entrega, platos, cantidades y notas. La gestión interna utiliza datos de empleados, su puesto y usuario vinculado; el chat guarda emisor, destinatario, mensaje y fecha. El servidor también genera registros técnicos de peticiones, que pueden incluir dirección IP, ruta, fecha y navegador. Evita incluir datos sensibles o de otras personas en notas y mensajes.",
+        "En el modo conectado se guardan los datos que envías en los pedidos: nombre, teléfono, dirección cuando hay entrega, platos, cantidades y notas. La gestión interna utiliza datos de empleados, su puesto y usuario vinculado; el chat guarda emisor, destinatario, mensaje y fecha. Los perfiles del equipo muestran nombre, puesto y rol a los compañeros activos del mismo restaurante. Las amistades guardan los dos usuarios, el estado y la fecha de la solicitud; tu lista de amigos y solicitudes solo está disponible para tu cuenta. Eliminar una amistad o cancelar una solicitud elimina esa relación; rechazar conserva su estado hasta una nueva solicitud. El servidor también genera registros técnicos de peticiones, que pueden incluir dirección IP, ruta, fecha y navegador. Evita incluir datos sensibles o de otras personas en notas y mensajes. El registro y el acceso utilizan tu correo y contraseña; se guarda una derivación de la contraseña con sal, no la contraseña original.",
       ],
       [
         "Para qué se utilizan y quién accede",
@@ -40,11 +40,11 @@ export const legalCopy: Record<Locale, LegalCopy> = {
       ],
       [
         "Almacenamiento en el navegador y recursos externos",
-        "La selección de idioma se guarda en el navegador. En modo demostración, los pedidos de prueba también se guardan localmente y pueden seguir allí después de cerrar la página. Puedes eliminarlos borrando los datos del sitio en tu navegador; eso no borra los registros del servidor. El chat público y el formulario de contacto son demostraciones: no envían una solicitud al restaurante. Las imágenes cargadas desde una URL externa pueden comunicar tu IP y datos de la petición al servidor de esa imagen.",
+        "La selección de idioma se guarda en el navegador. En modo demostración, los pedidos de prueba también se guardan localmente y pueden seguir allí después de cerrar la página. Puedes eliminarlos borrando los datos del sitio en tu navegador; eso no borra los registros del servidor. El chat público y el formulario de contacto son demostraciones: no envían una solicitud al restaurante. Las imágenes cargadas desde una URL externa pueden comunicar tu IP y datos de la petición al servidor de esa imagen. El acceso autenticado utiliza una cookie de sesión protegida frente a JavaScript y enviada por HTTPS. La sesión caduca a los siete días y se revoca al cerrar sesión; en el servidor solo se guarda el hash del token.",
       ],
       [
         "Conservación y seguridad",
-        "Los datos del servidor se conservan para operar y revisar las pruebas del proyecto. Esta versión no tiene configurado un plazo de borrado automático: solicita al equipo la revisión o eliminación de tus registros cuando dejen de ser necesarios. Las copias de seguridad y los registros técnicos pueden conservar información adicional durante su gestión. HTTPS protege el transporte cuando se usa el despliegue configurado, pero ninguna medida elimina todos los riesgos. La aplicación no solicita ni procesa números de tarjeta ni códigos de seguridad.",
+        "Los registros de pedidos, personal y mensajes del servidor se conservan para operar y revisar las pruebas del proyecto. La baja de una cuenta desde administración bloquea el acceso y conserva su historial; es reversible y no elimina físicamente sus datos. Estos registros no tienen configurado un plazo de borrado automático: solicita al equipo la revisión o eliminación de tus registros cuando dejen de ser necesarios. Las copias de seguridad y los registros técnicos pueden conservar información adicional durante su gestión. HTTPS protege el transporte cuando se usa el despliegue configurado, pero ninguna medida elimina todos los riesgos. La aplicación no solicita ni procesa números de tarjeta ni códigos de seguridad.",
       ],
       [
         "Consultas y cambios de esta política",
@@ -98,7 +98,7 @@ export const legalCopy: Record<Locale, LegalCopy> = {
       ],
       [
         "Information used by the application",
-        "Connected mode stores the information you submit with orders: name, phone number, delivery address when relevant, dishes, quantities and notes. Internal management uses employee information, positions and linked users; chat stores sender, recipient, message and date. The server also generates request logs, which may include IP address, path, date and browser. Avoid sensitive information or other people’s data in notes and messages.",
+        "Connected mode stores the information you submit with orders: name, phone number, delivery address when relevant, dishes, quantities and notes. Internal management uses employee information, positions and linked users; chat stores sender, recipient, message and date. Team profiles show name, position and role to active colleagues at the same restaurant. Friendships store both users, the request status and date; your friend and request lists are available only to your account. Removing a friend or cancelling a request deletes that relationship; declining retains its status until a new request. The server also generates request logs, which may include IP address, path, date and browser. Avoid sensitive information or other people’s data in notes and messages. Registration and login use your email and password; a salted password hash is stored rather than the original password.",
       ],
       [
         "Purposes and access",
@@ -106,11 +106,11 @@ export const legalCopy: Record<Locale, LegalCopy> = {
       ],
       [
         "Browser storage and external resources",
-        "The selected language is stored in your browser. In demonstration mode, test orders are also stored locally and may remain after closing the page. You can remove them by clearing this site’s browser data; this does not erase server records. The public chat and contact form are demonstrations and do not send a request to the restaurant. Images loaded from external URLs may disclose your IP address and request information to the image server.",
+        "The selected language is stored in your browser. In demonstration mode, test orders are also stored locally and may remain after closing the page. You can remove them by clearing this site’s browser data; this does not erase server records. The public chat and contact form are demonstrations and do not send a request to the restaurant. Images loaded from external URLs may disclose your IP address and request information to the image server. Authenticated access uses a session cookie protected from JavaScript and sent over HTTPS. The session expires after seven days and is revoked on logout; the server stores only the token hash.",
       ],
       [
         "Retention and security",
-        "Server data is retained to operate and review project tests. This version has no automatic deletion period configured: ask the team to review or delete records when they are no longer needed. Backups and technical logs may retain additional information while they are managed. HTTPS protects transport when using the configured deployment, but no measure removes every risk. The application does not request or process card numbers or security codes.",
+        "Server order, staff and message records are retained to operate and review project tests. Account deactivation by an administrator blocks access and preserves history; it is reversible and does not physically erase the data. These records have no automatic deletion period configured: ask the team to review or delete records when they are no longer needed. Backups and technical logs may retain additional information while they are managed. HTTPS protects transport when using the configured deployment, but no measure removes every risk. The application does not request or process card numbers or security codes.",
       ],
       [
         "Requests and policy changes",
@@ -164,7 +164,7 @@ export const legalCopy: Record<Locale, LegalCopy> = {
       ],
       [
         "Dados utilizados pela aplicação",
-        "No modo ligado ao servidor são guardados os dados enviados nos pedidos: nome, telefone, morada quando existe entrega, pratos, quantidades e notas. A gestão interna utiliza dados de funcionários, cargos e utilizadores associados; o chat guarda remetente, destinatário, mensagem e data. O servidor também gera registos técnicos de pedidos que podem incluir endereço IP, caminho, data e navegador. Evite dados sensíveis ou de outras pessoas nas notas e mensagens.",
+        "No modo ligado ao servidor são guardados os dados enviados nos pedidos: nome, telefone, morada quando existe entrega, pratos, quantidades e notas. A gestão interna utiliza dados de funcionários, cargos e utilizadores associados; o chat guarda remetente, destinatário, mensagem e data. Os perfis da equipa mostram nome, cargo e função aos colegas ativos do mesmo restaurante. As amizades guardam os dois utilizadores, o estado e a data do pedido; as listas de amigos e pedidos estão disponíveis apenas para a sua conta. Remover uma amizade ou cancelar um pedido elimina essa relação; recusar conserva o estado até um novo pedido. O servidor também gera registos técnicos de pedidos que podem incluir endereço IP, caminho, data e navegador. Evite dados sensíveis ou de outras pessoas nas notas e mensagens. O registo e o acesso utilizam o seu email e palavra-passe; é guardada uma derivação da palavra-passe com sal, não a palavra-passe original.",
       ],
       [
         "Finalidades e acesso",
@@ -172,11 +172,11 @@ export const legalCopy: Record<Locale, LegalCopy> = {
       ],
       [
         "Armazenamento no navegador e recursos externos",
-        "O idioma escolhido é guardado no navegador. No modo de demonstração, os pedidos de teste também são guardados localmente e podem permanecer após fechar a página. Pode eliminá-los apagando os dados deste site no navegador; isso não elimina os registos do servidor. O chat público e o formulário de contacto são demonstrações e não enviam pedidos ao restaurante. Imagens carregadas de URLs externas podem comunicar o seu IP e dados do pedido ao servidor da imagem.",
+        "O idioma escolhido é guardado no navegador. No modo de demonstração, os pedidos de teste também são guardados localmente e podem permanecer após fechar a página. Pode eliminá-los apagando os dados deste site no navegador; isso não elimina os registos do servidor. O chat público e o formulário de contacto são demonstrações e não enviam pedidos ao restaurante. Imagens carregadas de URLs externas podem comunicar o seu IP e dados do pedido ao servidor da imagem. O acesso autenticado utiliza um cookie de sessão protegido contra JavaScript e enviado por HTTPS. A sessão caduca após sete dias e é revogada ao terminar a sessão; o servidor guarda apenas o hash do token.",
       ],
       [
         "Conservação e segurança",
-        "Os dados do servidor são conservados para operar e rever os testes do projeto. Esta versão não tem um prazo de eliminação automática configurado: peça à equipa que reveja ou elimine os registos quando deixarem de ser necessários. Cópias de segurança e registos técnicos podem conservar informação adicional durante a sua gestão. HTTPS protege o transporte no alojamento configurado, mas nenhuma medida elimina todos os riscos. A aplicação não solicita nem processa números de cartão ou códigos de segurança.",
+        "Os registos de pedidos, funcionários e mensagens do servidor são conservados para operar e rever os testes do projeto. A desativação de uma conta pela administração bloqueia o acesso e conserva o histórico; é reversível e não elimina fisicamente os dados. Estes registos não têm um prazo de eliminação automática configurado: peça à equipa que reveja ou elimine os registos quando deixarem de ser necessários. Cópias de segurança e registos técnicos podem conservar informação adicional durante a sua gestão. HTTPS protege o transporte no alojamento configurado, mas nenhuma medida elimina todos os riscos. A aplicação não solicita nem processa números de cartão ou códigos de segurança.",
       ],
       [
         "Pedidos e alterações da política",

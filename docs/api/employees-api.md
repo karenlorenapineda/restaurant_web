@@ -1,10 +1,10 @@
 # Employees API
 
-Gestión de empleados del único restaurante. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs ilustrativos. **Autenticación y permisos pendientes de integración.**
+Gestión de empleados del restaurante de la sesión. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs ilustrativos. Requiere personal activo; escrituras solo para administración y dentro de su restaurante. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
 
 ## GET /api/employees
 
-Listar activos e inactivos. Sin datos: [].
+Administración lista activos e inactivos de su restaurante con datos de contacto. Sala y cocina reciben solo compañeros activos del mismo restaurante, sin `email` ni `phone`. Sin datos: [].
 
 Sin body.
 
@@ -26,7 +26,7 @@ Sin body.
 
 ## POST /api/employees
 
-Crear empleado asociado a usuario existente (201).
+Crear empleado asociado a una cuenta activa sin otro empleado y al restaurante de la sesión (201). No cambia el rol del usuario. Un restaurante externo devuelve 403.
 
 **Enviar:**
 
@@ -60,7 +60,7 @@ Crear empleado asociado a usuario existente (201).
 
 ## PATCH /api/employees/7
 
-Editar los campos enviados (200).
+Editar los campos enviados (200). Un empleado de otro restaurante devuelve 404; no permite cambiar usuario ni restaurante.
 
 **Enviar:**
 

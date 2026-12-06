@@ -1,20 +1,24 @@
 # restaurant_web
 
+Picasso es una aplicación académica de gestión de restaurante: carta pública, pedidos, inventario, personal, chat y relaciones entre empleados. React/Vite construyen la interfaz; NestJS organiza la API; PostgreSQL y Prisma guardan los datos y sus relaciones.
 
 Frontend/backend integration, isolated test database and endpoint coverage:
 [step-by-step guide](docs/INTEGRACION.md).
 
 ## Run locally
 
-Requires Docker and Node.js 22.
+Requires Docker and Node.js >=22.12.0.
 
-Start PostgreSQL:
+For the HTTPS deployment, copy `.env.example` to `.env`, set the database password/URL and generate `CHAT_ENCRYPTION_KEY` once with `openssl rand -hex 32`. Keep the key with private backups; do not commit it. Google OAuth is optional; configure its three variables together to enable it.
+
+For direct local development, publish only the development database port and install dependencies:
 
 ```bash
-docker compose up -d database
+docker compose -f compose.yaml -f compose.dev.yaml up -d database
+npm ci
 ```
 
-Set `DATABASE_URL` in `.env` to use `localhost:5432`, then start the frontend and backend:
+Set `apps/backend/.env` with the same database credentials, using `localhost:5432` in its `DATABASE_URL`, and the chat encryption key. The root `.env` retains `database:5432` for Docker. Never commit either file.
 
 Before starting, inspect migration status:
 
@@ -75,7 +79,7 @@ By default, menu and employee operations use the API. `VITE_DATA_MODE=demo` enab
 4. Switch ES / EN / PT in the header on the home, menu, order and employee pages. Change language while editing a draft to verify the fields are preserved.
 5. Run `npm run build --workspace @picasso/frontend` and `npm run test:ci --workspace @picasso/frontend`.
 
-The role selector is for development and does not authenticate users or enforce server permissions. The connected panel is disabled in production until authentication is integrated. See [the integration guide](docs/INTEGRACION.md) for the isolated test database and backend setup.
+The role selector belongs to the local demo. The connected panel uses real sessions and server permissions in development and production. See [the integration guide](docs/INTEGRACION.md) for the isolated test database and backend setup.
 
 ## Privacidad y términos
 
@@ -84,3 +88,19 @@ Las páginas públicas `/privacidad` y `/terminos` están enlazadas desde el pie
 Los textos describen el entorno académico actual, los datos de pedidos/empleados/chat, el almacenamiento local, los registros técnicos, la conservación y el alcance de las demostraciones. No hay un correo público confirmado: las consultas se dirigen al equipo mediante el canal que facilita el acceso. Deben revisarse al definir un responsable comercial, un contacto público, plazos de conservación o nuevas funciones.
 
 Detalles y fuentes editoriales: [privacidad y términos](docs/PRIVACIDAD_Y_TERMINOS.md).
+
+## Autenticación y personal
+
+El acceso en `/entrar`, `/registro` y `/cuenta` usa sesiones persistentes, contraseña o Google. El panel verifica rol y restaurante en el servidor, con perfiles, amistades, chat y gestión administrativa.
+
+- [Autenticación y cuotas](docs/AUTENTICACION.md)
+- [Configurar Google](docs/OAUTH_GOOGLE.md)
+- [Crear el administrador inicial](docs/ADMIN_INICIAL.md)
+- [Gestionar cuentas y permisos](docs/PERMISOS_AVANZADOS.md)
+- [Perfiles y amistades](docs/api/employee-social-api.md)
+
+## HTTPS between gateway and backend
+
+Docker Compose generates a persistent internal backend certificate with the backend-tls initialization service. NestJS reads BACKEND_TLS_CERT and BACKEND_TLS_KEY; Nginx verifies that certificate and the backend hostname for API and Socket.IO connections. The backend health check uses HTTPS and trusts the same certificate. Only the backend mounts the private-key volume; the gateway mounts the public certificate read-only.
+
+Run `docker compose up -d --build` to apply the configuration without deleting database volumes. No additional .env values are required. The public localhost certificate is still self-signed, so browsers may continue to report an untrusted issuer. Local development outside Compose keeps HTTP when neither backend TLS variable is configured.

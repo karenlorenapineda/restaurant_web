@@ -9,7 +9,35 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OrderPage } from "../pages/OrderPage";
 import { MenuPage } from "../pages/MenuPage";
-import { BackendEmployeePanel } from "../pages/BackendEmployeePanel";
+import { ConnectedEmployeePanel } from "../pages/BackendEmployeePanel";
+import * as backendChat from "../features/BackendChat";
+import type { EmployeeSession } from "../mocks/employeePanel";
+const fixtureSession: EmployeeSession = {
+  email: "admin@example.test",
+  name: "Test admin",
+  role: "admin",
+  userId: 91,
+  employeeId: 31,
+  restaurantId: 1,
+};
+function BackendEmployeePanel({
+  session = fixtureSession,
+}: {
+  session?: EmployeeSession;
+}) {
+  return (
+    <ConnectedEmployeePanel
+      key={session.role}
+      session={session}
+      onLogout={() => {}}
+      navigate={(path, event) => {
+        event.preventDefault();
+        window.history.pushState({}, "", path);
+      }}
+    />
+  );
+}
+
 import { setLocale } from "../i18n";
 import { fetchMenu } from "./menu";
 import { parseCop, request } from "./client";
@@ -35,6 +63,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("backend integration", () => {
@@ -90,7 +119,9 @@ describe("backend integration", () => {
     fireEvent.click(submit);
     fireEvent.click(submit);
     expect(submit).toBeDisabled();
-    const writes = fetch.mock.calls.filter(([url]) => url === "/api/orders");
+    const writes = fetch.mock.calls.filter(
+      ([url]) => url === "/api/orders/online",
+    );
     expect(writes).toHaveLength(1);
     expect(JSON.parse(writes[0]![1].body)).toEqual({
       type: "takeaway",
@@ -158,6 +189,23 @@ describe("backend integration", () => {
             status,
           );
         const values: Record<string, unknown> = {
+          "/api/managed-users": [
+            {
+              id: 91,
+              employeeId: 31,
+              email: "sara@example.test",
+              firstName: "Sara",
+              lastName: "API",
+              phone: "600123456",
+              positionId: 8,
+              position: "Cocina",
+              active: true,
+              employeeActive: true,
+              role: "empleado",
+              deletedAt: null,
+              protectedAdmin: false,
+            },
+          ],
           "/api/employees/positions": [{ id: 8, name: "Cocina" }],
           "/api/tables": [{ id: 42, tableNumber: "Terraza 7", capacity: 4 }],
           "/api/categories": [{ id: 2, name: "Pizzas" }],
@@ -214,12 +262,95 @@ describe("backend integration", () => {
         return response(values[url] ?? []);
       });
   }
+  it.each(["admin", "empleado", "cocina"] as const)(
+    "lets %s staff open the selected colleague chat and return to their profile",
+    async (role) => {
+      const chat = vi.spyOn(backendChat, "useBackendChat").mockReturnValue({
+        messages: [],
+        text: "",
+        error: "",
+        connected: true,
+        loading: false,
+        sending: false,
+        send: vi.fn(),
+        retry: vi.fn(),
+        setText: vi.fn(),
+      });
+      const fetch = panelFetch();
+      const base = fetch.getMockImplementation()!;
+      fetch.mockImplementation(async (url: string, options?: RequestInit) => {
+        if (url === "/api/employee-social/directory")
+          return response([
+            {
+              userId: 91,
+              employeeId: 31,
+              name: "Sara API",
+              position: "Sala",
+              role: "Sala",
+              relationship: "self",
+            },
+            {
+              userId: 92,
+              employeeId: 32,
+              name: "First colleague",
+              position: "Sala",
+              role: "Sala",
+              relationship: "none",
+            },
+            {
+              userId: 93,
+              employeeId: 33,
+              name: "Chosen colleague",
+              position: "Sala",
+              role: "Sala",
+              relationship: "friends",
+            },
+          ]);
+        if (url === "/api/employees") {
+          const original = await base(url, options);
+          return response([
+            ...(await original.json()),
+            ...[92, 93].map((userId) => ({
+              id: userId - 60,
+              userId,
+              name: userId === 92 ? "First colleague" : "Chosen colleague",
+              active: true,
+              position: "Sala",
+              role: "Sala",
+            })),
+          ]);
+        }
+        return base(url, options);
+      });
+      vi.stubGlobal("fetch", fetch);
+      render(<BackendEmployeePanel session={{ ...fixtureSession, role }} />);
+      const section = screen.getByRole("button", { name: "Equipo y amigos" });
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Actualizar" }),
+        ).toBeEnabled(),
+      );
+      fireEvent.click(section);
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Ver perfil: Chosen colleague",
+        }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Abrir chat" }));
+      expect(chat).toHaveBeenLastCalledWith({ senderId: 91, receiverId: 93 });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Ver perfil: Chosen colleague" }),
+      );
+      expect(
+        await within(
+          screen.getByRole("region", { name: "Perfil del empleado" }),
+        ).findByRole("heading", { name: "Chosen colleague" }),
+      ).toBeVisible();
+    },
+  );
   it("shows the customer phone on saved API orders", async () => {
     vi.stubGlobal("fetch", panelFetch());
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
     expect(await screen.findByText(/600987654/)).toBeInTheDocument();
@@ -228,9 +359,6 @@ describe("backend integration", () => {
     const fetch = panelFetch();
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Insumos" }));
     await screen.findByDisplayValue("Harina");
@@ -261,9 +389,6 @@ describe("backend integration", () => {
   it("offers only legal transitions and preserves the displayed order on a 409", async () => {
     vi.stubGlobal("fetch", panelFetch(409));
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
     await screen.findByText("Ana");
@@ -285,22 +410,27 @@ describe("backend integration", () => {
       "queued",
     );
   });
-  it("restores each role view and keeps stock read-only in the service view", async () => {
+  it("uses the authenticated role view and keeps stock read-only for service staff", async () => {
     const fetch = panelFetch();
     vi.stubGlobal("fetch", fetch);
-    render(<BackendEmployeePanel />);
-    expect(fetch).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /Vista de sala/ }));
-    const stock = await screen.findByDisplayValue("Harina");
-    expect(stock).toHaveAttribute("readonly");
+    const view = render(
+      <BackendEmployeePanel
+        session={{ ...fixtureSession, role: "empleado" }}
+      />,
+    );
+    expect(await screen.findByDisplayValue("Harina")).toHaveAttribute(
+      "readonly",
+    );
     expect(
       screen.queryByRole("button", { name: "Empleados" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Guardar cambios" }),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Salir" }));
-    fireEvent.click(screen.getByRole("button", { name: /Vista de cocina/ }));
+    expect(screen.queryByText("Preview role")).not.toBeInTheDocument();
+    view.rerender(
+      <BackendEmployeePanel session={{ ...fixtureSession, role: "cocina" }} />,
+    );
     expect(await screen.findByDisplayValue("Pizza API")).toHaveAttribute(
       "readonly",
     );
@@ -314,32 +444,31 @@ describe("backend integration", () => {
     const fetch = panelFetch();
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Empleados" }));
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Gestionar cuenta: sara@example.test",
+      }),
+    );
     fireEvent.change(screen.getByRole("textbox", { name: "Nombre" }), {
       target: { value: "Ana" },
     });
-    expect(screen.getByRole("textbox", { name: "Rol" })).toHaveAttribute(
-      "readonly",
-    );
-    expect(screen.getByRole("textbox", { name: "Email" })).toHaveAttribute(
-      "readonly",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    expect(
+      screen.queryByRole("textbox", { name: "Correo de acceso" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar datos" }));
     await waitFor(() =>
       expect(
         fetch.mock.calls.some(
           ([url, options]) =>
-            url === "/api/employees/31" && options?.method === "PATCH",
+            url === "/api/managed-users/91" && options?.method === "PATCH",
         ),
       ).toBe(true),
     );
     const call = fetch.mock.calls.find(
       ([url, options]) =>
-        url === "/api/employees/31" && options?.method === "PATCH",
+        url === "/api/managed-users/91" && options?.method === "PATCH",
     )!;
     expect(JSON.parse(call[1].body)).toEqual({
       firstName: "Ana",
@@ -358,9 +487,6 @@ describe("backend integration", () => {
     );
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
     expect(
@@ -419,9 +545,6 @@ describe("backend integration", () => {
     });
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.change(screen.getByRole("textbox", { name: "Nombre" }), {
       target: { value: "Pizza guardada" },
@@ -512,9 +635,6 @@ describe("backend integration", () => {
     });
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Plato API 1");
     fireEvent.change(screen.getByRole("textbox", { name: "Nombre" }), {
       target: { value: "My draft" },
@@ -554,26 +674,28 @@ describe("backend integration", () => {
     );
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Empleados" }));
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Gestionar cuenta: sara@example.test",
+      }),
+    );
     fireEvent.change(screen.getByRole("combobox", { name: "Puesto" }), {
       target: { value: "91" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar datos" }));
     await waitFor(() =>
       expect(
         fetch.mock.calls.some(
           ([url, options]) =>
-            url === "/api/employees/31" && options?.method === "PATCH",
+            url === "/api/managed-users/91" && options?.method === "PATCH",
         ),
       ).toBe(true),
     );
     const call = fetch.mock.calls.find(
       ([url, options]) =>
-        url === "/api/employees/31" && options?.method === "PATCH",
+        url === "/api/managed-users/91" && options?.method === "PATCH",
     )!;
     expect(JSON.parse(call[1].body)).toEqual({
       firstName: "Sara",
@@ -600,9 +722,6 @@ describe("backend integration", () => {
     );
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
     fireEvent.click(screen.getByRole("button", { name: "Anadir pedido" }));
@@ -644,9 +763,6 @@ describe("backend integration", () => {
     );
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
     fireEvent.click(screen.getByRole("button", { name: "Anadir pedido" }));
@@ -665,110 +781,61 @@ describe("backend integration", () => {
       fetch.mock.calls.some(([, options]) => options?.method === "POST"),
     ).toBe(false);
   });
-  it.each([201, 409])(
-    "creates an employee from an existing user ID and preserves the draft on HTTP %s",
-    async (status) => {
-      const fetch = panelFetch();
-      const base = fetch.getMockImplementation()!;
-      fetch.mockImplementation(async (url: string, options?: RequestInit) =>
-        url === "/api/employees" && options?.method === "POST"
-          ? response(
-              status === 201 ? { id: 99 } : { message: "User already linked" },
-              status,
-            )
-          : base(url, options),
-      );
-      vi.stubGlobal("fetch", fetch);
-      render(<BackendEmployeePanel />);
-      fireEvent.click(
-        screen.getByRole("button", { name: /Vista de administrador/ }),
-      );
-      await screen.findByText("Pizza API");
-      fireEvent.click(screen.getByRole("button", { name: "Empleados" }));
-      fireEvent.click(screen.getByRole("button", { name: "Anadir empleado" }));
-      fireEvent.change(screen.getAllByRole("textbox", { name: "Nombre" })[0]!, {
-        target: { value: " Ana " },
-      });
-      fireEvent.change(
-        screen.getAllByRole("textbox", { name: "Apellidos" })[0]!,
-        { target: { value: " García López " } },
-      );
-      fireEvent.change(
-        screen.getByRole("spinbutton", { name: "ID del usuario existente" }),
-        { target: { value: "123" } },
-      );
-      fireEvent.change(
-        screen.getAllByRole("combobox", { name: "Puesto" })[0]!,
-        { target: { value: "8" } },
-      );
-      fireEvent.click(
-        screen.getAllByRole("button", { name: "Guardar cambios" })[0]!,
-      );
-      await waitFor(() =>
-        expect(
-          fetch.mock.calls.some(
-            ([url, options]) =>
-              url === "/api/employees" && options?.method === "POST",
-          ),
-        ).toBe(true),
-      );
-      const call = fetch.mock.calls.find(
-        ([url, options]) =>
-          url === "/api/employees" && options?.method === "POST",
-      )!;
-      expect(JSON.parse(call[1].body)).toEqual({
-        firstName: "Ana",
-        lastName: "García López",
-        userId: 123,
-        positionId: 8,
-        restaurantId: 1,
-      });
-      expect(
-        fetch.mock.calls.some(([url]) => /\/api\/(users|auth)(\/|$)/.test(url)),
-      ).toBe(false);
-      if (status === 409) {
-        expect(await screen.findByRole("alert")).toHaveTextContent(
-          "User already linked",
-        );
-        expect(
-          screen.getAllByRole("textbox", { name: "Nombre" })[0],
-        ).toHaveValue(" Ana ");
-        expect(
-          screen.getByRole("spinbutton", { name: "ID del usuario existente" }),
-        ).toHaveValue(123);
-      } else {
-        await screen.findByText("Cambios guardados");
-      }
-    },
-  );
-  it("does not save an employee when their position is missing from the catalog", async () => {
-    const fetch = panelFetch();
-    const base = fetch.getMockImplementation()!;
+  it("unifies employee data and permissions behind employee selection", async () => {
+    const fetch = panelFetch(),
+      base = fetch.getMockImplementation()!;
     fetch.mockImplementation(async (url: string, options?: RequestInit) =>
-      url === "/api/employees/positions" ? response([]) : base(url, options),
+      url === "/api/managed-users"
+        ? response([
+            {
+              id: 123,
+              employeeId: 11,
+              email: "ana@example.test",
+              firstName: "Ana",
+              lastName: "Prueba",
+              position: "Sala",
+              positionId: 8,
+              phone: "123",
+              active: true,
+              employeeActive: true,
+              role: "empleado",
+              deletedAt: null,
+              protectedAdmin: false,
+            },
+          ])
+        : base(url, options),
     );
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
-    fireEvent.click(screen.getByRole("button", { name: "Empleados" }));
-    expect(screen.getByRole("combobox", { name: "Puesto" })).toBeDisabled();
-    expect(screen.getByText("No hay puestos disponibles.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
-    await screen.findByRole("alert");
     expect(
-      fetch.mock.calls.every(([, options]) => options?.method === "GET"),
-    ).toBe(true);
+      screen.queryByRole("button", { name: "Cuentas y permisos" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Empleados" }));
+    expect(
+      screen.getByRole("heading", { name: "Dar acceso a un empleado" }),
+    ).toBeVisible();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Gestionar cuenta: ana@example.test",
+      }),
+    );
+    expect(screen.getByLabelText("Teléfono")).toHaveValue("123");
+    expect(screen.getByLabelText("Puesto")).toHaveValue("8");
+    expect(
+      screen.getByRole("button", { name: "Cambiar permisos" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Desactivar empleado" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Bloquear cuenta" }),
+    ).toBeVisible();
   });
   it("retains the selected table ID when switching English and Portuguese", async () => {
     const fetch = panelFetch();
     vi.stubGlobal("fetch", fetch);
     render(<BackendEmployeePanel />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /Vista de administrador/ }),
-    );
     await screen.findByText("Pizza API");
     fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
     fireEvent.click(screen.getByRole("button", { name: "Anadir pedido" }));

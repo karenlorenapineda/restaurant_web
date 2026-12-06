@@ -31,6 +31,10 @@ describe("UserActivityModule over HTTP", () => {
       .useValue(prisma)
       .compile();
     app = moduleRef.createNestApplication();
+    app.use((req: any, _res: any, next: () => void) => {
+      req.staff = { userId: 1, restaurantId: 1, role: "admin" };
+      next();
+    });
     app.setGlobalPrefix("api");
     app.useGlobalPipes(
       new ValidationPipe({

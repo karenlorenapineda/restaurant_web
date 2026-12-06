@@ -1,3 +1,6 @@
+import { NotificationsModule } from "./notifications/notifications.module";
+import { UserManagementModule } from "./user-management/user-management.module";
+import { AuthModule } from "./auth/auth.module";
 import { TablesModule } from "./tables/tables.module";
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
@@ -17,6 +20,7 @@ import { EmployeesModule } from "./employees/employees.module";
 import { OrdersModule } from "./orders/orders.module";
 import { RestaurantModule } from "./restaurant/restaurant.module";
 import { ChatModule } from "./chat/chat.module";
+import { EmployeeSocialModule } from "./employee-social/employee-social.module";
 import { SharedOrdersModule } from "./shared-orders/shared-orders.module";
 
 function validateEnvironment(config: Record<string, unknown>) {
@@ -31,12 +35,15 @@ function validateEnvironment(config: Record<string, unknown>) {
 
 @Module({
   imports: [
+    UserManagementModule,
     ConfigModule.forRoot({
       cache: true,
       isGlobal: true,
       validate: validateEnvironment,
     }),
     DatabaseModule,
+    AuthModule,
+    NotificationsModule,
     HealthModule,
     FilesModule,
     MenuModule,
@@ -50,6 +57,7 @@ function validateEnvironment(config: Record<string, unknown>) {
     OrdersModule,
     RestaurantModule,
     ChatModule,
+    EmployeeSocialModule,
     AnalyticsModule,
     UserActivityModule,
     SharedOrdersModule,

@@ -1,6 +1,6 @@
 # Units API
 
-Catálogo de unidades para ingredientes, inventario y recetas. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Autenticación pendiente de integración.
+Catálogo de unidades para ingredientes, inventario y recetas. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Consulta para personal activo; catálogo compartido. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
 
 ## GET /api/units
 

@@ -27,10 +27,11 @@ const price = (value: string) =>
 const positive = (value: unknown) =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 
-export function useConnectedPanel() {
+export function useConnectedPanel(session: EmployeeSession) {
   const labels = useIntegrationCopy();
-  const [session, setSession] = useState<EmployeeSession | null>(null);
-  const [activeTab, setActiveTab] = useState<DashboardTab>("menu");
+  const [activeTab, setActiveTab] = useState<DashboardTab | "community">(
+    session.role === "empleado" ? "supplies" : "menu",
+  );
   const [data, setData] = useState<PanelData>(emptyPanelData);
   const [supplies, setSupplies] = useState<SupplyRecord[]>([]);
   const [inventory, setInventory] = useState<SupplyRecord[]>([]);
@@ -102,7 +103,6 @@ export function useConnectedPanel() {
     }
   }, []);
   useEffect(() => {
-    if (!session) return;
     const controller = new AbortController();
     setLoading(true);
     setError("");
@@ -114,7 +114,7 @@ export function useConnectedPanel() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [Boolean(session), load]);
+  }, [load]);
 
   async function mutate(
     action: () => Promise<unknown>,
@@ -156,28 +156,7 @@ export function useConnectedPanel() {
       setLoading(false);
     }
   }
-  function startPreviewSession(next: EmployeeSession) {
-    setSession(next);
-    setActiveTab(next.role === "empleado" ? "supplies" : "menu");
-  }
-  function logout() {
-    if (busy) return;
-    setSession(null);
-    setData(emptyPanelData);
-    setSupplies([]);
-    setInventory([]);
-    setEmployees([]);
-    pendingStock.current.clear();
-    pendingInventory.current.clear();
-    pendingEmployees.current.clear();
-    setDraft(null);
-    setIsCreatingDish(false);
-    draftDirty.current = false;
-    setPendingOrder(null);
-    setSaveMessage("");
-    setError("");
-  }
-  function changeTab(tab: DashboardTab) {
+  function changeTab(tab: DashboardTab | "community") {
     if (!busy) setActiveTab(tab);
   }
   function selectDish(dish: EditableDish) {
@@ -710,8 +689,6 @@ export function useConnectedPanel() {
     session,
     activeTab,
     setActiveTab: changeTab,
-    startPreviewSession,
-    logout,
     data,
     sections,
     dishes,

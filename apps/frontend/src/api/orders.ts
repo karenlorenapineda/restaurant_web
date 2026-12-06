@@ -28,7 +28,25 @@ export interface CreatedOrder {
   status: ApiOrderStatus;
 }
 export function createOrder(data: CreateOrder) {
-  return request<CreatedOrder>("orders", { method: "POST", body: data }).then(
+  return submitOrder("orders", data);
+}
+
+export function createOnlineOrder(
+  data: Pick<CreateOrder, "customerAddress"> & {
+    type: "takeaway" | "delivery";
+    customerName: string;
+    customerPhone: string;
+    items: Pick<
+      CreateOrder["items"][number],
+      "itemId" | "quantity" | "notes"
+    >[];
+  },
+) {
+  return submitOrder("orders/online", data);
+}
+
+function submitOrder(path: string, data: CreateOrder) {
+  return request<CreatedOrder>(path, { method: "POST", body: data }).then(
     (order) => {
       if (
         !Number.isSafeInteger(order.id) ||

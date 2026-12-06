@@ -1,6 +1,6 @@
 # Categories API
 
-Categorías para clasificar platos. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Autenticación pendiente de integración.
+Categorías para clasificar platos. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Consulta pública; catálogo compartido. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
 
 ## GET /api/categories
 

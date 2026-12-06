@@ -19,3 +19,6 @@ certificates/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Private deployment backups
+.local-backups/

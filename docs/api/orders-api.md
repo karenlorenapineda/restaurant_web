@@ -1,10 +1,16 @@
 # Orders API
 
-Pedidos y avance de preparación. Enviar POST/PATCH como JSON (`Content-Type: application/json`). **Autenticación pendiente:** restaurantId y employeeId se obtienen provisionalmente de request.user o de valores simulados 1 y 1; esos registros deben existir. El frontend envía los campos del DTO.
+Pedidos y avance de preparación. Enviar POST/PATCH como JSON (`Content-Type: application/json`). Requiere sesión de personal activo. `restaurantId` y `employeeId` proceden exclusivamente de la sesión; enviarlos en el body se rechaza. Sala y administración crean pedidos; cualquier rol de personal puede consultar y avanzar estados válidos dentro de su restaurante. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
+
+## POST /api/orders/online
+
+Desde **Pedir online**, crea un pedido en cola para recogida (`takeaway`) o domicilio (`delivery`), incluso como invitado. Envía nombre, teléfono, dirección para domicilio y una lista de platos con `itemId` y `quantity`. El servidor calcula el total y devuelve `id`, `orderDate`, `status` y `total`.
+
+El restaurante se configura con `ONLINE_ORDER_RESTAURANT_ID`. Si esta variable está vacía, se usa el único restaurante activo. Si hay varios, hay que indicar cuál recibe los pedidos online. El pedido y los avisos a los empleados activos del restaurante se guardan juntos. Se permiten hasta diez intentos por origen cada quince minutos.
 
 ## GET /api/orders
 
-Listar pedidos del más reciente al más antiguo. Sin datos: [].
+Listar pedidos del restaurante de la sesión, del más reciente al más antiguo. Sin datos: [].
 
 Sin body.
 
@@ -37,7 +43,7 @@ Sin body.
 
 ## GET /api/orders/10
 
-Obtener un pedido.
+Obtener un pedido del restaurante de la sesión; un ID externo devuelve 404.
 
 Sin body.
 
@@ -187,4 +193,4 @@ Al pasar a preparing descuenta ingredientes, convirtiendo unidades y excluyendo 
 - GET: `customer` = nombre o Cliente general; `tableOrLocation` = mesa/Para llevar/Domicilio; `createdAt` = fecha ISO; `total` = COP formateado; `items[].removedIngredients` = nombres excluidos. `unitPrice` es cadena decimal.
 - POST/PATCH: `orderDate` = fecha, `total` = cadena decimal; IDs de usuario/restaurante/mesa/empleado son relaciones. `orderDetails` = líneas con `orderId`, `itemId`, cantidad, precio y notas; modificaciones incluyen receta e ingrediente si existen. `statusHistory` = registros con id, orderId, status, statusDate.
 - Consultar GET /api/orders/:id para refrescar la pantalla con el formato de consulta.
-- 400: datos/transición inválidos; 404: pedido o mesa inexistente; 409: otra petición cambió el estado.
+- 401: sin sesión válida; 403: sin permisos; 400: datos/transición inválidos; 404: pedido o mesa inexistente; 409: otra petición cambió el estado.

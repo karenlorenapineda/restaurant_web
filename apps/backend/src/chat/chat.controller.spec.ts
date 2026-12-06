@@ -1,13 +1,22 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { ChatController } from './chat.controller';
-import { ChatService } from './chat.service';
+const staff = {
+  userId: 30,
+  employeeId: 20,
+  restaurantId: 10,
+  email: "staff@example.test",
+  name: "Test Staff",
+  roleLabel: "Admin",
+  role: "admin" as const,
+};
+import { Test, TestingModule } from "@nestjs/testing";
+import { ChatController } from "./chat.controller";
+import { ChatAccessService } from "./chat-access.service";
 
-describe('ChatController', () => {
+describe("ChatController", () => {
   let controller: ChatController;
 
   const chatServiceMock = {
-    sendMessage: jest.fn(),
-    getConversation: jest.fn(),
+    send: jest.fn(),
+    conversation: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -15,73 +24,77 @@ describe('ChatController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ChatController],
-      providers: [
-        { provide: ChatService, useValue: chatServiceMock },
-      ],
+      providers: [{ provide: ChatAccessService, useValue: chatServiceMock }],
     }).compile();
 
     controller = module.get<ChatController>(ChatController);
   });
 
-  describe('sendMessage', () => {
-    it('passes the message data to the service and returns its result', async () => {
+  describe("sendMessage", () => {
+    it("passes the message data to the service and returns its result", async () => {
       const dto = {
         senderId: 1,
         receiverId: 2,
-        message: 'Hello',
+        message: "Hello",
       };
       const message = {
         id: 10,
         ...dto,
-        sentAt: new Date('2026-10-16T12:00:00Z'),
+        sentAt: new Date("2026-10-16T12:00:00Z"),
       };
 
-      chatServiceMock.sendMessage.mockResolvedValue(message);
+      chatServiceMock.send.mockResolvedValue(message);
 
-      await expect(controller.sendMessage(dto)).resolves.toEqual(message);
+      await expect(controller.sendMessage(dto, staff)).resolves.toEqual(
+        message,
+      );
 
-      expect(chatServiceMock.sendMessage).toHaveBeenCalledTimes(1);
-      expect(chatServiceMock.sendMessage).toHaveBeenCalledWith(dto);
+      expect(chatServiceMock.send).toHaveBeenCalledTimes(1);
+      expect(chatServiceMock.send).toHaveBeenCalledWith(staff, dto);
     });
 
-    it('propagates service errors', async () => {
-      const error = new Error('Message sending failed');
-      chatServiceMock.sendMessage.mockRejectedValue(error);
+    it("propagates service errors", async () => {
+      const error = new Error("Message sending failed");
+      chatServiceMock.send.mockRejectedValue(error);
 
       await expect(
-        controller.sendMessage({
-          senderId: 1,
-          receiverId: 2,
-          message: 'Hello',
-        }),
+        controller.sendMessage(
+          {
+            receiverId: 2,
+            message: "Hello",
+          },
+          staff,
+        ),
       ).rejects.toBe(error);
     });
   });
 
-  describe('getConversation', () => {
-    it('passes both user IDs and returns the conversation', async () => {
-      const messages = [{ id: 10, message: 'Hello' }];
-      chatServiceMock.getConversation.mockResolvedValue(messages);
+  describe("getConversation", () => {
+    it("passes both user IDs and returns the conversation", async () => {
+      const messages = [{ id: 10, message: "Hello" }];
+      chatServiceMock.conversation.mockResolvedValue(messages);
 
-      await expect(
-        controller.getConversation(1, 2),
-      ).resolves.toEqual(messages);
+      await expect(controller.getConversation(1, 2, staff)).resolves.toEqual(
+        messages,
+      );
 
-      expect(chatServiceMock.getConversation).toHaveBeenCalledTimes(1);
-      expect(chatServiceMock.getConversation).toHaveBeenCalledWith(1, 2);
+      expect(chatServiceMock.conversation).toHaveBeenCalledTimes(1);
+      expect(chatServiceMock.conversation).toHaveBeenCalledWith(staff, 1, 2);
     });
 
-    it('returns an empty conversation', async () => {
-      chatServiceMock.getConversation.mockResolvedValue([]);
+    it("returns an empty conversation", async () => {
+      chatServiceMock.conversation.mockResolvedValue([]);
 
-      await expect(controller.getConversation(1, 2)).resolves.toEqual([]);
+      await expect(controller.getConversation(1, 2, staff)).resolves.toEqual(
+        [],
+      );
     });
 
-    it('propagates service errors', async () => {
-      const error = new Error('Conversation retrieval failed');
-      chatServiceMock.getConversation.mockRejectedValue(error);
+    it("propagates service errors", async () => {
+      const error = new Error("Conversation retrieval failed");
+      chatServiceMock.conversation.mockRejectedValue(error);
 
-      await expect(controller.getConversation(1, 2)).rejects.toBe(error);
+      await expect(controller.getConversation(1, 2, staff)).rejects.toBe(error);
     });
   });
 });

@@ -88,7 +88,7 @@ export function useBackendChat(
           if (active) setLoading(false);
         });
     void fetchHistory();
-    const client = io({ autoConnect: false });
+    const client = io({ autoConnect: false, withCredentials: true });
     socket.current = client;
     client.on("connect", () => {
       client
@@ -157,7 +157,7 @@ export function useBackendChat(
       .timeout(10000)
       .emit(
         "sendMessage",
-        { ...identity, message: value },
+        { receiverId: identity.receiverId, message: value },
         (error: Error | null, message: unknown) => {
           if (
             socket.current !== client ||

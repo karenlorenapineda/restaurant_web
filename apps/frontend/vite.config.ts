@@ -9,11 +9,11 @@ export default defineConfig({
     proxy: {
       "/api": {
         target: process.env.BACKEND_PROXY_TARGET ?? "http://localhost:3000",
-        changeOrigin: true,
+        changeOrigin: false,
       },
       "/socket.io": {
         target: process.env.BACKEND_PROXY_TARGET ?? "http://localhost:3000",
-        changeOrigin: true,
+        changeOrigin: false,
         ws: true,
       },
     },

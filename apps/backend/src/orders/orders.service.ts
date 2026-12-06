@@ -1,26 +1,36 @@
-import { Injectable, BadRequestException, NotFoundException, ConflictException } from '@nestjs/common';
-import { CreateOrderDto } from './dto/create-order.dto';
-import { PrismaService } from '../database/prisma.service';
-import { OrderStatus, Prisma } from '@prisma/client';
-import { convertQuantity } from '../common/utils/unit-conversion.util';
-import { validateOrderType } from './orders.validator';
-import { formatOrderResponse } from './orders.formatter';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  ConflictException,
+  ServiceUnavailableException,
+} from "@nestjs/common";
+import { panelRole } from "../auth/auth-context.service";
+import { createNotification } from "../notifications/notification-events";
+import { CreateOnlineOrderDto } from "./dto/create-online-order.dto";
+import { CreateOrderDto } from "./dto/create-order.dto";
+import { PrismaService } from "../database/prisma.service";
+import { OrderStatus, Prisma } from "@prisma/client";
+import { convertQuantity } from "../common/utils/unit-conversion.util";
+import { validateOrderType } from "./orders.validator";
+import { formatOrderResponse } from "./orders.formatter";
 
 const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-	[OrderStatus.queued]: [OrderStatus.preparing, OrderStatus.cancelled],
-	[OrderStatus.preparing]: [OrderStatus.ready, OrderStatus.cancelled],
-	[OrderStatus.ready]: [OrderStatus.completed, OrderStatus.cancelled],
-	[OrderStatus.completed]: [],
-	[OrderStatus.cancelled]: [],
+  [OrderStatus.queued]: [OrderStatus.preparing, OrderStatus.cancelled],
+  [OrderStatus.preparing]: [OrderStatus.ready, OrderStatus.cancelled],
+  [OrderStatus.ready]: [OrderStatus.completed, OrderStatus.cancelled],
+  [OrderStatus.completed]: [],
+  [OrderStatus.cancelled]: [],
 };
 
 @Injectable()
 export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getOrders() {
+  async getOrders(restaurantId: number) {
     const orders = await this.prisma.order.findMany({
-      orderBy: { orderDate: 'desc' },
+      where: { restaurantId },
+      orderBy: { orderDate: "desc" },
       include: {
         table: true,
         orderDetails: {
@@ -41,9 +51,9 @@ export class OrdersService {
     return orders.map((order) => formatOrderResponse(order));
   }
 
-  async getOrder(id: number) {
+  async getOrder(id: number, restaurantId: number) {
     const order = await this.prisma.order.findUnique({
-      where: { id },
+      where: { id, restaurantId },
       include: {
         table: true,
         orderDetails: {
@@ -68,13 +78,45 @@ export class OrdersService {
     return formatOrderResponse(order);
   }
 
-  async create(restaurantId: number, dto: CreateOrderDto, employeeId?: number) {
+  create(restaurantId: number, dto: CreateOrderDto, employeeId?: number) {
+    return this.saveOrder(restaurantId, dto, employeeId);
+  }
+
+  async createOnline(dto: CreateOnlineOrderDto) {
+    const configuredId = process.env.ONLINE_ORDER_RESTAURANT_ID?.trim();
+    const id = configuredId ? Number(configuredId) : undefined;
+    if (
+      configuredId &&
+      (!/^[0-9]+$/.test(configuredId) || !id || id > 2147483647)
+    ) {
+      throw new ServiceUnavailableException("Online ordering is unavailable");
+    }
+    const restaurants = await this.prisma.restaurant.findMany({
+      where: { id, isActive: true },
+      take: 2,
+      select: { id: true },
+    });
+    if (restaurants.length !== 1)
+      throw new ServiceUnavailableException("Online ordering is unavailable");
+    const {
+      id: orderId,
+      total,
+      status,
+      orderDate,
+    } = await this.saveOrder(restaurants[0]!.id, dto, undefined, true);
+    return { id: orderId, total, status, orderDate };
+  }
+
+  private async saveOrder(
+    restaurantId: number,
+    dto: CreateOrderDto,
+    employeeId?: number,
+    online = false,
+  ) {
     if (!dto.items?.length) {
-		throw new BadRequestException(
-			'Order must contain at least one item.',
-		);
-	}
-	validateOrderType(dto);
+      throw new BadRequestException("Order must contain at least one item.");
+    }
+    validateOrderType(dto);
 
     if (dto.tableId) {
       const table = await this.prisma.table.findUnique({
@@ -94,7 +136,9 @@ export class OrdersService {
     });
 
     if (dbItems.length !== uniqueItemIds.length) {
-      throw new BadRequestException('One or more items are invalid or unavailable');
+      throw new BadRequestException(
+        "One or more items are invalid or unavailable",
+      );
     }
 
     const itemsMap = new Map(dbItems.map((item) => [item.id, item]));
@@ -107,7 +151,9 @@ export class OrdersService {
         where: { id: { in: allModRecipeIds } },
       });
 
-      const recipesMap = new Map(dbRecipes.map((recipe) => [recipe.id, recipe]));
+      const recipesMap = new Map(
+        dbRecipes.map((recipe) => [recipe.id, recipe]),
+      );
 
       for (const itemDto of dto.items) {
         for (const modification of itemDto.modifications ?? []) {
@@ -143,8 +189,36 @@ export class OrdersService {
       };
     });
 
-    return this.prisma.$transaction((tx) =>
-      tx.order.create({
+    if (online && total.gt("99999999.99"))
+      throw new BadRequestException("Order total exceeds the allowed amount");
+
+    return this.prisma.$transaction(async (tx) => {
+      if (online) {
+        const employees = await tx.employee.findMany({
+          where: {
+            restaurantId,
+            isActive: true,
+            restaurant: { isActive: true },
+            user: { isActive: true, deletedAt: null },
+          },
+          select: {
+            userId: true,
+            user: {
+              select: { role: { select: { systemKey: true, name: true } } },
+            },
+          },
+        });
+        const recipients = employees.filter(({ user: { role } }) =>
+          panelRole(role.systemKey, role.name),
+        );
+        if (!recipients.length)
+          throw new ServiceUnavailableException(
+            "Online ordering is unavailable",
+          );
+        for (const { userId } of recipients)
+          await createNotification(tx, userId, "order.created");
+      }
+      return tx.order.create({
         data: {
           restaurantId,
           employeeId,
@@ -178,13 +252,17 @@ export class OrdersService {
           },
           statusHistory: true,
         },
-      }),
-    );
+      });
+    });
   }
 
-  async updateOrderStatus(id: number, newStatus: OrderStatus) {
+  async updateOrderStatus(
+    id: number,
+    newStatus: OrderStatus,
+    restaurantId: number,
+  ) {
     const order = await this.prisma.order.findUnique({
-      where: { id },
+      where: { id, restaurantId },
       include: {
         orderDetails: {
           include: {
@@ -218,21 +296,20 @@ export class OrdersService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-		const claimedOrder = await tx.order.updateMany({
-			where: {
-				id,
-				status: order.status,
-			},
-			data: {
-				status: newStatus,
-			},
-		});
+      const claimedOrder = await tx.order.updateMany({
+        where: {
+          id,
+          restaurantId,
+          status: order.status,
+        },
+        data: {
+          status: newStatus,
+        },
+      });
 
-		if (claimedOrder.count !== 1) {
-			throw new ConflictException(
-				'The order status has already changed',
-			);
-		}
+      if (claimedOrder.count !== 1) {
+        throw new ConflictException("The order status has already changed");
+      }
 
       if (newStatus === OrderStatus.preparing) {
         const stockDeductions = new Map<number, Prisma.Decimal>();
@@ -253,7 +330,8 @@ export class OrdersService {
               );
 
               const currentTotal =
-                stockDeductions.get(recipe.ingredientId) ?? new Prisma.Decimal(0);
+                stockDeductions.get(recipe.ingredientId) ??
+                new Prisma.Decimal(0);
 
               stockDeductions.set(
                 recipe.ingredientId,
@@ -263,7 +341,10 @@ export class OrdersService {
           }
         }
 
-        for (const [ingredientId, quantityToDeduct] of stockDeductions.entries()) {
+        for (const [
+          ingredientId,
+          quantityToDeduct,
+        ] of stockDeductions.entries()) {
           await tx.ingredient.update({
             where: { id: ingredientId },
             data: {
@@ -275,15 +356,15 @@ export class OrdersService {
         }
       }
 
-		return tx.order.update({
-			where: { id },
-			data: {
-				statusHistory: {
-				create: { status: newStatus },
-				},
-			},
-			include: { statusHistory: true },
-		});
+      return tx.order.update({
+        where: { id, restaurantId },
+        data: {
+          statusHistory: {
+            create: { status: newStatus },
+          },
+        },
+        include: { statusHistory: true },
+      });
     });
   }
 }

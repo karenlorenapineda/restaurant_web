@@ -1,11 +1,13 @@
-import { Controller, Get } from '@nestjs/common';
-import { UnitsService } from './units.service';
+import { AllStaff } from "../auth/permissions/access-policy";
+import { Controller, Get } from "@nestjs/common";
+import { UnitsService } from "./units.service";
 
-@Controller('units')
+@AllStaff()
+@Controller("units")
 export class UnitsController {
-	constructor(private readonly unitService: UnitsService){}
-	@Get()
-	getUnits(){
-		return this.unitService.getUnits();
-	}
+  constructor(private readonly unitService: UnitsService) {}
+  @Get()
+  getUnits() {
+    return this.unitService.getUnits();
+  }
 }

@@ -1,5 +1,7 @@
+import { AuthProvider } from "./auth/AuthProvider";
+import { AuthPage } from "./pages/AuthPage";
 import { LegalPage } from "./pages/LegalPage";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { MouseEvent } from "react";
 
 import { Footer } from "./components/Footer";
@@ -13,14 +15,26 @@ import { HomePage } from "./pages/HomePage";
 import { MenuPage } from "./pages/MenuPage";
 import { OrderPage } from "./pages/OrderPage";
 import { DesignSystemPage } from "./pages/DesignSystemPage";
-import { UserActivityPage } from "./pages/UserActivityPage";
 import { SharedOrderPage } from "./pages/SharedOrderPage";
+const UserActivityPage = lazy(() =>
+  import("./pages/UserActivityPage").then((module) => ({
+    default: module.UserActivityPage,
+  })),
+);
 import { BackendEmployeePanel } from "./pages/BackendEmployeePanel";
 import { FilesPage } from "./pages/FilesPage";
 import { demoMode } from "./api/client";
 
 export function App() {
-  useLocale();
+  return (
+    <AuthProvider>
+      <Application />
+    </AuthProvider>
+  );
+}
+
+function Application() {
+  const locale = useLocale();
   const [status, setStatus] = useState<HealthStatus>("checking");
   const [page, setPage] = useState<Page>(getPageFromPath);
 
@@ -65,6 +79,14 @@ export function App() {
   }, []);
 
   function navigate(path: string, event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
     event.preventDefault();
     window.history.pushState({}, "", path);
     setPage(getPageFromPath());
@@ -98,21 +120,40 @@ export function App() {
   return (
     <main className="min-h-screen bg-[#242424] text-zinc-100 selection:bg-[#e8b45f] selection:text-zinc-950">
       <Header navigate={navigate} goToContact={goToContact} />
-      {page === "privacy" || page === "terms" ? (
+      {page === "login" || page === "register" || page === "account" ? (
+        <AuthPage mode={page} navigate={navigate} />
+      ) : page === "privacy" || page === "terms" ? (
         <LegalPage kind={page} navigate={navigate} />
       ) : page === "design-system" ? (
         <DesignSystemPage />
       ) : page === "user-activity" ? (
-        <UserActivityPage />
+        <Suspense
+          fallback={
+            <p role="status" className="px-5 py-32">
+              {
+                {
+                  es: "Cargando página…",
+                  en: "Loading page…",
+                  pt: "A carregar página…",
+                }[locale]
+              }
+            </p>
+          }
+        >
+          <UserActivityPage />
+        </Suspense>
       ) : page === "files" ? (
         <FilesPage />
       ) : page === "shared-order" ? (
         <SharedOrderPage navigate={navigate} />
-      ) : page === "employees" ? (
+      ) : page === "employees" || page === "notifications" ? (
         demoMode() ? (
           <EmployeePanelPage navigate={navigate} />
         ) : (
-          <BackendEmployeePanel navigate={navigate} />
+          <BackendEmployeePanel
+            navigate={navigate}
+            showNotifications={page === "notifications"}
+          />
         )
       ) : page === "menu" ? (
         <MenuPage navigate={navigate} />

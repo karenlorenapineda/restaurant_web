@@ -7,19 +7,27 @@ import type {
 import { useBackendChat } from "../BackendChat";
 import { ChatManagement } from "./ChatManagement";
 import { useIntegrationCopy } from "../../integrationCopy";
-import { Button, Select } from "../../components/ui/controls";
-import { Field } from "./shared";
+import { Button } from "../../components/ui/controls";
+import { useEmployeeSocialCopy } from "./employeeSocialCopy";
 
 export function ConnectedEmployeeChat({
   employees,
   session,
+  initialUserId,
+  onViewProfile,
 }: {
   employees: EmployeeRecord[];
   session: EmployeeSession;
+  initialUserId?: number;
+  onViewProfile?: (userId: number) => void;
 }) {
   const labels = useIntegrationCopy();
-  const [senderId, setSenderId] = useState(0);
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState(0);
+  const socialCopy = useEmployeeSocialCopy();
+  const senderId = session.userId ?? 0;
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState(
+    () =>
+      employees.find((employee) => employee.userId === initialUserId)?.id ?? 0,
+  );
   const directory = employees.filter(
     (employee) => employee.active && employee.userId,
   );
@@ -78,23 +86,6 @@ export function ConnectedEmployeeChat({
         setText: chat.setText,
         header: (
           <div className="mt-5 grid gap-4">
-            <p className="text-sm text-zinc-300">{labels.chatIdentity}</p>
-            <Field label={labels.senderId}>
-              <Select
-                disabled={chat.sending}
-                value={senderId || ""}
-                onChange={(event) => setSenderId(Number(event.target.value))}
-              >
-                <option value="" disabled>
-                  —
-                </option>
-                {directory.map((employee) => (
-                  <option key={employee.id} value={employee.userId}>
-                    {employee.name} · {employee.userId}
-                  </option>
-                ))}
-              </Select>
-            </Field>
             <div className="flex items-center gap-4">
               <p role="status">
                 {chat.loading
@@ -112,6 +103,14 @@ export function ConnectedEmployeeChat({
               </Button>
             </div>
             {!recipient && <p>{labels.empty}</p>}
+            {recipient?.userId && onViewProfile && (
+              <Button
+                variant="secondary"
+                onClick={() => onViewProfile(recipient.userId!)}
+              >
+                {socialCopy.view}: {recipient.name}
+              </Button>
+            )}
           </div>
         ),
       }}

@@ -1,49 +1,126 @@
-import { T, t } from "../i18n";
+import { UserAccessManagement } from "../features/employee-panel/UserAccessManagement";
+import { useOptionalAuth } from "../auth/AuthProvider";
+import { EnrollEmployee } from "../features/employee-panel/EnrollEmployee";
+import { T, t, useLocale } from "../i18n";
+import { lazy, Suspense, useState } from "react";
+import { EmployeeCommunity } from "../features/employee-panel/EmployeeCommunity";
+import { useEmployeeSocialCopy } from "../features/employee-panel/employeeSocialCopy";
 import type { NavigationHandlers } from "../navigation";
 import { Button } from "../components/ui/controls";
 import {
   MenuManagement,
-  EmployeesManagement,
   SuppliesManagement,
   OrdersManagement,
   TabButton,
 } from "../features/employee-panel/EmployeePanelSections";
 import { useConnectedPanel } from "../features/employee-panel/useConnectedPanel";
 import { ConnectedEmployeeChat } from "../features/employee-panel/ConnectedEmployeeChat";
-import { useIntegrationCopy } from "../integrationCopy";
-import { MOCK_PREVIEW_SESSIONS as DEVELOPMENT_ROLES } from "../mocks/employeePanel";
+import type { EmployeeSession } from "../mocks/employeePanel";
+import { useAuth } from "../auth/AuthProvider";
+import { useAuthCopy } from "../auth/authCopy";
+import { AuthPage } from "./AuthPage";
+import { employeeNotificationsPath, navigateTo } from "../navigation";
+import { notificationCopy } from "../features/notificationCopy";
+
+const EmployeeNotifications = lazy(
+  () => import("../features/employee-panel/EmployeeNotifications"),
+);
+
 export function BackendEmployeePanel({
   navigate,
-}: Partial<Pick<NavigationHandlers, "navigate">>) {
-  const labels = useIntegrationCopy();
-  if (!import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_PANEL !== "true")
+  showNotifications = false,
+}: Partial<Pick<NavigationHandlers, "navigate">> & {
+  showNotifications?: boolean;
+}) {
+  const auth = useAuth();
+  const copy = useAuthCopy();
+  const go =
+    navigate ??
+    ((path, event) => {
+      event.preventDefault();
+      navigateTo(path);
+    });
+  if (auth.status === "loading")
     return (
-      <section className="mx-auto max-w-5xl px-5 py-36">
-        <h1 className="font-display text-4xl">{labels.panel}</h1>
-        <p className="mt-6">{labels.identity}</p>
+      <section className="px-5 py-36" role="status">
+        {copy.loading}
       </section>
     );
+  if (!auth.user) return <AuthPage mode="login" navigate={go} />;
+  if (!auth.user.staff)
+    return (
+      <section className="mx-auto max-w-xl px-5 py-36">
+        <h1 className="font-display text-4xl">{copy.noAccess}</h1>
+        <a
+          className="mt-6 inline-flex text-[#e8b45f] underline"
+          href="/cuenta"
+          onClick={(e) => go("/cuenta", e)}
+        >
+          {copy.account}
+        </a>
+      </section>
+    );
+  const { staff } = auth.user;
+  const session: EmployeeSession = {
+    userId: Number(auth.user.id),
+    email: auth.user.email,
+    name: staff.name,
+    employeeId: staff.employeeId,
+    restaurantId: staff.restaurantId,
+    role: staff.role,
+    roleLabel: staff.roleLabel,
+  };
   return (
-    <ConnectedPanel
-      navigate={
-        navigate ??
-        ((path, event) => {
-          event.preventDefault();
-          window.history.pushState({}, "", path);
-          window.dispatchEvent(new PopStateEvent("popstate"));
-        })
-      }
-    />
+    <>
+      {auth.error && (
+        <p role="alert" className="mx-auto max-w-5xl px-5 pt-28 text-red-300">
+          {copy.logoutError}
+        </p>
+      )}
+      <ConnectedEmployeePanel
+        key={
+          auth.user.id +
+          ":" +
+          staff.employeeId +
+          ":" +
+          staff.restaurantId +
+          ":" +
+          staff.role
+        }
+        session={session}
+        navigate={go}
+        showNotifications={showNotifications}
+        onLogout={() => void auth.logout().catch(() => undefined)}
+        logoutBusy={auth.busy}
+      />
+    </>
   );
 }
-function ConnectedPanel({ navigate }: Pick<NavigationHandlers, "navigate">) {
+// Exported for isolated integration tests; all app routes use BackendEmployeePanel above.
+export function ConnectedEmployeePanel({
+  navigate,
+  session,
+  onLogout,
+  logoutBusy = false,
+  showNotifications = false,
+}: Pick<NavigationHandlers, "navigate"> & {
+  session: EmployeeSession;
+  onLogout: () => void;
+  logoutBusy?: boolean;
+  showNotifications?: boolean;
+}) {
+  const locale = useLocale();
+  const authCopy = useAuthCopy();
+  const notifications = notificationCopy[locale];
+  const [employeeRevision, setEmployeeRevision] = useState(0);
+  const accountAuth = useOptionalAuth();
+  const socialCopy = useEmployeeSocialCopy();
+  const [chatUserId, setChatUserId] = useState<number>();
+  const [profileUserId, setProfileUserId] = useState<number>();
   const {
     labels,
-    session,
-    activeTab,
-    setActiveTab,
-    startPreviewSession,
-    logout,
+    activeTab: panelTab,
+    setActiveTab: setPanelTab,
     data,
     sections,
     dishes,
@@ -77,10 +154,6 @@ function ConnectedPanel({ navigate }: Pick<NavigationHandlers, "navigate">) {
     saveInventory,
     deleteSupply,
     deleteInventoryItem,
-    addEmployee,
-    updateEmployee,
-    saveEmployee,
-    removeEmployeeDraft,
     pendingOrder,
     selectedOrderId,
     setSelectedOrderId,
@@ -91,56 +164,17 @@ function ConnectedPanel({ navigate }: Pick<NavigationHandlers, "navigate">) {
     updatePendingOrderDishQuantity,
     togglePendingRemovedIngredient,
     updateOrder,
-  } = useConnectedPanel();
-  if (!session) {
-    return (
-      <section className="flex min-h-screen items-center bg-[linear-gradient(135deg,#120d0b_0%,#26201b_55%,#130d0b_100%)] px-5 py-24">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 lg:grid-cols-[1fr_0.85fr] lg:items-center">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#e8b45f]">
-              <T>Employee dashboard preview</T>
-            </p>
-            <h1 className="mt-4 font-display text-5xl font-bold tracking-[0.04em] sm:text-7xl">
-              <T>Panel de empleados</T>
-            </h1>
-            <p className="mt-6 max-w-2xl text-lg leading-9 text-zinc-300">
-              <T>
-                Choose a role to preview the dashboard screens. This does not
-                authenticate users, grant real permissions, or replace backend
-                access control.
-              </T>
-            </p>
-          </div>
+  } = useConnectedPanel(session);
+  const activeTab = showNotifications ? "notifications" : panelTab;
 
-          <div className="rounded-md border border-white/10 bg-[#333333] p-6 shadow-2xl shadow-black/40">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#e8b45f]">
-              <T>Preview role</T>
-            </p>
-            <div className="mt-5 grid gap-3">
-              {DEVELOPMENT_ROLES.map((previewSession) => (
-                <button
-                  className="rounded-sm border border-white/10 bg-zinc-950 px-5 py-4 text-left transition hover:border-[#e8b45f]"
-                  key={previewSession.role}
-                  onClick={() => startPreviewSession(previewSession)}
-                  type="button"
-                >
-                  <span className="block font-bold text-white">
-                    {t(previewSession.name)}
-                  </span>
-                  <span className="mt-1 block text-sm text-zinc-400">
-                    <T>Role: </T>
-                    {previewSession.role}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-5 rounded-sm border border-[#e8b45f]/30 bg-black/25 p-4 text-sm leading-6 text-zinc-300">
-              {labels.pending}
-            </p>
-          </div>
-        </div>
-      </section>
-    );
+  function setActiveTab(tab: typeof activeTab) {
+    if (busy || tab === activeTab) return;
+    if (tab === "notifications") {
+      navigateTo(employeeNotificationsPath);
+      return;
+    }
+    setPanelTab(tab);
+    if (showNotifications) navigateTo("/empleados");
   }
 
   return (
@@ -149,14 +183,14 @@ function ConnectedPanel({ navigate }: Pick<NavigationHandlers, "navigate">) {
         <div className="grid gap-7 lg:grid-cols-[320px_1fr] xl:grid-cols-[340px_1fr]">
           <aside className="rounded-md border border-[#e8b45f]/25 bg-[linear-gradient(180deg,#333333_0%,#242424_100%)] p-6 shadow-2xl shadow-black/35 lg:sticky lg:top-28 lg:self-start">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#e8b45f]">
-              <T>Preview role</T>
+              {authCopy.staff}
             </p>
             <h1 className="mt-3 whitespace-normal break-normal font-display text-[1.7rem] font-bold leading-tight tracking-[0.015em] text-white xl:text-3xl">
               {t(session.name)}
             </h1>
             <p className="mt-3 text-xs font-bold uppercase tracking-[0.12em] text-[#e8b45f]">
               <T>Rol: </T>
-              {session.role}
+              {session.roleLabel ?? t(session.role)}
             </p>
             <div className="mt-6 grid gap-2">
               {canViewMenu ? (
@@ -195,7 +229,28 @@ function ConnectedPanel({ navigate }: Pick<NavigationHandlers, "navigate">) {
                 label={t("Chat")}
                 onClick={() => setActiveTab("chat")}
               />
+              <TabButton
+                active={activeTab === "community"}
+                label={socialCopy.title}
+                onClick={() => setActiveTab("community")}
+              />
+              <TabButton
+                active={showNotifications}
+                label={notifications.title}
+                onClick={() => setActiveTab("notifications")}
+              />
             </div>
+            <a
+              className="mt-5 block text-center text-[#e8b45f] underline"
+              href="/cuenta"
+              onClick={(event) => navigate("/cuenta", event)}
+            >
+              {
+                { es: "Mi perfil", en: "My profile", pt: "O meu perfil" }[
+                  locale
+                ]
+              }
+            </a>
             <div className="mt-6 grid gap-3 border-t border-white/10 pt-6">
               {isAdmin ? (
                 <a
@@ -208,7 +263,8 @@ function ConnectedPanel({ navigate }: Pick<NavigationHandlers, "navigate">) {
               ) : null}
               <button
                 className="rounded-sm border border-white/15 bg-black/15 px-4 py-3 text-sm font-bold uppercase tracking-[0.1em] text-zinc-300 transition hover:bg-white/10"
-                onClick={logout}
+                onClick={onLogout}
+                disabled={busy || logoutBusy}
                 type="button"
               >
                 <T>Salir</T>
@@ -225,26 +281,32 @@ function ConnectedPanel({ navigate }: Pick<NavigationHandlers, "navigate">) {
                 <T>Gestion interna del asadero</T>
               </h2>
               <p className="mt-5 max-w-3xl text-lg leading-9 text-zinc-300">
-                {labels.pending}
+                {authCopy.panelIntro}
               </p>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Button
-                variant="secondary"
-                disabled={busy || loading}
-                onClick={() => void refresh()}
-              >
-                {labels.retry}
-              </Button>
-              {loading && <p role="status">{labels.load}…</p>}
-              {saveMessage && (
-                <p role="status" className="text-green-200">
-                  {saveMessage}
-                </p>
-              )}
-            </div>
-            {error && (
+            {showNotifications ? (
+              <Suspense fallback={<p role="status">{notifications.loading}</p>}>
+                <EmployeeNotifications />
+              </Suspense>
+            ) : (
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <Button
+                  variant="secondary"
+                  disabled={busy || loading}
+                  onClick={() => void refresh()}
+                >
+                  {labels.retry}
+                </Button>
+                {loading && <p role="status">{labels.load}…</p>}
+                {saveMessage && (
+                  <p role="status" className="text-green-200">
+                    {saveMessage}
+                  </p>
+                )}
+              </div>
+            )}
+            {!showNotifications && error && (
               <p
                 role="alert"
                 className="mt-4 rounded border border-red-400/40 bg-red-950/20 p-4 text-red-200"
@@ -252,7 +314,11 @@ function ConnectedPanel({ navigate }: Pick<NavigationHandlers, "navigate">) {
                 {error}
               </p>
             )}
-            <fieldset disabled={busy || loading} className="min-w-0">
+            <fieldset
+              hidden={showNotifications}
+              disabled={busy || loading}
+              className="min-w-0"
+            >
               {activeTab === "menu" && canViewMenu ? (
                 <MenuManagement
                   apiMode
@@ -277,20 +343,26 @@ function ConnectedPanel({ navigate }: Pick<NavigationHandlers, "navigate">) {
                 />
               ) : null}
 
-              {activeTab === "employees" && isAdmin ? (
-                <EmployeesManagement
-                  apiMode
-                  restaurants={data.restaurants}
-                  positions={data.positions}
-                  onSave={saveEmployee}
-                  employees={employees}
-                  isAdmin={isAdmin}
-                  onAdd={addEmployee}
-                  onDelete={removeEmployeeDraft}
-                  onUpdate={updateEmployee}
-                />
-              ) : null}
-
+              {activeTab === "employees" && isAdmin && (
+                <>
+                  <EnrollEmployee
+                    positions={data.positions}
+                    onSaved={async () => {
+                      await refresh();
+                      setEmployeeRevision((v) => v + 1);
+                    }}
+                  />
+                  <UserAccessManagement
+                    key={employeeRevision}
+                    positions={data.positions}
+                    currentUserId={session.userId!}
+                    onSessionChanged={async () => {
+                      await accountAuth?.refresh();
+                    }}
+                    onChanged={refresh}
+                  />
+                </>
+              )}
               {activeTab === "supplies" ? (
                 <SuppliesManagement
                   apiMode
@@ -363,6 +435,22 @@ function ConnectedPanel({ navigate }: Pick<NavigationHandlers, "navigate">) {
                 <ConnectedEmployeeChat
                   employees={employees}
                   session={session}
+                  initialUserId={chatUserId}
+                  onViewProfile={(userId) => {
+                    setProfileUserId(userId);
+                    setActiveTab("community");
+                  }}
+                />
+              ) : null}
+              {activeTab === "community" ? (
+                <EmployeeCommunity
+                  navigate={navigate}
+                  currentUserId={session.userId!}
+                  initialProfileUserId={profileUserId}
+                  onOpenChat={(userId) => {
+                    setChatUserId(userId);
+                    setActiveTab("chat");
+                  }}
                 />
               ) : null}
             </fieldset>
