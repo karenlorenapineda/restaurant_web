@@ -1,20 +1,21 @@
 // Explicit operator command. Never called by registration, OAuth or server startup.
 const { isEmail } = require("class-validator");
-class BootstrapError extends Error {}
+class InitializationError extends Error {}
 function settingsFromEnv(env) {
   const email = (env.ADMIN_EMAIL ?? "").trim().toLowerCase();
   if (!email || email.length > 254 || !isEmail(email))
-    throw new BootstrapError(
+    throw new InitializationError(
       "Configura ADMIN_EMAIL con el correo de tu cuenta de Google.",
     );
   const text = (key, fallback, max = 255) => {
     const value = (env[key] ?? fallback).trim();
-    if (!value || value.length > max) throw new BootstrapError("Revisa " + key);
+    if (!value || value.length > max)
+      throw new InitializationError("Revisa " + key);
     return value;
   };
   const id = env.ADMIN_RESTAURANT_ID?.trim();
   if (id && (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647))
-    throw new BootstrapError("ADMIN_RESTAURANT_ID debe ser un ID válido.");
+    throw new InitializationError("ADMIN_RESTAURANT_ID debe ser un ID válido.");
   return {
     email,
     firstName: text("ADMIN_FIRST_NAME", "Administrador"),
@@ -24,7 +25,7 @@ function settingsFromEnv(env) {
     restaurantId: id ? Number(id) : undefined,
   };
 }
-async function bootstrapAdmin(prisma, settings) {
+async function initializeAdmin(prisma, settings) {
   return prisma.$transaction(
     async (tx) => {
       // Serialize simultaneous operator invocations. All changes commit together.
@@ -34,7 +35,7 @@ async function bootstrapAdmin(prisma, settings) {
         include: { employee: { include: { restaurant: true } } },
       });
       if (!user)
-        throw new BootstrapError(
+        throw new InitializationError(
           "Primero inicia sesión con Google en la web para crear la cuenta configurada.",
         );
       if (
@@ -43,7 +44,7 @@ async function bootstrapAdmin(prisma, settings) {
         user.oauthProvider !== "google" ||
         !user.oauthId
       )
-        throw new BootstrapError(
+        throw new InitializationError(
           "Se necesita una cuenta activa y verificada con Google.",
         );
       const roles = await tx.userRole.findMany({
@@ -66,13 +67,13 @@ async function bootstrapAdmin(prisma, settings) {
         select: { id: true },
       });
       if (other)
-        throw new BootstrapError(
+        throw new InitializationError(
           "Ya existe otro administrador activo. Este comando es solo para el administrador inicial.",
         );
       let employee = user.employee,
         restaurant = employee?.restaurant;
       if (employee && (!employee.isActive || !restaurant.isActive))
-        throw new BootstrapError(
+        throw new InitializationError(
           "No se reactivan empleados ni restaurantes dados de baja.",
         );
       if (
@@ -80,7 +81,7 @@ async function bootstrapAdmin(prisma, settings) {
         settings.restaurantId &&
         employee.restaurantId !== settings.restaurantId
       )
-        throw new BootstrapError(
+        throw new InitializationError(
           "La cuenta ya pertenece a otro restaurante. No se traslada automáticamente.",
         );
       if (!restaurant) {
@@ -89,7 +90,7 @@ async function bootstrapAdmin(prisma, settings) {
             where: { id: settings.restaurantId },
           });
           if (!restaurant?.isActive)
-            throw new BootstrapError(
+            throw new InitializationError(
               "El restaurante indicado no existe o está inactivo.",
             );
         } else {
@@ -98,12 +99,12 @@ async function bootstrapAdmin(prisma, settings) {
             take: 2,
           });
           if (matches.length > 1)
-            throw new BootstrapError(
+            throw new InitializationError(
               "Hay restaurantes con el mismo nombre. Configura ADMIN_RESTAURANT_ID.",
             );
           restaurant = matches[0];
           if (restaurant && !restaurant.isActive)
-            throw new BootstrapError("El restaurante está inactivo.");
+            throw new InitializationError("El restaurante está inactivo.");
           if (!restaurant)
             restaurant = await tx.restaurant.create({
               data: {
@@ -119,7 +120,7 @@ async function bootstrapAdmin(prisma, settings) {
           take: 2,
         });
         if (positions.length > 1)
-          throw new BootstrapError(
+          throw new InitializationError(
             "Hay puestos Administrador duplicados. Revísalos antes de continuar.",
           );
         const position =
@@ -161,7 +162,7 @@ async function bootstrapAdmin(prisma, settings) {
     { maxWait: 10000, timeout: 15000 },
   );
 }
-module.exports = { bootstrapAdmin, settingsFromEnv, BootstrapError };
+module.exports = { initializeAdmin, settingsFromEnv, InitializationError };
 if (require.main === module) {
   let prisma;
   Promise.resolve()
@@ -169,12 +170,12 @@ if (require.main === module) {
       const settings = settingsFromEnv(process.env);
       const { PrismaClient } = require("@prisma/client");
       prisma = new PrismaClient();
-      const result = await bootstrapAdmin(prisma, settings);
+      const result = await initializeAdmin(prisma, settings);
       console.log("Administrador inicial preparado:", JSON.stringify(result));
     })
     .catch((error) => {
       console.error(
-        error instanceof BootstrapError
+        error instanceof InitializationError
           ? error.message
           : "No se pudo preparar el administrador. Comprueba la conexión y las migraciones.",
       );

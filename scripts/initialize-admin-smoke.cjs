@@ -1,9 +1,9 @@
 // Requires an empty, disposable local database; never reads the normal .env.
 const assert = require("node:assert/strict");
 const { PrismaClient } = require("@prisma/client");
-const { bootstrapAdmin, settingsFromEnv } = require("./bootstrap-admin.cjs");
+const { initializeAdmin, settingsFromEnv } = require("./initialize-admin.cjs");
 const url = new URL(process.env.DATABASE_URL);
-assert.equal(url.pathname, "/picasso_admin_bootstrap_test");
+assert.equal(url.pathname, "/picasso_admin_initialization_test");
 assert.ok(["localhost", "127.0.0.1"].includes(url.hostname));
 const db = new PrismaClient();
 const settings = settingsFromEnv({ ADMIN_EMAIL: " ADMIN@example.com " });
@@ -15,7 +15,7 @@ async function main() {
     "Apply the reference-data migrations first",
   );
   assert.throws(() => settingsFromEnv({ ADMIN_EMAIL: "invalid" }));
-  await assert.rejects(bootstrapAdmin(db, settings), /Primero inicia/);
+  await assert.rejects(initializeAdmin(db, settings), /Primero inicia/);
   assert.equal(await db.restaurant.count(), 0);
   const role = await db.userRole.upsert({
     where: { systemKey: "public_customer" },
@@ -28,7 +28,7 @@ async function main() {
   const user = await db.user.create({
     data: { email: settings.email, roleId: role.id, languageId: language.id },
   });
-  await assert.rejects(bootstrapAdmin(db, settings), /verificada/);
+  await assert.rejects(initializeAdmin(db, settings), /verificada/);
   assert.equal(await db.employee.count(), 0);
   await db.user.update({
     where: { id: user.id },
@@ -39,8 +39,8 @@ async function main() {
     },
   });
   const results = await Promise.all([
-    bootstrapAdmin(db, settings),
-    bootstrapAdmin(db, settings),
+    initializeAdmin(db, settings),
+    initializeAdmin(db, settings),
   ]);
   assert.deepEqual(results[0], results[1]);
   assert.equal(await db.employee.count(), 1);
@@ -56,14 +56,14 @@ async function main() {
     where: { id: promoted.employee.id },
     data: { firstName: "Conservado" },
   });
-  await bootstrapAdmin(db, settings);
+  await initializeAdmin(db, settings);
   assert.equal(
     (await db.employee.findUnique({ where: { id: promoted.employee.id } }))
       .firstName,
     "Conservado",
   );
   await assert.rejects(
-    bootstrapAdmin(db, { ...settings, restaurantId: 99999 }),
+    initializeAdmin(db, { ...settings, restaurantId: 99999 }),
     /otro restaurante/,
   );
   const other = await db.user.create({
@@ -77,7 +77,7 @@ async function main() {
     },
   });
   await assert.rejects(
-    bootstrapAdmin(db, { ...settings, email: other.email }),
+    initializeAdmin(db, { ...settings, email: other.email }),
     /otro administrador/,
   );
   assert.equal(await db.employee.count(), 1);
@@ -85,7 +85,7 @@ async function main() {
     where: { id: promoted.employee.id },
     data: { isActive: false },
   });
-  await assert.rejects(bootstrapAdmin(db, settings), /No se reactivan/);
+  await assert.rejects(initializeAdmin(db, settings), /No se reactivan/);
   assert.equal(
     (await db.employee.findUnique({ where: { id: promoted.employee.id } }))
       .isActive,
@@ -99,9 +99,9 @@ async function main() {
     where: { id: results[0].restaurantId },
     data: { isActive: false },
   });
-  await assert.rejects(bootstrapAdmin(db, settings), /No se reactivan/);
+  await assert.rejects(initializeAdmin(db, settings), /No se reactivan/);
   console.log(
-    "Admin bootstrap: verified Google account, atomic concurrent provisioning, repeatability, preserved data and privilege guards passed.",
+    "Admin initialization: verified Google account, atomic concurrent provisioning, repeatability, preserved data and privilege guards passed.",
   );
 }
 main()

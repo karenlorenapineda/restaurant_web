@@ -6,7 +6,7 @@ import cookieParser from "cookie-parser";
 import { AppModule } from "./app.module";
 import { readFileSync } from "node:fs";
 
-async function bootstrap() {
+async function startServer() {
   const certificate = process.env.BACKEND_TLS_CERT;
   const privateKey = process.env.BACKEND_TLS_KEY;
   if (Boolean(certificate) !== Boolean(privateKey)) {
@@ -37,4 +37,4 @@ async function bootstrap() {
   await app.listen(port, "0.0.0.0");
 }
 
-void bootstrap();
+void startServer();

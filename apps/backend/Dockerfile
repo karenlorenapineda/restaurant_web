@@ -33,7 +33,7 @@ COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_m
 COPY --from=production-dependencies --chown=node:node /app/apps/backend/dist ./apps/backend/dist
 COPY --from=production-dependencies --chown=node:node /app/apps/backend/prisma ./apps/backend/prisma
 
-COPY --chown=node:node scripts/bootstrap-admin.cjs ./scripts/bootstrap-admin.cjs
+COPY --chown=node:node scripts/initialize-admin.cjs ./scripts/initialize-admin.cjs
 RUN mkdir -p /app/uploads && chown node:node /app/uploads
 
 USER node

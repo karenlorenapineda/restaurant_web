@@ -8,7 +8,7 @@ La cuenta y su asociación de empleado se guardan en PostgreSQL. Borrar el volum
 4. Ejecuta desde la raíz del repositorio:
 
 ```sh
-npm run admin:bootstrap
+npm run admin:init
 ```
 
 Recarga la página y pulsa **Empleados**. La sesión existente adquiere los permisos de administrador al consultar de nuevo el servidor.
@@ -28,7 +28,7 @@ Si hay varios restaurantes con el mismo nombre, configura su ID. Si ya existe ot
 
 ## Verificación aislada
 
-`scripts/bootstrap-admin-smoke.cjs` requiere una base local vacía llamada `picasso_admin_bootstrap_test`, migrada previamente. Comprueba Google verificado, repetición concurrente, conservación de datos y rechazo de elevaciones indebidas. No utiliza la base habitual.
+`scripts/initialize-admin-smoke.cjs` requiere una base local vacía llamada `picasso_admin_initialization_test`, migrada previamente. Comprueba Google verificado, repetición concurrente, conservación de datos y rechazo de elevaciones indebidas. No utiliza la base habitual.
 
 ## Puestos disponibles después de recrear la base
 

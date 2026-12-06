@@ -13,15 +13,16 @@ run_check() {
  done
  local address
  address="$(docker port "$container_id" 5432/tcp)"
- if [[ "$script" == "scripts/bootstrap-admin-smoke.cjs" ]]; then
+ if [[ "$script" == "scripts/initialize-admin-smoke.cjs" ]]; then
   DATABASE_URL="postgresql://postgres:auth-test-only@${address}/${database}" node node_modules/prisma/build/index.js migrate deploy --schema apps/backend/prisma/schema.prisma
  fi
  DATABASE_URL="postgresql://postgres:auth-test-only@${address}/${database}" CHAT_ENCRYPTION_KEY="0123456789abcdef0123456789abcdef" node "$script"
  cleanup
 }
 node_modules/.bin/tsc -p apps/backend/tsconfig.build.json
+node --test scripts/integration-helpers.test.cjs
 run_check picasso_auth_integration scripts/auth-integration-smoke.cjs
 run_check picasso_auth_rate_limit_integration scripts/auth-rate-limit-smoke.cjs
 run_check picasso_oauth_integration scripts/oauth-integration-smoke.cjs
 
-run_check picasso_admin_bootstrap_test scripts/bootstrap-admin-smoke.cjs
+run_check picasso_admin_initialization_test scripts/initialize-admin-smoke.cjs

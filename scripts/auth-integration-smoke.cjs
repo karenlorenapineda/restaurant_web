@@ -1,8 +1,6 @@
 // Only run on a NEW disposable database with no public tables. Never uses the normal .env URL.
 const assert = require("node:assert/strict");
-const { spawn, execFileSync } = require("node:child_process");
-const { once } = require("node:events");
-const { createServer } = require("node:net");
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -27,104 +25,17 @@ const backendPort = 3002,
   httpsPort = 18445;
 const base = `https://localhost:${httpsPort}`;
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "picasso-auth-smoke-"));
-let backend, proxy, agent;
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-async function portFree(port) {
-  const server = createServer();
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(port, "127.0.0.1", resolve);
-  });
-  await new Promise((resolve) => server.close(resolve));
-}
-async function stopBackend() {
-  if (!backend || backend.exitCode !== null || backend.signalCode !== null)
-    return;
-  const exit = once(backend, "exit");
-  backend.kill("SIGTERM");
-  let timer;
-  try {
-    await Promise.race([
-      exit,
-      new Promise((resolve, reject) => {
-        timer = setTimeout(() => {
-          backend.kill("SIGKILL");
-          reject(new Error("Backend did not stop"));
-        }, 5000);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-async function startBackend() {
-  backend = spawn(process.execPath, ["apps/backend/dist/main.js"], {
-    env: { ...process.env, PORT: String(backendPort) },
-    stdio: ["ignore", "ignore", "pipe"],
-  });
-  let errors = "";
-  backend.stderr.on("data", (chunk) => (errors += chunk));
-  for (let i = 0; i < 80; i++) {
-    try {
-      if (
-        (
-          await fetch(`http://127.0.0.1:${backendPort}/api/health`, {
-            signal: AbortSignal.timeout(1000),
-          })
-        ).ok
-      )
-        return;
-    } catch {}
-    if (backend.exitCode !== null) break;
-    await sleep(100);
-  }
-  throw new Error(`Backend did not start: ${errors}`);
-}
-async function api(route, { method = "GET", body, cookie, headers = {} } = {}) {
-  return new Promise((resolve, reject) => {
-    const request = https.request(
-      base + "/api/auth/" + route,
-      {
-        method,
-        agent,
-        headers: {
-          ...(body ? { "Content-Type": "application/json" } : {}),
-          ...(cookie ? { Cookie: cookie } : {}),
-          Origin: base,
-          ...headers,
-        },
-      },
-      (response) => {
-        let text = "";
-        response.on("data", (chunk) => (text += chunk));
-        response.on("end", () =>
-          resolve({
-            status: response.statusCode,
-            body: text ? JSON.parse(text) : null,
-            headers: response.headers,
-          }),
-        );
-      },
-    );
-    request.on("error", reject);
-    request.setTimeout(10000, () =>
-      request.destroy(new Error("Auth request timed out")),
-    );
-    request.end(body ? JSON.stringify(body) : undefined);
-  });
-}
-function cookieOf(response) {
-  const value = response.headers["set-cookie"]?.find((row) =>
-    row.startsWith("picasso_session="),
-  );
-  assert.ok(value, "Session cookie missing");
-  assert.match(value, /HttpOnly/i);
-  assert.match(value, /Secure/i);
-  assert.match(value, /SameSite=Lax/i);
-  assert.match(value, /Path=\//i);
-  assert.doesNotMatch(value, /Domain=/i);
-  return value.split(";")[0];
-}
+let proxy, agent;
+const {
+  createBackend,
+  requestApi,
+  portFree,
+  cookieOf,
+  createTestCertificate,
+} = require("./integration-helpers.cjs");
+const { startBackend, stopBackend } = createBackend(backendPort);
+const api = (route, options) =>
+  requestApi(base, agent, "/api/auth/" + route, options);
 const hashOf = (cookie) =>
   createHash("sha256").update(cookie.split("=")[1]).digest("hex");
 const localPassword = "A long test password 2026!";
@@ -190,29 +101,7 @@ async function main() {
     "PASS: additive migration preserves the existing user, password hash and staff role",
   );
   // Real TLS terminator for this test; the application still uses its normal HTTP backend behind it.
-  execFileSync(
-    "openssl",
-    [
-      "req",
-      "-x509",
-      "-nodes",
-      "-newkey",
-      "rsa:2048",
-      "-days",
-      "1",
-      "-keyout",
-      path.join(temp, "key.pem"),
-      "-out",
-      path.join(temp, "cert.pem"),
-      "-subj",
-      "/CN=localhost",
-      "-addext",
-      "subjectAltName=DNS:localhost",
-    ],
-    { stdio: "ignore" },
-  );
-  fs.chmodSync(path.join(temp, "key.pem"), 0o600);
-  const cert = fs.readFileSync(path.join(temp, "cert.pem"));
+  const cert = createTestCertificate(temp);
   agent = new https.Agent({ ca: cert });
   proxy = https.createServer(
     { key: fs.readFileSync(path.join(temp, "key.pem")), cert },
