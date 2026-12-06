@@ -12,13 +12,13 @@ Sin body.
 
 ```json
 [
-  {
-    "id": 2,
-    "abbreviation": "kg",
-    "name": "Kilogramo",
-    "type": "weight",
-    "baseFactor": "1000"
-  }
+ {
+  "id": 2,
+  "abbreviation": "kg",
+  "name": "Kilogramo",
+  "type": "weight",
+  "baseFactor": "1000"
+ }
 ]
 ```
 

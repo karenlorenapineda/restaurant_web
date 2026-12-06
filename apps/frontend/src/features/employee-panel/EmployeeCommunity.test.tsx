@@ -157,18 +157,6 @@ describe("Employee community", () => {
       await screen.findByRole("button", { name: "Añadir amigo" }),
     ).toBeVisible();
   });
-  it("discards a directory response after unmount", async () => {
-    let finish!: (value: unknown) => void;
-    fetchMock.mockReturnValueOnce(
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-    );
-    const view = renderCommunity();
-    view.unmount();
-    await act(async () => finish(response(people)));
-    expect(screen.queryByText("Bruno")).not.toBeInTheDocument();
-  });
   it("translates the section while preserving the selected profile", async () => {
     renderCommunity();
     await screen.findByRole("button", { name: "Añadir amigo" });

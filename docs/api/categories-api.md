@@ -12,11 +12,11 @@ Sin body.
 
 ```json
 [
-  {
-    "id": 1,
-    "name": "Platos principales",
-    "description": null
-  }
+ {
+  "id": 1,
+  "name": "Platos principales",
+  "description": null
+ }
 ]
 ```
 

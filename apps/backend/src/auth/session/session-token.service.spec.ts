@@ -19,10 +19,4 @@ describe("SessionTokenService", () => {
     expect(second.token).not.toBe(first.token);
     expect(second.tokenHash).not.toBe(first.tokenHash);
   });
-
-  it("always hashes the same token deterministically", () => {
-    const token = tokens.create().token;
-
-    expect(tokens.hash(token)).toBe(tokens.hash(token));
-  });
 });

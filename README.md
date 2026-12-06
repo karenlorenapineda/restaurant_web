@@ -89,33 +89,15 @@ Los textos describen el entorno académico actual, los datos de pedidos/empleado
 
 Detalles y fuentes editoriales: [privacidad y términos](docs/PRIVACIDAD_Y_TERMINOS.md).
 
-## Autenticación del backend
+## Autenticación y personal
 
-Registro, login, usuario actual y logout utilizan sesiones persistentes y cookies seguras. Migración, rutas, pruebas y límites: [autenticación](docs/AUTENTICACION.md). El frontend y los permisos de negocio están conectados.
+El acceso en `/entrar`, `/registro` y `/cuenta` usa sesiones persistentes, contraseña o Google. El panel verifica rol y restaurante en el servidor, con perfiles, amistades, chat y gestión administrativa.
 
-Acceso del frontend: `/entrar`, `/registro` y `/cuenta`, en los tres idiomas. La sesión se confirma con el servidor y el panel conectado utiliza la identidad del propio empleado. HTTP y WebSocket verifican rol y restaurante; el panel conectado funciona también en producción para personal autorizado.
-
-Registro y login tienen límites persistentes por origen y cuenta. Los excesos devuelven 429 con espera visible en los tres idiomas; las cuotas sobreviven al reinicio. Incluye migración y prueba aislada por HTTPS: [límites de acceso](docs/AUTENTICACION.md#límites-de-acceso).
-
-Google OAuth conectado con estado/nonce/PKCE y sesión persistente. El botón aparece al configurar las credenciales del cliente web; sin aplicación de Google permanece deshabilitado. Activación y alcance de las pruebas: [Google OAuth](docs/OAUTH_GOOGLE.md).
-
-Para configurar o recuperar el primer administrador: [Administrador inicial](docs/ADMIN_INICIAL.md).
-
-## Interacción entre empleados
-
-En `/empleados`, **Equipo y amigos** permite ver perfiles, enviar y responder solicitudes de amistad, consultar amigos y eliminar amistades. Desde un perfil se abre el chat y desde el chat se vuelve al perfil. Disponible en ES/EN/PT para personal activo del mismo restaurante. Detalles y validación: [perfiles y amistades](docs/api/employee-social-api.md).
-
-## Permisos avanzados
-
-Administración dispone de **Empleados**: consulta y edición de cuentas de empleados, roles Sala/Cocina/Administración, transferencia de administración, bloqueo y baja reversible con restauración. El alta por correo de Google sigue en Empleados. Siempre se protege al último administrador activo del restaurante. [Guía, API y pruebas](docs/PERMISOS_AVANZADOS.md).
-
-## Perfil propio
-
-El enlace **Mi perfil** del panel lleva a `/cuenta`. El personal activo puede consultar sus datos existentes (correo, puesto, rol, restaurante, incorporación y nacimiento cuando esté informado) y editar nombre, apellidos y teléfono. No permite modificar permisos ni incorpora subida de imágenes. Las cuentas públicas mantienen su vista de cuenta sin ficha laboral.
-
-## Alcance frente a la evaluación de 42
-
-El criterio mínimo son 14 puntos de módulos completamente demostrados, además de todos los requisitos obligatorios. Este PR integra autenticación, permisos, perfiles de empleados y amistades; no declara que el proyecto entero esté listo para defensa. [Revisión y evidencia del PR](docs/REVISION_42_PR.md). La ficha de perfil sin avatar ni estado de conexión no se presenta como el módulo completo de gestión de usuarios. La asignación de roles del equipo y contribuciones individuales para la defensa continúa pendiente de confirmación del equipo.
+- [Autenticación y cuotas](docs/AUTENTICACION.md)
+- [Configurar Google](docs/OAUTH_GOOGLE.md)
+- [Crear el administrador inicial](docs/ADMIN_INICIAL.md)
+- [Gestionar cuentas y permisos](docs/PERMISOS_AVANZADOS.md)
+- [Perfiles y amistades](docs/api/employee-social-api.md)
 
 ## HTTPS between gateway and backend
 

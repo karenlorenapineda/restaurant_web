@@ -10,8 +10,8 @@ Guardar mensaje privado (201). Para entrega en vivo, usar el evento sendMessage.
 
 ```json
 {
-  "receiverId": 2,
-  "message": "Hola"
+ "receiverId": 2,
+ "message": "Hola"
 }
 ```
 
@@ -19,11 +19,11 @@ Guardar mensaje privado (201). Para entrega en vivo, usar el evento sendMessage.
 
 ```json
 {
-  "id": 10,
-  "senderId": 1,
-  "receiverId": 2,
-  "message": "Hola",
-  "sentAt": "2026-10-16T20:00:00.000Z"
+ "id": 10,
+ "senderId": 1,
+ "receiverId": 2,
+ "message": "Hola",
+ "sentAt": "2026-10-16T20:00:00.000Z"
 }
 ```
 
@@ -37,13 +37,13 @@ Sin body.
 
 ```json
 [
-  {
-    "id": 10,
-    "senderId": 1,
-    "receiverId": 2,
-    "message": "Hola",
-    "sentAt": "2026-10-16T20:00:00.000Z"
-  }
+ {
+  "id": 10,
+  "senderId": 1,
+  "receiverId": 2,
+  "message": "Hola",
+  "sentAt": "2026-10-16T20:00:00.000Z"
+ }
 ]
 ```
 
@@ -57,7 +57,7 @@ Enviar:
 
 ```json
 {
-  "userId": 2
+ "userId": 2
 }
 ```
 
@@ -65,8 +65,8 @@ Confirmación:
 
 ```json
 {
-  "status": "joined",
-  "room": "user_2"
+ "status": "joined",
+ "room": "user_2"
 }
 ```
 
@@ -78,8 +78,8 @@ Enviar:
 
 ```json
 {
-  "receiverId": 2,
-  "message": "Hola"
+ "receiverId": 2,
+ "message": "Hola"
 }
 ```
 
@@ -87,11 +87,11 @@ Confirmación al emisor:
 
 ```json
 {
-  "id": 10,
-  "senderId": 1,
-  "receiverId": 2,
-  "message": "Hola",
-  "sentAt": "2026-10-16T20:00:00.000Z"
+ "id": 10,
+ "senderId": 1,
+ "receiverId": 2,
+ "message": "Hola",
+ "sentAt": "2026-10-16T20:00:00.000Z"
 }
 ```
 
@@ -101,11 +101,11 @@ Datos:
 
 ```json
 {
-  "id": 10,
-  "senderId": 1,
-  "receiverId": 2,
-  "message": "Hola",
-  "sentAt": "2026-10-16T20:00:00.000Z"
+ "id": 10,
+ "senderId": 1,
+ "receiverId": 2,
+ "message": "Hola",
+ "sentAt": "2026-10-16T20:00:00.000Z"
 }
 ```
 

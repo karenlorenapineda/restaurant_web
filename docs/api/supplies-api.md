@@ -12,14 +12,14 @@ Sin body.
 
 ```json
 [
-  {
-    "id": 5,
-    "const": "$4.000 COP",
-    "name": "Harina",
-    "stock": "2",
-    "threshold": "0.5",
-    "unit": "kg"
-  }
+ {
+  "id": 5,
+  "const": "$4.000 COP",
+  "name": "Harina",
+  "stock": "2",
+  "threshold": "0.5",
+  "unit": "kg"
+ }
 ]
 ```
 
@@ -31,11 +31,11 @@ Crear un registro (201).
 
 ```json
 {
-  "name": "Harina",
-  "unitId": 2,
-  "unitCost": 4000,
-  "currentStock": 2,
-  "minimumStock": 0.5
+ "name": "Harina",
+ "unitId": 2,
+ "unitCost": 4000,
+ "currentStock": 2,
+ "minimumStock": 0.5
 }
 ```
 
@@ -43,12 +43,12 @@ Crear un registro (201).
 
 ```json
 {
-  "id": 5,
-  "name": "Harina",
-  "unitId": 2,
-  "unitCost": "4000",
-  "currentStock": "2",
-  "minimumStock": "0.5"
+ "id": 5,
+ "name": "Harina",
+ "unitId": 2,
+ "unitCost": "4000",
+ "currentStock": "2",
+ "minimumStock": "0.5"
 }
 ```
 
@@ -60,7 +60,7 @@ Editar solo los campos enviados (200).
 
 ```json
 {
-  "currentStock": 3
+ "currentStock": 3
 }
 ```
 
@@ -68,12 +68,12 @@ Editar solo los campos enviados (200).
 
 ```json
 {
-  "id": 5,
-  "name": "Harina",
-  "unitId": 2,
-  "unitCost": "4000",
-  "currentStock": "3",
-  "minimumStock": "0.5"
+ "id": 5,
+ "name": "Harina",
+ "unitId": 2,
+ "unitCost": "4000",
+ "currentStock": "3",
+ "minimumStock": "0.5"
 }
 ```
 
@@ -87,12 +87,12 @@ Sin body.
 
 ```json
 {
-  "id": 5,
-  "name": "Harina",
-  "unitId": 2,
-  "unitCost": "4000",
-  "currentStock": "2",
-  "minimumStock": "0.5"
+ "id": 5,
+ "name": "Harina",
+ "unitId": 2,
+ "unitCost": "4000",
+ "currentStock": "2",
+ "minimumStock": "0.5"
 }
 ```
 

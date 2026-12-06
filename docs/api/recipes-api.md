@@ -12,21 +12,21 @@ Sin body.
 
 ```json
 {
-  "10": {
-    "itemId": 10,
-    "name": "Pizza",
-    "ingredients": [
-      {
-        "id": 20,
-        "ingredientId": 5,
-        "unitId": 1,
-        "quantity": "250",
-        "supplyName": "Harina",
-        "unit": "g"
-      }
-    ],
-    "recipe": null
-  }
+ "10": {
+  "itemId": 10,
+  "name": "Pizza",
+  "ingredients": [
+   {
+    "id": 20,
+    "ingredientId": 5,
+    "unitId": 1,
+    "quantity": "250",
+    "supplyName": "Harina",
+    "unit": "g"
+   }
+  ],
+  "recipe": null
+ }
 }
 ```
 
@@ -40,21 +40,21 @@ Sin body.
 
 ```json
 {
-  "10": {
-    "itemId": 10,
-    "name": "Pizza",
-    "ingredients": [
-      {
-        "id": 20,
-        "ingredientId": 5,
-        "unitId": 1,
-        "quantity": "250",
-        "supplyName": "Harina",
-        "unit": "g"
-      }
-    ],
-    "recipe": null
-  }
+ "10": {
+  "itemId": 10,
+  "name": "Pizza",
+  "ingredients": [
+   {
+    "id": 20,
+    "ingredientId": 5,
+    "unitId": 1,
+    "quantity": "250",
+    "supplyName": "Harina",
+    "unit": "g"
+   }
+  ],
+  "recipe": null
+ }
 }
 ```
 
@@ -66,14 +66,14 @@ Añadir recetas a un plato (201); no reemplaza las existentes.
 
 ```json
 {
-  "itemId": 10,
-  "ingredients": [
-    {
-      "ingredientId": 5,
-      "quantity": 250,
-      "unitId": 1
-    }
-  ]
+ "itemId": 10,
+ "ingredients": [
+  {
+   "ingredientId": 5,
+   "quantity": 250,
+   "unitId": 1
+  }
+ ]
 }
 ```
 
@@ -81,7 +81,7 @@ Añadir recetas a un plato (201); no reemplaza las existentes.
 
 ```json
 {
-  "count": 1
+ "count": 1
 }
 ```
 
@@ -93,12 +93,12 @@ Editar recetas en una transacción (200).
 
 ```json
 {
-  "ingredients": [
-    {
-      "id": 20,
-      "quantity": 250
-    }
-  ]
+ "ingredients": [
+  {
+   "id": 20,
+   "quantity": 250
+  }
+ ]
 }
 ```
 
@@ -106,13 +106,13 @@ Editar recetas en una transacción (200).
 
 ```json
 [
-  {
-    "id": 20,
-    "itemId": 10,
-    "ingredientId": 5,
-    "quantity": "250",
-    "unitId": 1
-  }
+ {
+  "id": 20,
+  "itemId": 10,
+  "ingredientId": 5,
+  "quantity": "250",
+  "unitId": 1
+ }
 ]
 ```
 
@@ -124,7 +124,9 @@ Eliminar recetas por ID (200). Devuelve las encontradas; IDs inexistentes se ign
 
 ```json
 {
-  "ids": [20]
+ "ids": [
+  20
+ ]
 }
 ```
 
@@ -132,13 +134,13 @@ Eliminar recetas por ID (200). Devuelve las encontradas; IDs inexistentes se ign
 
 ```json
 [
-  {
-    "id": 20,
-    "itemId": 10,
-    "ingredientId": 5,
-    "quantity": "250",
-    "unitId": 1
-  }
+ {
+  "id": 20,
+  "itemId": 10,
+  "ingredientId": 5,
+  "quantity": "250",
+  "unitId": 1
+ }
 ]
 ```
 

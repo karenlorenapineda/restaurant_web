@@ -18,26 +18,26 @@ Sin body.
 
 ```json
 [
-  {
-    "id": 10,
-    "type": "takeaway",
-    "status": "queued",
-    "customer": "Ana",
-    "customerPhone": null,
-    "tableOrLocation": "Para llevar",
-    "total": "$25.000 COP",
-    "createdAt": "2026-10-16T20:00:00.000Z",
-    "items": [
-      {
-        "itemId": 5,
-        "name": "Pizza",
-        "quantity": 1,
-        "unitPrice": "25000",
-        "notes": null,
-        "removedIngredients": []
-      }
-    ]
-  }
+ {
+  "id": 10,
+  "type": "takeaway",
+  "status": "queued",
+  "customer": "Ana",
+  "customerPhone": null,
+  "tableOrLocation": "Para llevar",
+  "total": "$25.000 COP",
+  "createdAt": "2026-10-16T20:00:00.000Z",
+  "items": [
+   {
+    "itemId": 5,
+    "name": "Pizza",
+    "quantity": 1,
+    "unitPrice": "25000",
+    "notes": null,
+    "removedIngredients": []
+   }
+  ]
+ }
 ]
 ```
 
@@ -51,24 +51,24 @@ Sin body.
 
 ```json
 {
-  "id": 10,
-  "type": "takeaway",
-  "status": "queued",
-  "customer": "Ana",
-  "customerPhone": null,
-  "tableOrLocation": "Para llevar",
-  "total": "$25.000 COP",
-  "createdAt": "2026-10-16T20:00:00.000Z",
-  "items": [
-    {
-      "itemId": 5,
-      "name": "Pizza",
-      "quantity": 1,
-      "unitPrice": "25000",
-      "notes": null,
-      "removedIngredients": []
-    }
-  ]
+ "id": 10,
+ "type": "takeaway",
+ "status": "queued",
+ "customer": "Ana",
+ "customerPhone": null,
+ "tableOrLocation": "Para llevar",
+ "total": "$25.000 COP",
+ "createdAt": "2026-10-16T20:00:00.000Z",
+ "items": [
+  {
+   "itemId": 5,
+   "name": "Pizza",
+   "quantity": 1,
+   "unitPrice": "25000",
+   "notes": null,
+   "removedIngredients": []
+  }
+ ]
 }
 ```
 
@@ -80,14 +80,14 @@ Crear pedido queued (201). Precio y total se calculan en backend.
 
 ```json
 {
-  "type": "takeaway",
-  "customerName": "Ana",
-  "items": [
-    {
-      "itemId": 5,
-      "quantity": 1
-    }
-  ]
+ "type": "takeaway",
+ "customerName": "Ana",
+ "items": [
+  {
+   "itemId": 5,
+   "quantity": 1
+  }
+ ]
 }
 ```
 
@@ -95,36 +95,36 @@ Crear pedido queued (201). Precio y total se calculan en backend.
 
 ```json
 {
-  "id": 10,
-  "tableId": null,
-  "customerName": "Ana",
-  "customerAddress": null,
-  "customerPhone": null,
-  "restaurantId": 1,
-  "employeeId": 1,
-  "status": "queued",
-  "type": "takeaway",
-  "orderDate": "2026-10-16T20:00:00.000Z",
-  "total": "25000",
-  "orderDetails": [
-    {
-      "id": 30,
-      "orderId": 10,
-      "itemId": 5,
-      "quantity": 1,
-      "unitPrice": "25000",
-      "notes": null,
-      "modifications": []
-    }
-  ],
-  "statusHistory": [
-    {
-      "id": 40,
-      "orderId": 10,
-      "status": "queued",
-      "statusDate": "2026-10-16T20:00:00.000Z"
-    }
-  ]
+ "id": 10,
+ "tableId": null,
+ "customerName": "Ana",
+ "customerAddress": null,
+ "customerPhone": null,
+ "restaurantId": 1,
+ "employeeId": 1,
+ "status": "queued",
+ "type": "takeaway",
+ "orderDate": "2026-10-16T20:00:00.000Z",
+ "total": "25000",
+ "orderDetails": [
+  {
+   "id": 30,
+   "orderId": 10,
+   "itemId": 5,
+   "quantity": 1,
+   "unitPrice": "25000",
+   "notes": null,
+   "modifications": []
+  }
+ ],
+ "statusHistory": [
+  {
+   "id": 40,
+   "orderId": 10,
+   "status": "queued",
+   "statusDate": "2026-10-16T20:00:00.000Z"
+  }
+ ]
 }
 ```
 
@@ -136,7 +136,7 @@ Cambiar estado (200). Devuelve registro e historial, sin orderDetails.
 
 ```json
 {
-  "status": "preparing"
+ "status": "preparing"
 }
 ```
 
@@ -144,42 +144,42 @@ Cambiar estado (200). Devuelve registro e historial, sin orderDetails.
 
 ```json
 {
-  "id": 10,
-  "tableId": null,
-  "customerName": "Ana",
-  "customerAddress": null,
-  "customerPhone": null,
-  "restaurantId": 1,
-  "employeeId": 1,
-  "status": "preparing",
-  "type": "takeaway",
-  "orderDate": "2026-10-16T20:00:00.000Z",
-  "total": "25000",
-  "statusHistory": [
-    {
-      "id": 40,
-      "orderId": 10,
-      "status": "queued",
-      "statusDate": "2026-10-16T20:00:00.000Z"
-    },
-    {
-      "id": 41,
-      "orderId": 10,
-      "status": "preparing",
-      "statusDate": "2026-10-16T20:00:00.000Z"
-    }
-  ]
+ "id": 10,
+ "tableId": null,
+ "customerName": "Ana",
+ "customerAddress": null,
+ "customerPhone": null,
+ "restaurantId": 1,
+ "employeeId": 1,
+ "status": "preparing",
+ "type": "takeaway",
+ "orderDate": "2026-10-16T20:00:00.000Z",
+ "total": "25000",
+ "statusHistory": [
+  {
+   "id": 40,
+   "orderId": 10,
+   "status": "queued",
+   "statusDate": "2026-10-16T20:00:00.000Z"
+  },
+  {
+   "id": 41,
+   "orderId": 10,
+   "status": "preparing",
+   "statusDate": "2026-10-16T20:00:00.000Z"
+  }
+ ]
 }
 ```
 
 ## Estados
 
-| Actual                | Siguientes           |
-| --------------------- | -------------------- |
-| queued                | preparing, cancelled |
-| preparing             | ready, cancelled     |
-| ready                 | completed, cancelled |
-| completed / cancelled | Ninguno              |
+| Actual | Siguientes |
+|---|---|
+| queued | preparing, cancelled |
+| preparing | ready, cancelled |
+| ready | completed, cancelled |
+| completed / cancelled | Ninguno |
 
 Al pasar a preparing descuenta ingredientes, convirtiendo unidades y excluyendo modificaciones.
 

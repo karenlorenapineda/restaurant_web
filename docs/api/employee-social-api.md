@@ -31,32 +31,7 @@ Se rechaza añadirse a uno mismo (400), IDs inválidos (400), compañeros inacce
 
 ## Validación
 
-Requisitos: Node >=22.12, dependencias instaladas, Docker y la imagen `postgres:17-alpine`, OpenSSL, puertos 3003 y 18447 libres.
-
-Desde la raíz de esta copia de trabajo:
-
-```bash
-npm run test:ci --workspace @picasso/backend
-npm run test:ci --workspace @picasso/frontend
-npm run build --workspace @picasso/frontend
-bash scripts/validate-employee-social.sh
-```
-
-El último comando crea un contenedor PostgreSQL desechable, sin volumen compartido y con un puerto de base de datos asignado automáticamente. Compila el servidor, aplica las migraciones existentes únicamente a esa base nueva y ejecuta las pruebas de permisos, perfiles, ciclo de amistad, concurrencia, persistencia tras reiniciar y chat HTTPS/WebSocket. Detiene y elimina su contenedor al terminar. No usa el archivo `.env` ni las bases y contenedores habituales.
-
-Para una revisión manual, entrar con dos cuentas de empleados activos del mismo restaurante: consultar perfiles, enviar y aceptar una solicitud, comprobar la lista en ambas cuentas, abrir el chat desde el perfil, intercambiar mensajes y eliminar la amistad. Repetir el envío con rechazo o cancelación. Verificar que una cuenta cliente y un empleado de otro restaurante no pueden acceder a esos perfiles ni amistades.
-
-## Validación de la integración actual — 14 de noviembre de 2026
-
-Rama `codex/user-interaction`, basada en la autenticación y el administrador inicial actuales. Se incorpora el trabajo de perfiles y amistades del commit `9674325`; se conserva el registro y Google OAuth de la rama de autenticación.
-
-- 462 pruebas de backend y 167 de frontend superadas.
-- Prueba real aislada con PostgreSQL, HTTPS y WebSocket superada: ciclo de amistad, solicitudes inversas simultáneas, aislamiento por cuenta/restaurante, datos privados, persistencia tras reiniciar y envío/recepción del chat.
-- Las solicitudes nuevas aparecen al refrescar la lista. El sistema guarda un aviso para el destinatario.
-
-El alcance del módulo son los usuarios empleados del restaurante. Los clientes públicos no acceden al directorio ni al chat interno. La edición del perfil, los avatares y el estado de conexión pertenecen al módulo de gestión de usuarios y no se presentan como completados aquí.
-
-Comprobación visual en la web local: la sesión real del administrador muestra **Equipo y amigos**, el perfil propio y las pestañas de amigos y solicitudes. La instancia actual solo contiene ese empleado; el recorrido entre varias cuentas se ha comprobado en la base aislada.
+Ejecutar `bash scripts/validate-employee-social.sh` con Node >=22.12, Docker y OpenSSL. Crea una base temporal y comprueba permisos, privacidad, amistades concurrentes, persistencia y chat HTTPS/WebSocket.
 
 ## Alta por correo desde administración
 
@@ -69,8 +44,6 @@ En **Empleados → Dar acceso a un empleado**, buscar el correo exacto de una cu
 `GET /api/employee-social/me` devuelve los datos de la ficha del personal autenticado: nombre, apellidos, teléfono, fechas, correo, puesto, rol, restaurante e idioma. Solo el propio usuario obtiene su contacto y fechas a través de esta ruta. `PATCH` admite exclusivamente `{firstName,lastName,phone}`; el teléfono puede vaciarse con `""`. El servidor obtiene el usuario y empleado de la sesión; rechaza IDs, roles, puestos o campos ajenos al perfil. Exige personal, cuenta y restaurante activos. La interfaz de Mi perfil refresca la sesión tras guardar.
 
 La gestión administrativa se ha reunido en Empleados: seleccionar una persona abre datos laborales, estado y permisos. Se conserva la separación de acciones de baja del empleado y bloqueo de cuenta. No hay migraciones nuevas ni funciones de subida de imágenes en este cambio.
-
-Validación del cambio de ficha única y perfil: 463 pruebas de backend y 175 de frontend superadas, además de PostgreSQL/HTTPS/WebSocket con datos desechables. El navegador de la instancia habitual estaba sin sesión al terminar; la interacción del formulario está cubierta por las pruebas de interfaz.
 
 ## Presencia y avatar
 

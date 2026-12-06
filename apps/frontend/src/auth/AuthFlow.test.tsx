@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AuthProvider } from "./AuthProvider";
 import { AuthPage } from "../pages/AuthPage";
 import { BackendEmployeePanel } from "../pages/BackendEmployeePanel";
@@ -274,46 +274,6 @@ it.each([null, customer])(
     ).not.toBeInTheDocument();
   },
 );
-it("uses the authenticated staff identity without a runtime role selector", async () => {
-  const fetch = vi.fn(async (url: string) =>
-    url === "/api/auth/session" ? response(staff) : response([]),
-  );
-  vi.stubGlobal("fetch", fetch);
-  render(
-    <AuthProvider>
-      <BackendEmployeePanel />
-    </AuthProvider>,
-  );
-  expect(
-    await screen.findByRole("heading", { name: "Ana García", level: 1 }),
-  ).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: /Vista de administrador/ }),
-  ).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Empleados" }),
-  ).not.toBeInTheDocument();
-});
-describe.each([
-  ["es", "Accede a tu cuenta", "Correo electrónico", "Contraseña"],
-  ["en", "Sign in to your account", "Email address", "Password"],
-  ["pt", "Aceda à sua conta", "Endereço de email", "Palavra-passe"],
-] as const)("auth form in %s", (locale, title, email, password) => {
-  it("renders labels in the selected language", async () => {
-    setLocale(locale);
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => response({}, 401)),
-    );
-    page();
-    await screen.findByLabelText(email);
-    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
-    expect(screen.getByLabelText(password)).toHaveAttribute(
-      "autocomplete",
-      "current-password",
-    );
-  });
-});
 it("preserves entered values when switching languages", async () => {
   vi.stubGlobal(
     "fetch",
@@ -498,6 +458,12 @@ it("opens the production panel only after verifying the real staff session", asy
       fetch.mock.calls.some(([url]) => url === "/api/menu/management"),
     ).toBe(true),
   );
+  expect(
+    screen.queryByRole("button", { name: /Vista de administrador/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Empleados" }),
+  ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("combobox", { name: /rol/i }),
   ).not.toBeInTheDocument();

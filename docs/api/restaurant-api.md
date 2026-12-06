@@ -12,12 +12,12 @@ Sin body.
 
 ```json
 [
-  {
-    "id": 1,
-    "name": "Picasso",
-    "address": "Calle 10",
-    "isActive": true
-  }
+ {
+  "id": 1,
+  "name": "Picasso",
+  "address": "Calle 10",
+  "isActive": true
+ }
 ]
 ```
 

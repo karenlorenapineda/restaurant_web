@@ -12,17 +12,17 @@ Sin body.
 
 ```json
 [
-  {
-    "title": "Platos principales",
-    "items": [
-      {
-        "id": 10,
-        "name": "Pizza",
-        "description": null,
-        "price": "$25.000 COP"
-      }
-    ]
-  }
+ {
+  "title": "Platos principales",
+  "items": [
+   {
+    "id": 10,
+    "name": "Pizza",
+    "description": null,
+    "price": "$25.000 COP"
+   }
+  ]
+ }
 ]
 ```
 
@@ -36,13 +36,13 @@ Sin body.
 
 ```json
 [
-  {
-    "id": 10,
-    "name": "Pizza",
-    "description": null,
-    "price": "$25.000 COP",
-    "image": null
-  }
+ {
+  "id": 10,
+  "name": "Pizza",
+  "description": null,
+  "price": "$25.000 COP",
+  "image": null
+ }
 ]
 ```
 
@@ -56,18 +56,18 @@ Sin body.
 
 ```json
 [
-  {
-    "id": 10,
-    "name": "Pizza",
-    "description": null,
-    "price": "$25.000 COP",
-    "category": "Platos principales",
-    "image": null,
-    "active": true,
-    "featured": false,
-    "showImage": false,
-    "recipe": null
-  }
+ {
+  "id": 10,
+  "name": "Pizza",
+  "description": null,
+  "price": "$25.000 COP",
+  "category": "Platos principales",
+  "image": null,
+  "active": true,
+  "featured": false,
+  "showImage": false,
+  "recipe": null
+ }
 ]
 ```
 
@@ -79,16 +79,16 @@ Crear plato; ingredientes opcionales. Devuelve 201.
 
 ```json
 {
-  "name": "Pizza",
-  "price": 25000,
-  "categoryId": 1,
-  "ingredients": [
-    {
-      "ingredientId": 5,
-      "quantity": 250,
-      "unitId": 1
-    }
-  ]
+ "name": "Pizza",
+ "price": 25000,
+ "categoryId": 1,
+ "ingredients": [
+  {
+   "ingredientId": 5,
+   "quantity": 250,
+   "unitId": 1
+  }
+ ]
 }
 ```
 
@@ -96,25 +96,25 @@ Crear plato; ingredientes opcionales. Devuelve 201.
 
 ```json
 {
-  "id": 10,
-  "name": "Pizza",
-  "imageUrl": null,
-  "description": null,
-  "price": "25000",
-  "categoryId": 1,
-  "isAvailable": true,
-  "internalRecipe": null,
-  "isFavorite": false,
-  "showImageInGallery": false,
-  "recipes": [
-    {
-      "id": 20,
-      "itemId": 10,
-      "ingredientId": 5,
-      "quantity": "250",
-      "unitId": 1
-    }
-  ]
+ "id": 10,
+ "name": "Pizza",
+ "imageUrl": null,
+ "description": null,
+ "price": "25000",
+ "categoryId": 1,
+ "isAvailable": true,
+ "internalRecipe": null,
+ "isFavorite": false,
+ "showImageInGallery": false,
+ "recipes": [
+  {
+   "id": 20,
+   "itemId": 10,
+   "ingredientId": 5,
+   "quantity": "250",
+   "unitId": 1
+  }
+ ]
 }
 ```
 
@@ -126,13 +126,13 @@ Editar plato y recetas existentes en una transacción (200).
 
 ```json
 {
-  "price": 25000,
-  "ingredients": [
-    {
-      "id": 20,
-      "quantity": 250
-    }
-  ]
+ "price": 25000,
+ "ingredients": [
+  {
+   "id": 20,
+   "quantity": 250
+  }
+ ]
 }
 ```
 
@@ -140,25 +140,25 @@ Editar plato y recetas existentes en una transacción (200).
 
 ```json
 {
-  "id": 10,
-  "name": "Pizza",
-  "imageUrl": null,
-  "description": null,
-  "price": "25000",
-  "categoryId": 1,
-  "isAvailable": true,
-  "internalRecipe": null,
-  "isFavorite": false,
-  "showImageInGallery": false,
-  "recipes": [
-    {
-      "id": 20,
-      "itemId": 10,
-      "ingredientId": 5,
-      "quantity": "250",
-      "unitId": 1
-    }
-  ]
+ "id": 10,
+ "name": "Pizza",
+ "imageUrl": null,
+ "description": null,
+ "price": "25000",
+ "categoryId": 1,
+ "isAvailable": true,
+ "internalRecipe": null,
+ "isFavorite": false,
+ "showImageInGallery": false,
+ "recipes": [
+  {
+   "id": 20,
+   "itemId": 10,
+   "ingredientId": 5,
+   "quantity": "250",
+   "unitId": 1
+  }
+ ]
 }
 ```
 
@@ -172,16 +172,16 @@ Sin body.
 
 ```json
 {
-  "id": 10,
-  "name": "Pizza",
-  "imageUrl": null,
-  "description": null,
-  "price": "25000",
-  "categoryId": 1,
-  "isAvailable": true,
-  "internalRecipe": null,
-  "isFavorite": false,
-  "showImageInGallery": false
+ "id": 10,
+ "name": "Pizza",
+ "imageUrl": null,
+ "description": null,
+ "price": "25000",
+ "categoryId": 1,
+ "isAvailable": true,
+ "internalRecipe": null,
+ "isFavorite": false,
+ "showImageInGallery": false
 }
 ```
 
