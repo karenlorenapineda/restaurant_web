@@ -1,32 +1,51 @@
 import { useRef, useState } from "react";
 
-import { uploadFile } from "../../api/files";
+import { uploadFile } from "../files/filesApi";
 import { t } from "../../i18n";
 
 interface Props {
   canEdit: boolean;
   image: string | undefined;
   onChange: (url: string) => void;
+  // Identifica el plato para el que se está subiendo. Si cambia mientras
+  // hay una subida en curso, descartamos la respuesta para no pisar otro plato.
+  dishKey: string;
 }
 
-export function DishImageUploader({ canEdit, image, onChange }: Props) {
+export function DishImageUploader({
+  canEdit,
+  image,
+  onChange,
+  dishKey,
+}: Props) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const currentDishKeyRef = useRef(dishKey);
+  currentDishKeyRef.current = dishKey;
 
   async function handleFile(file: File) {
+    const startedFor = dishKey;
     setUploading(true);
     setError("");
     try {
-      const uploaded = await uploadFile(file);
+      const uploaded = await uploadFile(file, () => {});
+      if (currentDishKeyRef.current !== startedFor) {
+        // El usuario cambió de plato mientras subía: descartamos.
+        return;
+      }
       onChange(uploaded.url);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : t("No se pudo subir la imagen."),
-      );
+      if (currentDishKeyRef.current === startedFor) {
+        setError(
+          err instanceof Error ? err.message : t("No se pudo subir la imagen."),
+        );
+      }
     } finally {
-      setUploading(false);
-      if (inputRef.current) inputRef.current.value = "";
+      if (currentDishKeyRef.current === startedFor) {
+        setUploading(false);
+        if (inputRef.current) inputRef.current.value = "";
+      }
     }
   }
 

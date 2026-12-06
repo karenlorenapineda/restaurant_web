@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { Button, Input } from "../components/ui/controls";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { t, useLocale } from "../i18n";
 import { OrderPaymentStep } from "../components/OrderPaymentStep";
 import { ORDER_COPY } from "../orderCopy";
-import { menuSections } from "../data/menu";
-import type { MenuSection } from "../data/menu";
-import { flattenMenu, getEditableDishKey, loadStoredMenu } from "../menuStore";
+import { flattenMenu, getEditableDishKey } from "../menuStore";
 import type { NavigationHandlers } from "../navigation";
 import { addOnlineOrder } from "../onlineOrderStore";
 import type { OnlineOrder } from "../onlineOrderStore";
+import { demoMode, errorMessage, parseCop } from "../api/client";
+import { createOrder } from "../api/orders";
+import { MenuStatus, usePublicMenu } from "../api/usePublicMenu";
+import { useIntegrationCopy } from "../integrationCopy";
 
 type OrderStep = "dishes" | "details" | "payment";
 const ORDER_STEPS: OrderStep[] = ["dishes", "details", "payment"];
@@ -34,15 +37,23 @@ const EMPTY_CONTACT: CustomerDetails = {
   notes: "",
 };
 const CURRENCY_FORMATTERS = {
+  pt: new Intl.NumberFormat("pt-PT", {
+    style: "currency",
+    currency: "COP",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }),
   es: new Intl.NumberFormat("es-CO", {
     style: "currency",
     currency: "COP",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }),
   en: new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "COP",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }),
 };
 
@@ -57,18 +68,38 @@ function orderBasePath() {
 }
 
 function parsePrice(price: string): number | null {
-  const match = price.trim().match(/^\$?\s*(\d+(?:[.,]\d{3})*)\s*(?:COP)?$/i);
-  if (!match?.[1]) return null;
-  const amount = Number(match[1].replace(/[.,]/g, ""));
-  return Number.isSafeInteger(amount) && amount >= 0 ? amount : null;
+  try {
+    const amount = parseCop(price);
+    return amount >= 0 && amount <= Number.MAX_SAFE_INTEGER ? amount : null;
+  } catch {
+    return null;
+  }
 }
 
 export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
   const locale = useLocale();
-  const copy = ORDER_COPY[locale];
-  const [sections, setSections] = useState<MenuSection[]>(
-    loadStoredMenu() ?? menuSections,
-  );
+  const integration = useIntegrationCopy();
+  const copy = demoMode()
+    ? ORDER_COPY[locale]
+    : {
+        ...ORDER_COPY[locale],
+        preview: integration.payment,
+        place: integration.confirm,
+        successText: integration.success,
+        saveError: integration.failure,
+        paymentIntro: integration.payment,
+        payment: integration.review,
+        nextPayment: integration.review,
+        paymentPreview: integration.notSent,
+        steps: [
+          ORDER_COPY[locale].steps[0]!,
+          ORDER_COPY[locale].steps[1]!,
+          integration.review,
+        ],
+      };
+  const { sections, ...menuState } = usePublicMenu();
+  const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [category, setCategory] = useState("Todos");
   const [query, setQuery] = useState("");
@@ -80,12 +111,6 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
   const [step, setStep] = useState<OrderStep>(stepFromPath);
   const [contact, setContact] = useState<CustomerDetails>(EMPTY_CONTACT);
   const [paymentMethod, setPaymentMethod] = useState<"card" | "pse">("card");
-
-  useEffect(() => {
-    const syncMenu = () => setSections(loadStoredMenu() ?? menuSections);
-    window.addEventListener("picasso-menu-updated", syncMenu);
-    return () => window.removeEventListener("picasso-menu-updated", syncMenu);
-  }, []);
 
   useEffect(() => {
     const syncStep = () => setStep(stepFromPath());
@@ -178,7 +203,8 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
     setError("");
   }
 
-  function placeOrder() {
+  async function placeOrder() {
+    if (submitLock.current) return;
     if (
       cartLines.length === 0 ||
       !contact.name.trim() ||
@@ -222,14 +248,47 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
       removedIngredientsByDish: {},
       cartItems,
     };
+    submitLock.current = true;
+    setSubmitting(true);
     try {
-      addOnlineOrder(order);
+      if (demoMode()) addOnlineOrder(order);
+      else {
+        if (
+          cartLines.some(
+            (line) =>
+              !Number.isSafeInteger(line.dish.id) || Number(line.dish.id) < 1,
+          )
+        )
+          throw new Error("Invalid dish ID");
+        const saved = await createOrder({
+          type: fulfillment === "pickup" ? "takeaway" : "delivery",
+          customerName: name,
+          customerPhone: phone,
+          ...(fulfillment === "delivery" ? { customerAddress: address } : {}),
+          items: cartLines.map(({ dish, quantity }) => ({
+            itemId: dish.id!,
+            quantity,
+            ...(notes ? { notes } : {}),
+          })),
+        });
+        order.id = saved.id;
+        order.createdAt = saved.orderDate;
+        order.total = `$${Number(saved.total).toLocaleString("es-CO")} COP`;
+        window.dispatchEvent(new Event("picasso-orders-updated"));
+      }
       setConfirmation(order);
       setCart({});
       setError("");
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch {
-      setError(copy.saveError);
+    } catch (error) {
+      setError(
+        demoMode()
+          ? copy.saveError
+          : `${copy.saveError} ${errorMessage(error)}. ${integration.duplicate}`,
+      );
+    } finally {
+      submitLock.current = false;
+      setSubmitting(false);
     }
   }
 
@@ -255,17 +314,18 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
             ))}
             <p className="mt-4 font-bold">
               {copy.subtotal}:{" "}
-              {currency(
-                confirmation.cartItems.reduce(
-                  (sum, item) => sum + item.quantity * item.unitPrice,
-                  0,
-                ),
-              )}
+              {demoMode()
+                ? currency(
+                    confirmation.cartItems.reduce(
+                      (sum, item) => sum + item.quantity * item.unitPrice,
+                      0,
+                    ),
+                  )
+                : confirmation.total}
             </p>
           </div>
           <div className="mt-8 flex flex-wrap gap-3">
-            <button
-              className="rounded-sm bg-[#e8b45f] px-5 py-3 font-bold text-zinc-950"
+            <Button
               onClick={() => {
                 setConfirmation(null);
                 setContact(EMPTY_CONTACT);
@@ -275,9 +335,8 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
               type="button"
             >
               {copy.another}
-            </button>
+            </Button>
             <a
-              className="rounded-sm border border-white/30 px-5 py-3 font-bold"
               href="/empleados"
               onClick={(event) => navigate("/empleados", event)}
             >
@@ -292,6 +351,7 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
   return (
     <section className="min-h-screen bg-[#242424] px-5 pb-20 pt-28 text-zinc-100 sm:px-6 sm:pt-36">
       <div className="mx-auto max-w-7xl">
+        <MenuStatus {...menuState} />
         <h1 className="font-display text-4xl font-bold sm:text-5xl">
           {copy.title}
         </h1>
@@ -301,13 +361,19 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
         </p>
 
         <nav
-          aria-label={locale === "es" ? "Pasos del pedido" : "Order steps"}
+          aria-label={
+            locale === "pt"
+              ? "Etapas do pedido"
+              : locale === "es"
+                ? "Pasos del pedido"
+                : "Order steps"
+          }
           className="mt-8 border-b border-white/15"
         >
           <ol className="grid grid-cols-3 gap-2">
             {ORDER_STEPS.map((item, index) => (
               <li key={item}>
-                <button
+                <Button
                   aria-current={step === item ? "step" : undefined}
                   className={`w-full border-b-2 px-1 pb-4 text-left text-sm font-semibold ${step === item ? "border-[#e8b45f] text-[#e8b45f]" : "border-transparent text-zinc-400"}`}
                   disabled={index > ORDER_STEPS.indexOf(step)}
@@ -318,7 +384,7 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   {copy.steps[index]}
-                </button>
+                </Button>
               </li>
             ))}
           </ol>
@@ -333,8 +399,7 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
               >
                 {copy.search}
               </label>
-              <input
-                className="mt-2 w-full rounded-sm border border-zinc-600 bg-[#333333] px-4 py-3 outline-none focus:border-[#e8b45f]"
+              <Input
                 id="dish-search"
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={copy.searchPlaceholder}
@@ -344,10 +409,17 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
               <div
                 className="mt-5 flex flex-wrap gap-2"
                 role="group"
-                aria-label={locale === "es" ? "Categorías" : "Categories"}
+                aria-label={
+                  locale === "pt"
+                    ? "Categorias"
+                    : locale === "es"
+                      ? "Categorías"
+                      : "Categories"
+                }
               >
                 {categories.map((item) => (
-                  <button
+                  <Button
+                    variant="secondary"
                     aria-pressed={category === item}
                     className={`rounded-sm border px-3 py-2 text-sm font-semibold ${category === item ? "border-[#e8b45f] bg-[#e8b45f] text-zinc-950" : "border-zinc-600 text-zinc-200"}`}
                     key={item}
@@ -355,7 +427,7 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
                     type="button"
                   >
                     {item === "Todos" ? copy.all : t(item)}
-                  </button>
+                  </Button>
                 ))}
               </div>
               <div className="mt-6 grid gap-3">
@@ -370,9 +442,7 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
                       <img
                         alt={t(dish.name)}
                         className="h-28 w-full rounded-sm object-cover sm:h-24"
-                        src={
-                          dish.image ?? "/images/Plato01.png"
-                        }
+                        src={dish.image ?? "/images/Plato01.png"}
                       />
                       <div className="min-w-0">
                         <p className="text-xs font-semibold uppercase text-[#e8b45f]">
@@ -391,9 +461,9 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
                             ? copy.unavailablePrice
                             : currency(unitPrice)}
                         </span>
-                        <button
+                        <Button
                           aria-label={`${copy.add} ${t(dish.name)}`}
-                          className="rounded-sm bg-[#e8b45f] px-4 py-2 text-sm font-bold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
+
                           disabled={
                             unitPrice === null || (cart[dishKey] ?? 0) >= 99
                           }
@@ -401,7 +471,7 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
                           type="button"
                         >
                           {copy.add}
-                        </button>
+                        </Button>
                       </div>
                     </article>
                   );
@@ -425,7 +495,8 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
                   aria-label={copy.details}
                 >
                   {FULFILLMENT_OPTIONS.map((option) => (
-                    <button
+                    <Button
+                      variant="secondary"
                       aria-pressed={fulfillment === option}
                       className={`rounded-sm border px-3 py-3 text-sm font-semibold ${fulfillment === option ? "border-[#e8b45f] text-[#e8b45f]" : "border-white/20"}`}
                       key={option}
@@ -433,7 +504,7 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
                       type="button"
                     >
                       {copy[option]}
-                    </button>
+                    </Button>
                   ))}
                 </div>
                 <div className="mt-6 grid gap-5">
@@ -446,8 +517,7 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
                       key={key}
                     >
                       {copy[key]}
-                      <input
-                        className="rounded-sm border border-zinc-600 bg-[#333333] px-4 py-3 text-white"
+                      <Input
                         maxLength={maxLength}
                         minLength={minLength}
                         onChange={(event) =>
@@ -484,19 +554,15 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
                   </p>
                 ) : null}
                 <div className="mt-8 flex flex-wrap gap-3">
-                  <button
-                    className="rounded-sm border border-white/30 px-5 py-3 font-semibold"
+                  <Button
+                    variant="secondary"
+
                     onClick={() => goToStep("dishes")}
                     type="button"
                   >
                     {copy.backToDishes}
-                  </button>
-                  <button
-                    className="rounded-sm bg-[#e8b45f] px-5 py-3 font-bold text-zinc-950"
-                    type="submit"
-                  >
-                    {copy.nextPayment}
-                  </button>
+                  </Button>
+                  <Button type="submit">{copy.nextPayment}</Button>
                 </div>
               </form>
             </div>
@@ -508,7 +574,8 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
               fulfillment={fulfillment}
               onBack={() => goToStep("details")}
               onPaymentMethodChange={setPaymentMethod}
-              onRegister={placeOrder}
+              onRegister={() => void placeOrder()}
+              submitting={submitting}
               paymentMethod={paymentMethod}
             />
           )}
@@ -534,29 +601,29 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
                       </div>
                       {step === "dishes" ? (
                         <div className="mt-3 flex items-center gap-2">
-                          <button
+                          <Button
                             aria-label={`${copy.remove} ${t(dish.name)}`}
                             className="grid h-9 w-9 place-items-center rounded-sm border border-white/20"
                             onClick={() => changeQuantity(dishKey, -1)}
                             type="button"
                           >
                             −
-                          </button>
+                          </Button>
                           <span
                             aria-label={copy.quantity}
                             className="w-7 text-center font-bold"
                           >
                             {quantity}
                           </span>
-                          <button
+                          <Button
                             aria-label={`${copy.add} ${t(dish.name)}`}
                             className="grid h-9 w-9 place-items-center rounded-sm border border-white/20"
                             onClick={() => changeQuantity(dishKey, 1)}
                             type="button"
                           >
                             +
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             className="ml-auto text-xs text-zinc-400 underline"
                             onClick={() =>
                               setCart((current) => {
@@ -568,7 +635,7 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
                             type="button"
                           >
                             {copy.remove}
-                          </button>
+                          </Button>
                         </div>
                       ) : (
                         <p className="mt-2 text-sm text-zinc-400">
@@ -587,14 +654,14 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
 
             <div className="mt-6">
               {step === "dishes" ? (
-                <button
+                <Button
                   className="w-full rounded-sm bg-[#e8b45f] px-4 py-3 font-bold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={cartLines.length === 0}
                   onClick={() => goToStep("details")}
                   type="button"
                 >
                   {copy.nextDetails}
-                </button>
+                </Button>
               ) : null}
             </div>
           </aside>

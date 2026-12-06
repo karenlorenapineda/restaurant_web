@@ -1,3 +1,4 @@
+import { LegalPage } from "./pages/LegalPage";
 import { useEffect, useState } from "react";
 import type { MouseEvent } from "react";
 
@@ -11,8 +12,11 @@ import { EmployeePanelPage } from "./pages/EmployeePanelPage";
 import { HomePage } from "./pages/HomePage";
 import { MenuPage } from "./pages/MenuPage";
 import { OrderPage } from "./pages/OrderPage";
-import { FileManager } from "./features/files/FileManager";
+import { DesignSystemPage } from "./pages/DesignSystemPage";
+import { UserActivityPage } from "./pages/UserActivityPage";
+import { BackendEmployeePanel } from "./pages/BackendEmployeePanel";
 import { FilesPage } from "./pages/FilesPage";
+import { demoMode } from "./api/client";
 
 export function App() {
   useLocale();
@@ -93,10 +97,20 @@ export function App() {
   return (
     <main className="min-h-screen bg-[#242424] text-zinc-100 selection:bg-[#e8b45f] selection:text-zinc-950">
       <Header navigate={navigate} goToContact={goToContact} />
-      {page === "employees" ? (
-              <EmployeePanelPage navigate={navigate} />
+      {page === "privacy" || page === "terms" ? (
+        <LegalPage kind={page} navigate={navigate} />
+      ) : page === "design-system" ? (
+        <DesignSystemPage />
+      ) : page === "user-activity" ? (
+        <UserActivityPage />
       ) : page === "files" ? (
-          <FilesPage />
+        <FilesPage />
+      ) : page === "employees" ? (
+        demoMode() ? (
+          <EmployeePanelPage navigate={navigate} />
+        ) : (
+          <BackendEmployeePanel navigate={navigate} />
+        )
       ) : page === "menu" ? (
         <MenuPage navigate={navigate} />
       ) : page === "order" ? (
@@ -104,7 +118,7 @@ export function App() {
       ) : (
         <HomePage navigate={navigate} goToContact={goToContact} />
       )}
-      <Footer status={status} statusText={statusText} />
+      <Footer navigate={navigate} status={status} statusText={statusText} />
     </main>
   );
 }

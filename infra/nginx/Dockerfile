@@ -1,5 +1,8 @@
 FROM node:22-alpine AS frontend-build
 
+ARG VITE_DATA_MODE
+ENV VITE_DATA_MODE=${VITE_DATA_MODE}
+
 WORKDIR /app
 
 COPY package.json package-lock.json ./
