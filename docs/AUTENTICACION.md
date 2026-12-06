@@ -12,7 +12,7 @@ Registro y acceso con contraseña o [Google](OAUTH_GOOGLE.md). El frontend usa `
 | `GET /api/auth/me`        | Usuario actual; 401 si la sesión no es válida    |
 | `POST /api/auth/logout`   | Revoca la sesión y elimina la cookie; 204        |
 
-El correo se normaliza y la contraseña de registro tiene entre 12 y 128 caracteres. El registro no acepta rol ni restaurante. Las contraseñas usan scrypt y sal aleatoria; PostgreSQL guarda únicamente el hash SHA-256 del token de sesión. La cookie `picasso_session` dura siete días y usa HttpOnly, Secure, SameSite=Lax y Path=/, sin Domain: el navegador necesita HTTPS. No se guardan credenciales en localStorage.
+El correo se normaliza y la contraseña de registro tiene entre 12 y 128 caracteres. El registro no acepta rol ni restaurante. En una base sin cuentas, la primera cuenta creada recibe administración y una ficha de empleado automáticamente; las posteriores reciben el rol público. La comprobación y el alta se ejecutan en una transacción con bloqueo para evitar dos administradores iniciales simultáneos. Las contraseñas usan scrypt y sal aleatoria; PostgreSQL guarda únicamente el hash SHA-256 del token de sesión. La cookie `picasso_session` dura siete días y usa HttpOnly, Secure, SameSite=Lax y Path=/, sin Domain: el navegador necesita HTTPS. No se guardan credenciales en localStorage.
 
 Registro, login y logout validan el origen. Las sesiones persisten tras reiniciar y se revocan al cerrar sesión o bloquear la cuenta. Las migraciones son aditivas; los duplicados de correo o identidad OAuth deben resolverse antes de aplicarlas, sin fusionar cuentas automáticamente.
 

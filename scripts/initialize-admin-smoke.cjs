@@ -28,14 +28,15 @@ async function main() {
   const user = await db.user.create({
     data: { email: settings.email, roleId: role.id, languageId: language.id },
   });
-  await assert.rejects(initializeAdmin(db, settings), /verificada/);
+  await assert.rejects(
+    initializeAdmin(db, settings),
+    /contraseña o verificada/,
+  );
   assert.equal(await db.employee.count(), 0);
   await db.user.update({
     where: { id: user.id },
     data: {
-      oauthProvider: "google",
-      oauthId: "verified-test-id",
-      emailVerified: true,
+      passwordHash: "test-password-hash",
     },
   });
   const results = await Promise.all([
@@ -52,6 +53,16 @@ async function main() {
   });
   assert.equal(promoted.role.systemKey, "admin");
   assert.equal(promoted.employee.isActive, true);
+  assert.equal(promoted.emailVerified, false);
+  await db.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash: null,
+      oauthProvider: "google",
+      oauthId: "verified-test-id",
+      emailVerified: true,
+    },
+  });
   await db.employee.update({
     where: { id: promoted.employee.id },
     data: { firstName: "Conservado" },
@@ -101,7 +112,7 @@ async function main() {
   });
   await assert.rejects(initializeAdmin(db, settings), /No se reactivan/);
   console.log(
-    "Admin initialization: verified Google account, atomic concurrent provisioning, repeatability, preserved data and privilege guards passed.",
+    "Admin initialization: password account, atomic concurrent provisioning, repeatability, preserved data and privilege guards passed.",
   );
 }
 main()

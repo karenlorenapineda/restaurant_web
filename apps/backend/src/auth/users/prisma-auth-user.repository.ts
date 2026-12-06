@@ -78,11 +78,22 @@ export class PrismaAuthUserRepository implements AuthUserRepository {
   ): Promise<AuthUser> {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Share the bootstrap lock with the explicit administrator command.
+        // Count all accounts, including inactive/deleted ones: never reopen bootstrap.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(14242, 1)`;
+        const firstAccount = (await tx.user.count()) === 0;
         const [role, language] = await Promise.all([
-          tx.userRole.findUnique({
-            where: { systemKey: "public_customer" },
-            select: { id: true },
-          }),
+          firstAccount
+            ? tx.userRole.upsert({
+                where: { systemKey: "admin" },
+                create: { systemKey: "admin", name: "Administrador" },
+                update: {},
+                select: { id: true },
+              })
+            : tx.userRole.findUnique({
+                where: { systemKey: "public_customer" },
+                select: { id: true },
+              }),
           tx.language.findFirst({
             where: { code: "es" },
             orderBy: { id: "asc" },
@@ -97,6 +108,35 @@ export class PrismaAuthUserRepository implements AuthUserRepository {
           data: { ...data, roleId: role.id, languageId: language.id },
           select: fields,
         });
+        if (firstAccount) {
+          const restaurants = await tx.restaurant.findMany({ take: 2 });
+          if (restaurants.length > 1 || restaurants[0]?.isActive === false)
+            throw new ServiceUnavailableException(
+              "Initial administrator restaurant is ambiguous or inactive",
+            );
+          const restaurant =
+            restaurants[0] ??
+            (await tx.restaurant.create({
+              data: { name: "Picasso", address: "" },
+            }));
+          const position =
+            (await tx.employeePosition.findFirst({
+              where: { name: "Administrador" },
+              orderBy: { id: "asc" },
+            })) ??
+            (await tx.employeePosition.create({
+              data: { name: "Administrador" },
+            }));
+          await tx.employee.create({
+            data: {
+              userId: user.id,
+              restaurantId: restaurant.id,
+              positionId: position.id,
+              firstName: "Administrador",
+              lastName: "Inicial",
+            },
+          });
+        }
         await createNotification(tx, user.id, "account.created");
         return domainUser(user)!;
       });

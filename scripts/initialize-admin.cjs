@@ -5,7 +5,7 @@ function settingsFromEnv(env) {
   const email = (env.ADMIN_EMAIL ?? "").trim().toLowerCase();
   if (!email || email.length > 254 || !isEmail(email))
     throw new InitializationError(
-      "Configura ADMIN_EMAIL con el correo de tu cuenta de Google.",
+      "Configura ADMIN_EMAIL con el correo de tu cuenta registrada.",
     );
   const text = (key, fallback, max = 255) => {
     const value = (env[key] ?? fallback).trim();
@@ -36,16 +36,20 @@ async function initializeAdmin(prisma, settings) {
       });
       if (!user)
         throw new InitializationError(
-          "Primero inicia sesión con Google en la web para crear la cuenta configurada.",
+          "Primero inicia sesión con Google o regístrate con correo y contraseña en la web para crear la cuenta configurada.",
         );
       if (
         !user.isActive ||
-        !user.emailVerified ||
-        user.oauthProvider !== "google" ||
-        !user.oauthId
+        user.deletedAt ||
+        !(
+          user.passwordHash ||
+          (user.emailVerified &&
+            user.oauthProvider === "google" &&
+            user.oauthId)
+        )
       )
         throw new InitializationError(
-          "Se necesita una cuenta activa y verificada con Google.",
+          "Se necesita una cuenta activa con contraseña o verificada con Google.",
         );
       const roles = await tx.userRole.findMany({
         select: { id: true, name: true, systemKey: true },
@@ -147,9 +151,7 @@ async function initializeAdmin(prisma, settings) {
         where: {
           id: user.id,
           isActive: true,
-          emailVerified: true,
-          oauthProvider: "google",
-          oauthId: user.oauthId,
+          deletedAt: null,
         },
         data: { roleId: role.id },
       });
