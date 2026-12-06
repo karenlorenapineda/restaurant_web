@@ -7,8 +7,16 @@ import {
   Patch,
   Param,
   ParseIntPipe,
+  UseGuards,
 } from "@nestjs/common";
-import { AllStaff, StaffRoles } from "../auth/permissions/access-policy";
+import {
+  AllStaff,
+  PublicRoute,
+  StaffRoles,
+} from "../auth/permissions/access-policy";
+import { AuthOriginGuard } from "../auth/guard/auth-origin.guard";
+import { ThrottleAttempts } from "../auth/rate-limit/auth-rate-limit.guard";
+import { CreateOnlineOrderDto } from "./dto/create-online-order.dto";
 import { OrdersService } from "./orders.service";
 import { CreateOrderDto } from "./dto/create-order.dto";
 import { UpdateOrderDto } from "./dto/update-order.dto";
@@ -39,6 +47,13 @@ export class OrdersController {
     @Body() dto: CreateOrderDto,
   ) {
     return this.ordersService.create(user.restaurantId, dto, user.employeeId);
+  }
+  @PublicRoute()
+  @ThrottleAttempts("online-order")
+  @UseGuards(AuthOriginGuard)
+  @Post("online")
+  createOnlineOrder(@Body() dto: CreateOnlineOrderDto) {
+    return this.ordersService.createOnline(dto);
   }
   @NotifyOnSuccess("order.updated")
   @Patch(":id/status")

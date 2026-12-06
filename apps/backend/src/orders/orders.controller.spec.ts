@@ -9,6 +9,7 @@ const staff = {
 };
 import { OrderType, OrderStatus } from "@prisma/client";
 import { Test, TestingModule } from "@nestjs/testing";
+import { AuthRateLimitService } from "../auth/rate-limit/auth-rate-limit.service";
 import { OrdersController } from "./orders.controller";
 import { OrdersService } from "./orders.service";
 
@@ -18,6 +19,7 @@ describe("OrdersController", () => {
     getOrders: jest.Mock;
     getOrder: jest.Mock;
     create: jest.Mock;
+    createOnline: jest.Mock;
     updateOrderStatus: jest.Mock;
   };
 
@@ -26,12 +28,14 @@ describe("OrdersController", () => {
       getOrders: jest.fn(),
       getOrder: jest.fn(),
       create: jest.fn(),
+      createOnline: jest.fn(),
       updateOrderStatus: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [OrdersController],
       providers: [
+        { provide: AuthRateLimitService, useValue: { reserve: jest.fn() } },
         {
           provide: OrdersService,
           useValue: ordersService,
@@ -98,6 +102,23 @@ describe("OrdersController", () => {
 
       expect(ordersService.create).toHaveBeenCalledWith(10, dto, 20);
     });
+  });
+
+  it("passes the online checkout payload to the public order service", async () => {
+    const checkout = {
+      type: OrderType.takeaway,
+      customerName: "Online customer",
+      customerPhone: "600123456",
+      items: [{ itemId: 1, quantity: 2 }],
+    };
+    const receipt = { id: 1, total: "7.00", status: OrderStatus.queued };
+    ordersService.createOnline.mockResolvedValue(receipt);
+
+    await expect(controller.createOnlineOrder(checkout)).resolves.toEqual(
+      receipt,
+    );
+    expect(ordersService.createOnline).toHaveBeenCalledWith(checkout);
+    expect(ordersService.create).not.toHaveBeenCalled();
   });
 
   describe("updateOrderStatus", () => {

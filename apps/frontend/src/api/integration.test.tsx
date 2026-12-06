@@ -119,7 +119,9 @@ describe("backend integration", () => {
     fireEvent.click(submit);
     fireEvent.click(submit);
     expect(submit).toBeDisabled();
-    const writes = fetch.mock.calls.filter(([url]) => url === "/api/orders");
+    const writes = fetch.mock.calls.filter(
+      ([url]) => url === "/api/orders/online",
+    );
     expect(writes).toHaveLength(1);
     expect(JSON.parse(writes[0]![1].body)).toEqual({
       type: "takeaway",

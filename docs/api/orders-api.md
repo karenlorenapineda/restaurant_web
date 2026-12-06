@@ -2,6 +2,12 @@
 
 Pedidos y avance de preparación. Enviar POST/PATCH como JSON (`Content-Type: application/json`). Requiere sesión de personal activo. `restaurantId` y `employeeId` proceden exclusivamente de la sesión; enviarlos en el body se rechaza. Sala y administración crean pedidos; cualquier rol de personal puede consultar y avanzar estados válidos dentro de su restaurante. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
 
+## POST /api/orders/online
+
+Desde **Pedir online**, crea un pedido en cola para recogida (`takeaway`) o domicilio (`delivery`), incluso como invitado. Envía nombre, teléfono, dirección para domicilio y una lista de platos con `itemId` y `quantity`. El servidor calcula el total y devuelve `id`, `orderDate`, `status` y `total`.
+
+El restaurante se configura con `ONLINE_ORDER_RESTAURANT_ID`. Si esta variable está vacía, se usa el único restaurante activo. Si hay varios, hay que indicar cuál recibe los pedidos online. El pedido y los avisos a los empleados activos del restaurante se guardan juntos. Se permiten hasta diez intentos por origen cada quince minutos.
+
 ## GET /api/orders
 
 Listar pedidos del restaurante de la sesión, del más reciente al más antiguo. Sin datos: [].

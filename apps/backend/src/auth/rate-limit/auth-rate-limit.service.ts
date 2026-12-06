@@ -10,7 +10,7 @@ import { isEmail } from "class-validator";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 export const AUTH_WINDOW_SECONDS = 15 * 60;
-export type AuthAction = "login" | "register" | "oauth";
+export type AuthAction = "login" | "register" | "oauth" | "online-order";
 export interface AttemptReservation {
   key: string;
   resetAt: Date;
@@ -69,6 +69,14 @@ export class AuthRateLimitService implements OnModuleInit, OnModuleDestroy {
     rawEmail: unknown,
   ): Promise<AttemptReservation[]> {
     try {
+      if (action === "online-order") {
+        await this.take(
+          this.prisma,
+          authLimitKey("online-order-source", origin),
+          10,
+        );
+        return [];
+      }
       // Always charge the source, including invalid DTOs and rejected account quotas.
       await this.take(this.prisma, authLimitKey("source", origin), 60);
       if (action === "register") {
@@ -93,7 +101,9 @@ export class AuthRateLimitService implements OnModuleInit, OnModuleDestroy {
       if (error instanceof AuthQuotaExceeded) throw error;
       // Never continue to password hashing when the shared limiter is unavailable.
       throw new ServiceUnavailableException(
-        "Authentication temporarily unavailable",
+        action === "online-order"
+          ? "Online ordering temporarily unavailable"
+          : "Authentication temporarily unavailable",
       );
     }
   }
