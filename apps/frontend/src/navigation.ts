@@ -2,6 +2,7 @@ import type { MouseEvent } from "react";
 
 export type Page =
   | "employees"
+  | "files"
   | "home"
   | "menu"
   | "order"
@@ -40,6 +41,13 @@ export function getPageFromPath(): Page {
 
   if (window.location.pathname === "/actividad") {
     return "user-activity";
+  }
+
+  if (
+    window.location.pathname === "/archivos" ||
+    window.location.pathname === "/files"
+  ) {
+    return "files";
   }
 
   if (window.location.pathname === "/empleados") {

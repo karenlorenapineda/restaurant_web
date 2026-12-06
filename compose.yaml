@@ -58,6 +58,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+    volumes: [ "uploads_data:/app/uploads" ]
     networks:
       - backend_network
       - gateway_network
@@ -66,6 +67,8 @@ services:
     build:
       context: .
       dockerfile: infra/nginx/Dockerfile
+      args:
+        VITE_DATA_MODE: ${VITE_DATA_MODE:-}
     restart: unless-stopped
     depends_on:
       backend:
@@ -88,3 +91,4 @@ networks:
 volumes:
   postgres_data:
   tls_certificates:
+  uploads_data:

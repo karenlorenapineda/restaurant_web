@@ -5,6 +5,7 @@ import { ConfigModule } from "@nestjs/config";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { UserActivityModule } from "./user-activity/user-activity.module";
 import { DatabaseModule } from "./database/database.module";
+import { FilesModule } from "./files/files.module";
 import { HealthModule } from "./health/health.module";
 import { MenuModule } from "./menu/menu.module";
 import { InventoryModule } from "./inventory/inventory.module";
@@ -37,6 +38,7 @@ function validateEnvironment(config: Record<string, unknown>) {
     }),
     DatabaseModule,
     HealthModule,
+    FilesModule,
     MenuModule,
     InventoryModule,
     SuppliesModule,

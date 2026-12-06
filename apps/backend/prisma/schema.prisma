@@ -51,6 +51,7 @@ model User {
   sentMessages        ChatMessage[]  @relation("MessageSender")
   receivedMessages    ChatMessage[]  @relation("MessageReceiver")
   notifications       Notification[]
+  storedFiles         StoredFile[]
 
   @@map("users")
 }
@@ -369,4 +370,19 @@ model Notification {
 
   @@index([userId])
   @@map("notifications")
+}
+
+model StoredFile {
+  id           String   @id @default(uuid()) @map("file_id") @db.Uuid
+  ownerId      Int?     @map("owner_id")
+  originalName String   @map("original_name") @db.VarChar(255)
+  storedName   String   @unique @map("stored_name") @db.VarChar(255)
+  mimeType     String   @map("mime_type") @db.VarChar(100)
+  size         Int
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+
+  owner User? @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@map("files")
 }

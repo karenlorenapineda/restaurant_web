@@ -16,6 +16,7 @@ import { DesignSystemPage } from "./pages/DesignSystemPage";
 import { UserActivityPage } from "./pages/UserActivityPage";
 import { SharedOrderPage } from "./pages/SharedOrderPage";
 import { BackendEmployeePanel } from "./pages/BackendEmployeePanel";
+import { FilesPage } from "./pages/FilesPage";
 import { demoMode } from "./api/client";
 
 export function App() {
@@ -103,6 +104,8 @@ export function App() {
         <DesignSystemPage />
       ) : page === "user-activity" ? (
         <UserActivityPage />
+      ) : page === "files" ? (
+        <FilesPage />
       ) : page === "shared-order" ? (
         <SharedOrderPage navigate={navigate} />
       ) : page === "employees" ? (
