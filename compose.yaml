@@ -75,6 +75,7 @@ services:
     volumes:
       - backend_tls_private:/etc/backend-tls/private:ro
       - backend_tls_public:/etc/backend-tls/public:ro
+      - uploads_data:/app/uploads
     healthcheck:
       test:
         [
@@ -95,6 +96,8 @@ services:
     build:
       context: .
       dockerfile: infra/nginx/Dockerfile
+      args:
+        VITE_DATA_MODE: ${VITE_DATA_MODE:-}
     restart: unless-stopped
     depends_on:
       backend:
@@ -120,3 +123,4 @@ volumes:
   tls_certificates:
   backend_tls_private:
   backend_tls_public:
+  uploads_data:

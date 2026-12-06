@@ -2,11 +2,13 @@ import type { MouseEvent } from "react";
 
 export type Page =
   | "employees"
+  | "files"
   | "home"
   | "menu"
   | "order"
   | "design-system"
   | "user-activity"
+  | "shared-order"
   | "privacy"
   | "terms"
   | "login"
@@ -48,8 +50,19 @@ export function getPageFromPath(): Page {
     return "menu";
   }
 
+  if (window.location.pathname === "/mesa") {
+    return "shared-order";
+  }
+
   if (window.location.pathname === "/actividad") {
     return "user-activity";
+  }
+
+  if (
+    window.location.pathname === "/archivos" ||
+    window.location.pathname === "/files"
+  ) {
+    return "files";
   }
 
   if (window.location.pathname === "/empleados") {

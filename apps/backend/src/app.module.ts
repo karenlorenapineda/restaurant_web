@@ -8,6 +8,7 @@ import { ConfigModule } from "@nestjs/config";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { UserActivityModule } from "./user-activity/user-activity.module";
 import { DatabaseModule } from "./database/database.module";
+import { FilesModule } from "./files/files.module";
 import { HealthModule } from "./health/health.module";
 import { MenuModule } from "./menu/menu.module";
 import { InventoryModule } from "./inventory/inventory.module";
@@ -20,6 +21,7 @@ import { OrdersModule } from "./orders/orders.module";
 import { RestaurantModule } from "./restaurant/restaurant.module";
 import { ChatModule } from "./chat/chat.module";
 import { EmployeeSocialModule } from "./employee-social/employee-social.module";
+import { SharedOrdersModule } from "./shared-orders/shared-orders.module";
 
 function validateEnvironment(config: Record<string, unknown>) {
   const databaseUrl = config.DATABASE_URL;
@@ -43,6 +45,7 @@ function validateEnvironment(config: Record<string, unknown>) {
     AuthModule,
     NotificationsModule,
     HealthModule,
+    FilesModule,
     MenuModule,
     InventoryModule,
     SuppliesModule,
@@ -57,6 +60,7 @@ function validateEnvironment(config: Record<string, unknown>) {
     EmployeeSocialModule,
     AnalyticsModule,
     UserActivityModule,
+    SharedOrdersModule,
   ],
 })
 export class AppModule {}

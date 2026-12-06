@@ -15,12 +15,14 @@ import { HomePage } from "./pages/HomePage";
 import { MenuPage } from "./pages/MenuPage";
 import { OrderPage } from "./pages/OrderPage";
 import { DesignSystemPage } from "./pages/DesignSystemPage";
+import { SharedOrderPage } from "./pages/SharedOrderPage";
 const UserActivityPage = lazy(() =>
   import("./pages/UserActivityPage").then((module) => ({
     default: module.UserActivityPage,
   })),
 );
 import { BackendEmployeePanel } from "./pages/BackendEmployeePanel";
+import { FilesPage } from "./pages/FilesPage";
 import { demoMode } from "./api/client";
 
 export function App() {
@@ -140,6 +142,10 @@ function Application() {
         >
           <UserActivityPage />
         </Suspense>
+      ) : page === "files" ? (
+        <FilesPage />
+      ) : page === "shared-order" ? (
+        <SharedOrderPage navigate={navigate} />
       ) : page === "employees" || page === "notifications" ? (
         demoMode() ? (
           <EmployeePanelPage navigate={navigate} />
