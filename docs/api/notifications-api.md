@@ -1,6 +1,6 @@
 # Notificaciones
 
-**Notificaciones** está disponible en la navegación para cuentas activas. La bandeja es persistente, pagina 25 avisos y permite marcar uno o todos como leídos. Los textos se traducen en ES/EN/PT. La fecha, el estado de lectura y el tipo de evento son los únicos datos de cada aviso que devuelve la API.
+**Notificaciones** está en el menú lateral del panel de **Empleados**. La ruta directa es `/empleados/notificaciones`. La bandeja es persistente, pagina 25 avisos y permite marcar uno o todos como leídos. Los textos se traducen en ES/EN/PT. La fecha, el estado de lectura y el tipo de evento son los únicos datos de cada aviso que devuelve la API.
 
 | Método y ruta                       | Resultado                                                                                   |
 | ----------------------------------- | ------------------------------------------------------------------------------------------- |

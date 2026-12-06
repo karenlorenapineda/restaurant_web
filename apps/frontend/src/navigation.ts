@@ -14,6 +14,8 @@ export type Page =
   | "account"
   | "notifications";
 
+export const employeeNotificationsPath = "/empleados/notificaciones";
+
 export interface NavigationHandlers {
   navigate: (path: string, event: MouseEvent<HTMLAnchorElement>) => void;
   goToContact: (event: MouseEvent<HTMLAnchorElement>) => void;
@@ -23,7 +25,11 @@ export function getPageFromPath(): Page {
   const path = window.location.pathname.replace(/\/+$/, "");
   if (path === "/entrar" || path === "/login") return "login";
   if (path === "/registro" || path === "/register") return "register";
-  if (path === "/notificaciones" || path === "/notifications")
+  if (
+    path === employeeNotificationsPath ||
+    path === "/notificaciones" ||
+    path === "/notifications"
+  )
     return "notifications";
   if (path === "/cuenta" || path === "/account") return "account";
   if (path === "/privacidad" || path === "/privacy") return "privacy";

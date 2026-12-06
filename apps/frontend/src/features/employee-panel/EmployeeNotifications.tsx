@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "../auth/AuthProvider";
-import { request } from "../api/client";
-import { Button } from "../components/ui/controls";
-import { notificationCopy } from "../features/notificationCopy";
-import { useLocale } from "../i18n";
-import type { NavigationHandlers } from "../navigation";
+import { request } from "../../api/client";
+import { Button } from "../../components/ui/controls";
+import { notificationCopy } from "../notificationCopy";
+import { useLocale } from "../../i18n";
 
 type Item = {
   id: number;
@@ -15,35 +13,7 @@ type Item = {
 type Page = { items: Item[]; unread: number; next: number | null };
 const initial: Page = { items: [], unread: 0, next: null };
 
-export default function NotificationsPage({
-  navigate,
-}: Pick<NavigationHandlers, "navigate">) {
-  const auth = useAuth();
-  const copy = notificationCopy[useLocale()];
-  return (
-    <section className="mx-auto min-h-screen max-w-3xl px-5 pb-20 pt-32">
-      <h1 className="font-display text-4xl font-bold">{copy.title}</h1>
-      {auth.status === "loading" ? (
-        <p role="status">{copy.loading}</p>
-      ) : auth.user ? (
-        <Inbox key={auth.user.id} />
-      ) : (
-        <p className="mt-5">
-          {copy.signIn}{" "}
-          <a
-            className="text-[#e8b45f] underline"
-            href="/entrar"
-            onClick={(event) => navigate("/entrar", event)}
-          >
-            {copy.login}
-          </a>
-        </p>
-      )}
-    </section>
-  );
-}
-
-function Inbox() {
+export default function EmployeeNotifications() {
   const locale = useLocale();
   const copy = notificationCopy[locale];
   const [page, setPage] = useState(initial);
@@ -123,7 +93,13 @@ function Inbox() {
   }
 
   return (
-    <>
+    <section className="ui-panel mt-5" aria-labelledby="employee-notifications">
+      <h3
+        id="employee-notifications"
+        className="font-display text-3xl font-bold"
+      >
+        {copy.title}
+      </h3>
       <div className="my-5 flex flex-wrap items-center gap-3">
         <p className="mr-auto text-zinc-300">
           {copy.unread} ({page.unread})
@@ -206,6 +182,6 @@ function Inbox() {
           </Button>
         </div>
       )}
-    </>
+    </section>
   );
 }

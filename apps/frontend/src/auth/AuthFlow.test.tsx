@@ -359,6 +359,79 @@ it("opens sign-in and account from the app navigation", async () => {
   );
 });
 
+it("opens notifications inside the employee panel and keeps old links working", async () => {
+  vi.stubEnv("VITE_DATA_MODE", "api");
+  window.history.replaceState({}, "", "/empleados");
+  const fetch = vi.fn(async (url: string) => {
+    if (url === "/api/auth/session") return response(staff);
+    if (url === "/api/health")
+      return response({ status: "ok", services: { database: "up" } });
+    if (url === "/api/notifications")
+      return response({ items: [], unread: 0, next: null });
+    return response([]);
+  });
+  vi.stubGlobal("fetch", fetch);
+  render(<App />);
+
+  const notifications = await screen.findByRole("button", {
+    name: "Notificaciones",
+  });
+  expect(screen.queryByRole("link", { name: "Notificaciones" })).toBeNull();
+  expect(fetch.mock.calls.some(([url]) => url === "/api/notifications")).toBe(
+    false,
+  );
+  fireEvent.click(notifications);
+
+  expect(window.location.pathname).toBe("/empleados/notificaciones");
+  expect(notifications).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText("Panel de empleados")).toBeVisible();
+  expect(
+    await screen.findByText("Todavía no tienes notificaciones."),
+  ).toBeVisible();
+  expect(screen.getAllByRole("button", { name: "Actualizar" })).toHaveLength(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "Insumos" }));
+  expect(window.location.pathname).toBe("/empleados");
+  expect(screen.queryByRole("region", { name: "Notificaciones" })).toBeNull();
+
+  act(() => {
+    window.history.replaceState({}, "", "/notificaciones");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  expect(
+    await screen.findByRole("region", { name: "Notificaciones" }),
+  ).toBeVisible();
+  expect(screen.getByText("Panel de empleados")).toBeVisible();
+});
+
+it.each([null, customer])(
+  "protects the notifications section with the employee panel session check",
+  async (session) => {
+    vi.stubEnv("VITE_DATA_MODE", "api");
+    window.history.replaceState({}, "", "/empleados/notificaciones");
+    const fetch = vi.fn(async (url: string) => {
+      if (url === "/api/auth/session")
+        return response(session ?? {}, session ? 200 : 401);
+      if (url === "/api/health")
+        return response({ status: "ok", services: { database: "up" } });
+      return response([]);
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: session
+          ? "Esta cuenta no tiene acceso al panel de empleados."
+          : "Accede a tu cuenta",
+      }),
+    ).toBeVisible();
+    expect(fetch.mock.calls.some(([url]) => url === "/api/notifications")).toBe(
+      false,
+    );
+  },
+);
+
 it("fails closed on malformed staff context without requesting panel data", async () => {
   const fetch = vi.fn(async (_url: string) =>
     response({ ...staff, staff: { ...staff.staff, role: "superadmin" } }),

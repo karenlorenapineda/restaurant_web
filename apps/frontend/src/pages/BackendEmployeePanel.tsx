@@ -2,7 +2,7 @@ import { UserAccessManagement } from "../features/employee-panel/UserAccessManag
 import { useOptionalAuth } from "../auth/AuthProvider";
 import { EnrollEmployee } from "../features/employee-panel/EnrollEmployee";
 import { T, t, useLocale } from "../i18n";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { EmployeeCommunity } from "../features/employee-panel/EmployeeCommunity";
 import { useEmployeeSocialCopy } from "../features/employee-panel/employeeSocialCopy";
 import type { NavigationHandlers } from "../navigation";
@@ -19,10 +19,19 @@ import type { EmployeeSession } from "../mocks/employeePanel";
 import { useAuth } from "../auth/AuthProvider";
 import { useAuthCopy } from "../auth/authCopy";
 import { AuthPage } from "./AuthPage";
-import { navigateTo } from "../navigation";
+import { employeeNotificationsPath, navigateTo } from "../navigation";
+import { notificationCopy } from "../features/notificationCopy";
+
+const EmployeeNotifications = lazy(
+  () => import("../features/employee-panel/EmployeeNotifications"),
+);
+
 export function BackendEmployeePanel({
   navigate,
-}: Partial<Pick<NavigationHandlers, "navigate">>) {
+  showNotifications = false,
+}: Partial<Pick<NavigationHandlers, "navigate">> & {
+  showNotifications?: boolean;
+}) {
   const auth = useAuth();
   const copy = useAuthCopy();
   const go =
@@ -80,6 +89,7 @@ export function BackendEmployeePanel({
         }
         session={session}
         navigate={go}
+        showNotifications={showNotifications}
         onLogout={() => void auth.logout().catch(() => undefined)}
         logoutBusy={auth.busy}
       />
@@ -92,13 +102,16 @@ export function ConnectedEmployeePanel({
   session,
   onLogout,
   logoutBusy = false,
+  showNotifications = false,
 }: Pick<NavigationHandlers, "navigate"> & {
   session: EmployeeSession;
   onLogout: () => void;
   logoutBusy?: boolean;
+  showNotifications?: boolean;
 }) {
   const locale = useLocale();
   const authCopy = useAuthCopy();
+  const notifications = notificationCopy[locale];
   const [employeeRevision, setEmployeeRevision] = useState(0);
   const accountAuth = useOptionalAuth();
   const socialCopy = useEmployeeSocialCopy();
@@ -106,8 +119,8 @@ export function ConnectedEmployeePanel({
   const [profileUserId, setProfileUserId] = useState<number>();
   const {
     labels,
-    activeTab,
-    setActiveTab,
+    activeTab: panelTab,
+    setActiveTab: setPanelTab,
     data,
     sections,
     dishes,
@@ -152,6 +165,17 @@ export function ConnectedEmployeePanel({
     togglePendingRemovedIngredient,
     updateOrder,
   } = useConnectedPanel(session);
+  const activeTab = showNotifications ? "notifications" : panelTab;
+
+  function setActiveTab(tab: typeof activeTab) {
+    if (busy || tab === activeTab) return;
+    if (tab === "notifications") {
+      navigateTo(employeeNotificationsPath);
+      return;
+    }
+    setPanelTab(tab);
+    if (showNotifications) navigateTo("/empleados");
+  }
 
   return (
     <section className="min-h-screen bg-[linear-gradient(180deg,#242424_0%,#242424_48%,#242424_100%)] px-4 pb-20 pt-28 sm:px-6 lg:pt-32">
@@ -210,6 +234,11 @@ export function ConnectedEmployeePanel({
                 label={socialCopy.title}
                 onClick={() => setActiveTab("community")}
               />
+              <TabButton
+                active={showNotifications}
+                label={notifications.title}
+                onClick={() => setActiveTab("notifications")}
+              />
             </div>
             <a
               className="mt-5 block text-center text-[#e8b45f] underline"
@@ -256,22 +285,28 @@ export function ConnectedEmployeePanel({
               </p>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Button
-                variant="secondary"
-                disabled={busy || loading}
-                onClick={() => void refresh()}
-              >
-                {labels.retry}
-              </Button>
-              {loading && <p role="status">{labels.load}…</p>}
-              {saveMessage && (
-                <p role="status" className="text-green-200">
-                  {saveMessage}
-                </p>
-              )}
-            </div>
-            {error && (
+            {showNotifications ? (
+              <Suspense fallback={<p role="status">{notifications.loading}</p>}>
+                <EmployeeNotifications />
+              </Suspense>
+            ) : (
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <Button
+                  variant="secondary"
+                  disabled={busy || loading}
+                  onClick={() => void refresh()}
+                >
+                  {labels.retry}
+                </Button>
+                {loading && <p role="status">{labels.load}…</p>}
+                {saveMessage && (
+                  <p role="status" className="text-green-200">
+                    {saveMessage}
+                  </p>
+                )}
+              </div>
+            )}
+            {!showNotifications && error && (
               <p
                 role="alert"
                 className="mt-4 rounded border border-red-400/40 bg-red-950/20 p-4 text-red-200"
@@ -279,7 +314,11 @@ export function ConnectedEmployeePanel({
                 {error}
               </p>
             )}
-            <fieldset disabled={busy || loading} className="min-w-0">
+            <fieldset
+              hidden={showNotifications}
+              disabled={busy || loading}
+              className="min-w-0"
+            >
               {activeTab === "menu" && canViewMenu ? (
                 <MenuManagement
                   apiMode

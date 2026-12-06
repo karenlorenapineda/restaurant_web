@@ -15,7 +15,6 @@ import { HomePage } from "./pages/HomePage";
 import { MenuPage } from "./pages/MenuPage";
 import { OrderPage } from "./pages/OrderPage";
 import { DesignSystemPage } from "./pages/DesignSystemPage";
-const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const UserActivityPage = lazy(() =>
   import("./pages/UserActivityPage").then((module) => ({
     default: module.UserActivityPage,
@@ -125,10 +124,6 @@ function Application() {
         <LegalPage kind={page} navigate={navigate} />
       ) : page === "design-system" ? (
         <DesignSystemPage />
-      ) : page === "notifications" ? (
-        <Suspense fallback={null}>
-          <NotificationsPage navigate={navigate} />
-        </Suspense>
       ) : page === "user-activity" ? (
         <Suspense
           fallback={
@@ -145,11 +140,14 @@ function Application() {
         >
           <UserActivityPage />
         </Suspense>
-      ) : page === "employees" ? (
+      ) : page === "employees" || page === "notifications" ? (
         demoMode() ? (
           <EmployeePanelPage navigate={navigate} />
         ) : (
-          <BackendEmployeePanel navigate={navigate} />
+          <BackendEmployeePanel
+            navigate={navigate}
+            showNotifications={page === "notifications"}
+          />
         )
       ) : page === "menu" ? (
         <MenuPage navigate={navigate} />

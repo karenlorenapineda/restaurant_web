@@ -10,8 +10,6 @@ export const notificationCopy = {
     error: "No se pudieron actualizar las notificaciones.",
     loading: "Cargando notificaciones…",
     other: "Actualización",
-    signIn: "Inicia sesión para ver tus notificaciones.",
-    login: "Entrar",
     resources: {
       account: "Cuenta",
       profile: "Perfil",
@@ -45,8 +43,6 @@ export const notificationCopy = {
     error: "Could not update notifications.",
     loading: "Loading notifications…",
     other: "Update",
-    signIn: "Sign in to see your notifications.",
-    login: "Sign in",
     resources: {
       account: "Account",
       profile: "Profile",
@@ -80,8 +76,6 @@ export const notificationCopy = {
     error: "Não foi possível atualizar as notificações.",
     loading: "A carregar notificações…",
     other: "Atualização",
-    signIn: "Inicie sessão para ver as notificações.",
-    login: "Entrar",
     resources: {
       account: "Conta",
       profile: "Perfil",

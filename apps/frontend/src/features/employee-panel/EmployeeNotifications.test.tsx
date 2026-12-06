@@ -1,10 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import NotificationsPage from "./NotificationsPage";
-import { setLocale } from "../i18n";
-vi.mock("../auth/AuthProvider", () => ({
-  useAuth: () => ({ status: "authenticated", user: { id: "2" } }),
-}));
+import EmployeeNotifications from "./EmployeeNotifications";
+import { setLocale } from "../../i18n";
 afterEach(() => vi.unstubAllGlobals());
 
 it("lists personal notifications and marks an item and the remaining inbox as read", async () => {
@@ -40,7 +37,7 @@ it("lists personal notifications and marks an item and the remaining inbox as re
         },
   );
   vi.stubGlobal("fetch", fetcher);
-  render(<NotificationsPage navigate={vi.fn()} />);
+  render(<EmployeeNotifications />);
   const row = (await screen.findByText(/Nueva solicitud de amistad/)).closest(
     "li",
   )!;
