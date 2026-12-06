@@ -1,6 +1,15 @@
 name: picasso
 
 services:
+  backend-tls:
+    build:
+      context: .
+      dockerfile: infra/tls/Dockerfile
+    network_mode: none
+    volumes:
+      - backend_tls_private:/private
+      - backend_tls_public:/public
+
   database:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -42,6 +51,9 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: ${PORT:-3000}
       AUTH_TRUST_PROXY_HOPS: "1"
+      BACKEND_TLS_CERT: /etc/backend-tls/public/backend.crt
+      BACKEND_TLS_KEY: /etc/backend-tls/private/backend.key
+      NODE_EXTRA_CA_CERTS: /etc/backend-tls/public/backend.crt
       CHAT_ENCRYPTION_KEY: ${CHAT_ENCRYPTION_KEY:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_FIRST_NAME: ${ADMIN_FIRST_NAME:-Administrador}
@@ -57,13 +69,18 @@ services:
         condition: service_healthy
       migrations:
         condition: service_completed_successfully
+      backend-tls:
+        condition: service_completed_successfully
+    volumes:
+      - backend_tls_private:/etc/backend-tls/private:ro
+      - backend_tls_public:/etc/backend-tls/public:ro
     healthcheck:
       test:
         [
           "CMD",
           "node",
           "-e",
-          "fetch('http://127.0.0.1:3000/api/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))",
+          "fetch('https://127.0.0.1:' + (process.env.PORT || '3000') + '/api/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))",
         ]
       interval: 10s
       timeout: 5s
@@ -88,6 +105,7 @@ services:
       - "${HTTPS_PORT:-443}:443"
     volumes:
       - tls_certificates:/etc/nginx/certs
+      - backend_tls_public:/etc/nginx/backend-tls:ro
     networks:
       - gateway_network
 
@@ -99,3 +117,5 @@ networks:
 volumes:
   postgres_data:
   tls_certificates:
+  backend_tls_private:
+  backend_tls_public:

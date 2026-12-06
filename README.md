@@ -116,3 +116,9 @@ El enlace **Mi perfil** del panel lleva a `/cuenta`. El personal activo puede co
 ## Alcance frente a la evaluación de 42
 
 El criterio mínimo son 14 puntos de módulos completamente demostrados, además de todos los requisitos obligatorios. Este PR integra autenticación, permisos, perfiles de empleados y amistades; no declara que el proyecto entero esté listo para defensa. [Revisión y evidencia del PR](docs/REVISION_42_PR.md). La ficha de perfil sin avatar ni estado de conexión no se presenta como el módulo completo de gestión de usuarios. La asignación de roles del equipo y contribuciones individuales para la defensa continúa pendiente de confirmación del equipo.
+
+## HTTPS between gateway and backend
+
+Docker Compose generates a persistent internal backend certificate with the backend-tls initialization service. NestJS reads BACKEND_TLS_CERT and BACKEND_TLS_KEY; Nginx verifies that certificate and the backend hostname for API and Socket.IO connections. The backend health check uses HTTPS and trusts the same certificate. Only the backend mounts the private-key volume; the gateway mounts the public certificate read-only.
+
+Run `docker compose up -d --build` to apply the configuration without deleting database volumes. No additional .env values are required. The public localhost certificate is still self-signed, so browsers may continue to report an untrusted issuer. Local development outside Compose keeps HTTP when neither backend TLS variable is configured.
