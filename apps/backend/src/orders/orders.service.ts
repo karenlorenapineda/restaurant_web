@@ -3,7 +3,11 @@ import {
   BadRequestException,
   NotFoundException,
   ConflictException,
+  ServiceUnavailableException,
 } from "@nestjs/common";
+import { panelRole } from "../auth/auth-context.service";
+import { createNotification } from "../notifications/notification-events";
+import { CreateOnlineOrderDto } from "./dto/create-online-order.dto";
 import { CreateOrderDto } from "./dto/create-order.dto";
 import { PrismaService } from "../database/prisma.service";
 import { OrderStatus, Prisma } from "@prisma/client";
@@ -74,7 +78,41 @@ export class OrdersService {
     return formatOrderResponse(order);
   }
 
-  async create(restaurantId: number, dto: CreateOrderDto, employeeId?: number) {
+  create(restaurantId: number, dto: CreateOrderDto, employeeId?: number) {
+    return this.saveOrder(restaurantId, dto, employeeId);
+  }
+
+  async createOnline(dto: CreateOnlineOrderDto) {
+    const configuredId = process.env.ONLINE_ORDER_RESTAURANT_ID?.trim();
+    const id = configuredId ? Number(configuredId) : undefined;
+    if (
+      configuredId &&
+      (!/^[0-9]+$/.test(configuredId) || !id || id > 2147483647)
+    ) {
+      throw new ServiceUnavailableException("Online ordering is unavailable");
+    }
+    const restaurants = await this.prisma.restaurant.findMany({
+      where: { id, isActive: true },
+      take: 2,
+      select: { id: true },
+    });
+    if (restaurants.length !== 1)
+      throw new ServiceUnavailableException("Online ordering is unavailable");
+    const {
+      id: orderId,
+      total,
+      status,
+      orderDate,
+    } = await this.saveOrder(restaurants[0]!.id, dto, undefined, true);
+    return { id: orderId, total, status, orderDate };
+  }
+
+  private async saveOrder(
+    restaurantId: number,
+    dto: CreateOrderDto,
+    employeeId?: number,
+    online = false,
+  ) {
     if (!dto.items?.length) {
       throw new BadRequestException("Order must contain at least one item.");
     }
@@ -151,8 +189,36 @@ export class OrdersService {
       };
     });
 
-    return this.prisma.$transaction((tx) =>
-      tx.order.create({
+    if (online && total.gt("99999999.99"))
+      throw new BadRequestException("Order total exceeds the allowed amount");
+
+    return this.prisma.$transaction(async (tx) => {
+      if (online) {
+        const employees = await tx.employee.findMany({
+          where: {
+            restaurantId,
+            isActive: true,
+            restaurant: { isActive: true },
+            user: { isActive: true, deletedAt: null },
+          },
+          select: {
+            userId: true,
+            user: {
+              select: { role: { select: { systemKey: true, name: true } } },
+            },
+          },
+        });
+        const recipients = employees.filter(({ user: { role } }) =>
+          panelRole(role.systemKey, role.name),
+        );
+        if (!recipients.length)
+          throw new ServiceUnavailableException(
+            "Online ordering is unavailable",
+          );
+        for (const { userId } of recipients)
+          await createNotification(tx, userId, "order.created");
+      }
+      return tx.order.create({
         data: {
           restaurantId,
           employeeId,
@@ -186,8 +252,8 @@ export class OrdersService {
           },
           statusHistory: true,
         },
-      }),
-    );
+      });
+    });
   }
 
   async updateOrderStatus(

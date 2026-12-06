@@ -10,7 +10,7 @@ import type { NavigationHandlers } from "../navigation";
 import { addOnlineOrder } from "../onlineOrderStore";
 import type { OnlineOrder } from "../onlineOrderStore";
 import { demoMode, errorMessage, parseCop } from "../api/client";
-import { createOrder } from "../api/orders";
+import { createOnlineOrder } from "../api/orders";
 import { MenuStatus, usePublicMenu } from "../api/usePublicMenu";
 import { useIntegrationCopy } from "../integrationCopy";
 
@@ -178,11 +178,7 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
 
   function continueToPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (
-      !contact.name.trim() ||
-      !contact.phone.trim() ||
-      (fulfillment === "delivery" && !contact.address.trim())
-    ) {
+    if (!hasRequiredContact()) {
       setError(copy.requiredDetails);
       return;
     }
@@ -203,15 +199,20 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
     setError("");
   }
 
+  function hasRequiredContact() {
+    return Boolean(
+      contact.name.trim() &&
+      /^(?=(?:[^0-9]*[0-9]){6})[+0-9 ().-]{6,32}$/.test(contact.phone.trim()) &&
+      (fulfillment === "pickup" || contact.address.trim()),
+    );
+  }
+
   async function placeOrder() {
-    if (submitLock.current) return;
-    if (
-      cartLines.length === 0 ||
-      !contact.name.trim() ||
-      !contact.phone.trim() ||
-      (fulfillment === "delivery" && !contact.address.trim())
-    )
+    if (submitLock.current || cartLines.length === 0) return;
+    if (!hasRequiredContact()) {
+      setError(copy.requiredDetails);
       return;
+    }
     const name = contact.name.trim();
     const phone = contact.phone.trim();
     const address = contact.address.trim();
@@ -260,7 +261,7 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
           )
         )
           throw new Error("Invalid dish ID");
-        const saved = await createOrder({
+        const saved = await createOnlineOrder({
           type: fulfillment === "pickup" ? "takeaway" : "delivery",
           customerName: name,
           customerPhone: phone,

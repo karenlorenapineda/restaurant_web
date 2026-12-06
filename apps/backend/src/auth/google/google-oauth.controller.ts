@@ -13,7 +13,7 @@ import { Request, Response } from "express";
 import { randomBytes } from "node:crypto";
 import { PublicRoute } from "../permissions/access-policy";
 import { AuthOriginGuard } from "../guard/auth-origin.guard";
-import { ThrottleAuthentication } from "../rate-limit/auth-rate-limit.guard";
+import { ThrottleAttempts } from "../rate-limit/auth-rate-limit.guard";
 import { AuthService } from "../auth.service";
 import { AuthSessionService } from "../session/auth-session.service";
 import {
@@ -49,7 +49,7 @@ export class GoogleOAuthController {
   }
   @Post("google/start")
   @UseGuards(AuthOriginGuard)
-  @ThrottleAuthentication("oauth")
+  @ThrottleAttempts("oauth")
   @Header("Cache-Control", "no-store")
   async start(
     @Req() request: Request,

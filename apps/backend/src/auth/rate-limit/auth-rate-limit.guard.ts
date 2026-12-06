@@ -23,7 +23,7 @@ const AUTH_ACTION = "auth:rate-action";
 export interface AuthAttemptRequest extends Request {
   authReservations?: AttemptReservation[];
 }
-export const ThrottleAuthentication = (action: AuthAction) =>
+export const ThrottleAttempts = (action: AuthAction) =>
   applyDecorators(
     SetMetadata(AUTH_ACTION, action),
     UseGuards(AuthRateLimitGuard),
@@ -43,7 +43,12 @@ export class AuthRateLimitGuard implements CanActivate {
       AUTH_ACTION,
       context.getHandler(),
     );
-    if (action !== "login" && action !== "register" && action !== "oauth")
+    if (
+      action !== "login" &&
+      action !== "register" &&
+      action !== "oauth" &&
+      action !== "online-order"
+    )
       throw new Error("Missing authentication rate policy");
     try {
       request.authReservations = await this.limits.reserve(
@@ -58,7 +63,10 @@ export class AuthRateLimitGuard implements CanActivate {
       throw new HttpException(
         {
           statusCode: 429,
-          message: "Too many authentication attempts",
+          message:
+            action === "online-order"
+              ? "Too many online order attempts"
+              : "Too many authentication attempts",
           retryAfter: error.retryAfter,
         },
         HttpStatus.TOO_MANY_REQUESTS,

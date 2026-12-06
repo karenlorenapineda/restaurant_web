@@ -24,6 +24,7 @@ assert.ok(
 );
 // Isolated disposable-database test key; never a server default.
 process.env.CHAT_ENCRYPTION_KEY ??= "0123456789abcdef0123456789abcdef";
+delete process.env.ONLINE_ORDER_RESTAURANT_ID;
 const prisma = new PrismaClient();
 const backendPort = 3003,
   httpsPort = 18447;
@@ -594,7 +595,19 @@ async function main() {
     kitchen,
     foreign,
   });
+  const onlineBody = {
+    type: "delivery",
+    customerName: "Online guest",
+    customerPhone: "600123456",
+    customerAddress: "Calle de prueba 22",
+    items: [{ itemId: dish.id, quantity: 1 }],
+  };
+  await expectStatus("orders/online", undefined, 503, {
+    method: "POST",
+    body: onlineBody,
+  });
   await stopBackend();
+  process.env.ONLINE_ORDER_RESTAURANT_ID = String(a.id);
   await startBackend();
   assert.deepEqual(
     (
@@ -728,6 +741,93 @@ async function main() {
       accountEvents.some((row) => row.actionType === event),
       event,
     );
+  const validCheckout = { method: "POST", body: onlineBody };
+  const lastNotice = await prisma.notification.findFirstOrThrow({
+    orderBy: { id: "desc" },
+  });
+  const ordersBeforeOnline = await prisma.order.count();
+  for (const body of [
+    { ...onlineBody, restaurantId: b.id },
+    { ...onlineBody, employeeId: admin.employee.id },
+    { ...onlineBody, type: "dine_in" },
+    { ...onlineBody, customerAddress: "   " },
+    { ...onlineBody, customerPhone: "invalid" },
+  ]) {
+    await expectStatus("orders/online", undefined, 400, {
+      method: "POST",
+      body,
+    });
+  }
+  await expectStatus("orders/online", undefined, 403, {
+    ...validCheckout,
+    headers: { Origin: "https://foreign.example" },
+  });
+  assert.equal(await prisma.order.count(), ordersBeforeOnline);
+  assert.equal(
+    await prisma.notification.count({ where: { id: { gt: lastNotice.id } } }),
+    0,
+  );
+
+  const online = (
+    await expectStatus("orders/online", undefined, 201, validCheckout)
+  ).body;
+  assert.deepEqual(Object.keys(online).sort(), [
+    "id",
+    "orderDate",
+    "status",
+    "total",
+  ]);
+  assert.equal(online.status, "queued");
+  assert.equal(Number(online.total), 7);
+  const onlineOrder = await prisma.order.findUniqueOrThrow({
+    where: { id: online.id },
+  });
+  assert.equal(onlineOrder.restaurantId, a.id);
+  assert.equal(onlineOrder.employeeId, null);
+  const staffOrder = (
+    await expectStatus("orders/" + online.id, admin.cookie, 200)
+  ).body;
+  assert.equal(staffOrder.customerPhone, onlineBody.customerPhone);
+  assert.ok(staffOrder.tableOrLocation.includes(onlineBody.customerAddress));
+  await expectStatus("orders/" + online.id, foreign.cookie, 404);
+  await expectStatus("orders/" + online.id, customer.cookie, 403);
+
+  const deliveryNotices = (
+    await expectStatus("notifications", admin.cookie, 200)
+  ).body.items;
+  assert.ok(
+    deliveryNotices.some(
+      (item) => item.id > lastNotice.id && item.actionType === "order.created",
+    ),
+  );
+  const observed = await prisma.notification.findMany({
+    where: { id: { gt: lastNotice.id }, actionType: "order.created" },
+    select: { userId: true },
+  });
+  const enrolledEmployee = await prisma.user.findUniqueOrThrow({
+    where: { email: "new-google-staff@example.test" },
+    select: { id: true },
+  });
+  assert.deepEqual(
+    observed.map(({ userId }) => userId).sort((a, b) => a - b),
+    [admin.id, waiter.id, kitchen.id, enrolledEmployee.id].sort((a, b) => a - b),
+  );
+  await expectStatus("orders/online", customer.cookie, 201, {
+    method: "POST",
+    body: { ...onlineBody, type: "takeaway", customerAddress: undefined },
+  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await expectStatus("orders/online", undefined, 400, {
+      method: "POST",
+      body: { ...onlineBody, items: [] },
+    });
+  }
+  await expectStatus("orders/online", undefined, 429, validCheckout);
+  assert.equal(await prisma.order.count(), ordersBeforeOnline + 2);
+  console.log(
+    "PASS: online pickup and delivery, minimal receipt, staff notices, tenant isolation and checkout rate limit",
+  );
+
   const token = waiter.cookie.split("=")[1];
   await prisma.authSession.updateMany({
     where: { tokenHash: createHash("sha256").update(token).digest("hex") },
