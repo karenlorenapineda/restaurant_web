@@ -2,7 +2,6 @@ import {
   Controller,
   Get,
   Header,
-  HttpCode,
   NotFoundException,
   Param,
   ParseIntPipe,
@@ -70,17 +69,20 @@ export class NotificationsController {
   }
 
   @Patch("read-all")
-  @HttpCode(204)
   async readAll(@Req() request: AuthenticatedRequest) {
     const userId = Number((await this.auth.getSession(request.auth.userId)).id);
     await this.prisma.notification.updateMany({
       where: { userId, isRead: false },
       data: { isRead: true },
     });
+    return {
+      unread: await this.prisma.notification.count({
+        where: { userId, isRead: false },
+      }),
+    };
   }
 
   @Patch(":id/read")
-  @HttpCode(204)
   async read(
     @Req() request: AuthenticatedRequest,
     @Param("id", ParseIntPipe) id: number,
@@ -92,5 +94,10 @@ export class NotificationsController {
       data: { isRead: true },
     });
     if (!result.count) throw new NotFoundException();
+    return {
+      unread: await this.prisma.notification.count({
+        where: { userId, isRead: false },
+      }),
+    };
   }
 }

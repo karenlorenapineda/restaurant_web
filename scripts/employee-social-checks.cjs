@@ -251,15 +251,23 @@ module.exports = async function checkEmployeeSocial({
     403,
     { method: "PATCH", headers: { Origin: "https://foreign.example" } },
   );
-  await expectStatus(
-    notifications + "/" + received.id + "/read",
+  // Two tabs may mark the same notice. Both must get the same authoritative count.
+  for (let tab = 0; tab < 2; tab++) {
+    const result = await expectStatus(
+      notifications + "/" + received.id + "/read",
+      kitchen.cookie,
+      200,
+      { method: "PATCH" },
+    );
+    assert.equal(result.body.unread, kitchenInbox.unread - 1);
+  }
+  const readAll = await expectStatus(
+    notifications + "/read-all",
     kitchen.cookie,
-    204,
+    200,
     { method: "PATCH" },
   );
-  await expectStatus(notifications + "/read-all", kitchen.cookie, 204, {
-    method: "PATCH",
-  });
+  assert.equal(readAll.body.unread, 0);
   assert.equal(
     (await expectStatus(notifications, kitchen.cookie, 200)).body.unread,
     0,
@@ -311,6 +319,18 @@ module.exports = async function checkEmployeeSocial({
     method: "DELETE",
   });
   assert.equal(await prisma.friendship.count(), 0);
+  const removedNotices = await prisma.notification.count({
+    where: { actionType: "friendship.deleted" },
+  });
+  await expectStatus(pair + waiter.id, kitchen.cookie, 204, {
+    method: "DELETE",
+  });
+  assert.equal(
+    await prisma.notification.count({
+      where: { actionType: "friendship.deleted" },
+    }),
+    removedNotices,
+  );
 
   // Exercise the PostgreSQL lock with genuinely simultaneous reverse requests.
   for (let round = 0; round < 3; round++) {

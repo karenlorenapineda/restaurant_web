@@ -95,7 +95,7 @@ function Inbox() {
       } else if (action === "refresh") {
         await load(signal);
       } else {
-        await request<void>(
+        const { unread } = await request<{ unread: number }>(
           action === "all"
             ? "notifications/read-all"
             : `notifications/${action}/read`,
@@ -104,7 +104,7 @@ function Inbox() {
         if (!signal.aborted)
           setPage((current) => ({
             ...current,
-            unread: action === "all" ? 0 : Math.max(0, current.unread - 1),
+            unread,
             items: current.items.map((row) =>
               action === "all" || row.id === action
                 ? { ...row, isRead: true }

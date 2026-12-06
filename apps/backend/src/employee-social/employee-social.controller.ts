@@ -104,7 +104,6 @@ export class EmployeeSocialController {
   ) {
     return this.social.respond(user, peerId, "rejected");
   }
-  @NotifyOnSuccess("friendship.deleted")
   @Delete("friends/:userId")
   @HttpCode(204)
   remove(

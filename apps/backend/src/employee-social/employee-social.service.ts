@@ -350,8 +350,10 @@ export class EmployeeSocialService {
       const removed = await db.friendship.deleteMany({
         where: this.pair(user.userId, peerId),
       });
-      if (removed.count)
+      if (removed.count) {
+        await createNotification(db, user.userId, "friendship.deleted");
         await createNotification(db, peerId, "friendship.deleted");
+      }
     });
   }
 }

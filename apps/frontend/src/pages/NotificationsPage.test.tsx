@@ -9,7 +9,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 it("lists personal notifications and marks an item and the remaining inbox as read", async () => {
   setLocale("es");
-  const fetcher = vi.fn().mockImplementation(async (_url, options) =>
+  const fetcher = vi.fn().mockImplementation(async (url, options) =>
     options.method === "GET"
       ? {
           ok: true,
@@ -33,7 +33,11 @@ it("lists personal notifications and marks an item and the remaining inbox as re
             ],
           }),
         }
-      : { ok: true, status: 204 },
+      : {
+          ok: true,
+          status: 200,
+          json: async () => ({ unread: url.endsWith("read-all") ? 0 : 3 }),
+        },
   );
   vi.stubGlobal("fetch", fetcher);
   render(<NotificationsPage navigate={vi.fn()} />);
@@ -43,7 +47,8 @@ it("lists personal notifications and marks an item and the remaining inbox as re
   fireEvent.click(
     within(row).getByRole("button", { name: "Marcar como leída" }),
   );
-  await screen.findByText("Sin leer (1)");
+  // Another session received new notifications while this page was open.
+  await screen.findByText("Sin leer (3)");
   expect(fetcher).toHaveBeenCalledWith(
     "/api/notifications/8/read",
     expect.objectContaining({ method: "PATCH" }),

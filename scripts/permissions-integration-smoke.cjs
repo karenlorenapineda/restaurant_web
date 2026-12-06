@@ -602,7 +602,17 @@ async function main() {
     ).body.friends.map((row) => row.userId),
     [kitchen.id],
   );
-  console.log("PASS: friendships persist after restarting the backend");
+  const persistedInbox = (
+    await expectStatus("notifications", kitchen.cookie, 200)
+  ).body;
+  assert.ok(
+    persistedInbox.items.some(
+      (item) => item.actionType === "friendship.received" && item.isRead,
+    ),
+  );
+  console.log(
+    "PASS: friendships and notification read state persist after restarting the backend",
+  );
   await expectStatus("chat/send", waiter.cookie, 201, {
     method: "POST",
     body: { receiverId: kitchen.id, message: "HTTP own sender" },
