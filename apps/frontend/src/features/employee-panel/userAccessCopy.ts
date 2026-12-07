@@ -17,7 +17,7 @@ const copy = {
     details: "Datos de la cuenta",
     email: "Correo de acceso",
     emailNote:
-      "El correo identifica la cuenta de Google y no se modifica aquí.",
+      "El correo identifica la cuenta de acceso y no se modifica aquí.",
     first: "Nombre",
     last: "Apellidos",
     save: "Guardar datos",
@@ -78,7 +78,7 @@ const copy = {
     details: "Account details",
     email: "Login email",
     emailNote:
-      "The email identifies the Google account and cannot be edited here.",
+      "The email identifies the sign-in account and cannot be edited here.",
     first: "First name",
     last: "Last name",
     save: "Save details",
@@ -139,7 +139,7 @@ const copy = {
     details: "Dados da conta",
     email: "Email de acesso",
     emailNote:
-      "O email identifica a conta Google e não pode ser alterado aqui.",
+      "O email identifica a conta de acesso e não pode ser alterado aqui.",
     first: "Nome",
     last: "Apelido",
     save: "Guardar dados",

@@ -7,10 +7,10 @@ import type { PositionOption } from "../../api/employeePanel";
 const texts = {
   es: [
     "Dar acceso a un empleado",
-    "La persona debe iniciar sesión con Google antes de buscar su correo.",
-    "Correo de Google",
+    "La persona debe tener una cuenta registrada. Busca el correo con el que entra.",
+    "Correo de la cuenta",
     "Buscar cuenta",
-    "Cuenta verificada encontrada",
+    "Cuenta encontrada",
     "Nombre",
     "Apellidos",
     "Puesto",
@@ -19,16 +19,17 @@ const texts = {
     "Cocina",
     "Guardar empleado",
     "Empleado añadido. Ya puede entrar al panel al recargar la página.",
-    "No hay una cuenta Google verificada disponible con ese correo. Puede que ya tenga empleado asignado.",
+    "No hay una cuenta activa disponible con ese correo. Puede que ya tenga empleado asignado.",
     "No se pudo completar la operación. Inténtalo de nuevo.",
     "Selecciona un puesto",
+    "Correo sin verificar. Confirma con la persona que esta es su cuenta antes de dar acceso.",
   ],
   en: [
     "Give an employee access",
-    "The person must sign in with Google before you search for their email.",
-    "Google email",
+    "The person needs a registered account. Search for the email they use to sign in.",
+    "Account email",
     "Find account",
-    "Verified account found",
+    "Account found",
     "First name",
     "Last name",
     "Position",
@@ -37,16 +38,17 @@ const texts = {
     "Kitchen",
     "Save employee",
     "Employee added. They can reload the page to enter the panel.",
-    "No verified Google account is available for that email. An employee may already be assigned.",
+    "No active account is available for that email. An employee may already be assigned.",
     "The operation failed. Please try again.",
     "Select a position",
+    "This email is unverified. Confirm with the person that this is their account before granting access.",
   ],
   pt: [
     "Dar acesso a um funcionário",
-    "A pessoa deve iniciar sessão com Google antes de procurar o seu email.",
-    "Email do Google",
+    "A pessoa precisa de uma conta registada. Procure o email que usa para iniciar sessão.",
+    "Email da conta",
     "Procurar conta",
-    "Conta verificada encontrada",
+    "Conta encontrada",
     "Nome",
     "Apelido",
     "Cargo",
@@ -55,11 +57,14 @@ const texts = {
     "Cozinha",
     "Guardar funcionário",
     "Funcionário adicionado. Pode atualizar a página para entrar no painel.",
-    "Não há uma conta Google verificada disponível com esse email. Pode já ter um funcionário associado.",
+    "Não há uma conta ativa disponível com esse email. Pode já ter um funcionário associado.",
     "Não foi possível concluir a operação. Tente novamente.",
     "Selecione um cargo",
+    "Email não verificado. Confirme com a pessoa que esta é a sua conta antes de dar acesso.",
   ],
 } as const;
+type RegisteredAccount = { email: string; emailVerified: boolean };
+
 export function EnrollEmployee({
   positions,
   onSaved,
@@ -69,7 +74,7 @@ export function EnrollEmployee({
 }) {
   const copy = texts[useLocale()];
   const [email, setEmail] = useState(""),
-    [found, setFound] = useState<string>(),
+    [found, setFound] = useState<RegisteredAccount>(),
     [firstName, setFirstName] = useState(""),
     [lastName, setLastName] = useState(""),
     [positionId, setPosition] = useState(""),
@@ -84,11 +89,12 @@ export function EnrollEmployee({
     setMessage(undefined);
     try {
       if (save) {
-        if (!firstName.trim() || !lastName.trim()) throw Error("Invalid name");
+        if (!found || !firstName.trim() || !lastName.trim())
+          throw Error("Invalid employee details");
         await request("employee-social/accounts/enroll", {
           method: "POST",
           body: {
-            email: found,
+            email: found.email,
             firstName: firstName.trim(),
             lastName: lastName.trim(),
             positionId: Number(positionId),
@@ -104,11 +110,17 @@ export function EnrollEmployee({
         await onSaved();
       } else {
         setFound(undefined);
-        const account = await request<{ email: string }>(
+        const account = await request<RegisteredAccount>(
           "employee-social/accounts/find",
           { method: "POST", body: { email } },
         );
-        setFound(account.email);
+        if (
+          !account ||
+          typeof account.email !== "string" ||
+          typeof account.emailVerified !== "boolean"
+        )
+          throw new Error("Invalid account lookup response");
+        setFound(account);
       }
     } catch (error) {
       setMessage(
@@ -157,8 +169,11 @@ export function EnrollEmployee({
           }}
         >
           <p role="status">
-            {copy[4]}: {found}
+            {copy[4]}: {found.email}
           </p>
+          {!found.emailVerified && (
+            <p className="mt-2 text-sm text-amber-200">{copy[16]}</p>
+          )}
           <fieldset disabled={busy} className="my-4 grid gap-4 sm:grid-cols-2">
             <Field label={copy[5]}>
               <Input

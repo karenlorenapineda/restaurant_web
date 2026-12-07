@@ -379,7 +379,16 @@ module.exports = async function checkEmployeeSocial({
   const lookup = { method: "POST", body: { email: candidate.email } };
   for (const actor of [waiter, kitchen, customer, unknown])
     await expectStatus(root + "accounts/find", actor.cookie, 403, lookup);
-  await expectStatus(root + "accounts/find", admin.cookie, 201, lookup);
+  const googleAccount = await expectStatus(
+    root + "accounts/find",
+    admin.cookie,
+    201,
+    lookup,
+  );
+  assert.deepEqual(googleAccount.body, {
+    email: candidate.email,
+    emailVerified: true,
+  });
   await expectStatus(root + "accounts/find", admin.cookie, 400, {
     method: "POST",
     body: { email: "invalid" },

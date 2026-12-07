@@ -4,13 +4,13 @@ import { EnrollEmployee } from "./EnrollEmployee";
 import { setLocale } from "../../i18n";
 beforeEach(() => setLocale("es"));
 afterEach(() => vi.unstubAllGlobals());
-it("finds a Google account then enrolls with a role, without exposing IDs", async () => {
+it("enrolls a password account and shows when its email is unverified", async () => {
   const fetcher = vi
     .fn()
     .mockResolvedValueOnce({
       ok: true,
       status: 201,
-      json: async () => ({ email: "new@example.com" }),
+      json: async () => ({ email: "new@example.com", emailVerified: false }),
     })
     .mockResolvedValueOnce({
       ok: true,
@@ -25,11 +25,12 @@ it("finds a Google account then enrolls with a role, without exposing IDs", asyn
       onSaved={saved}
     />,
   );
-  fireEvent.change(screen.getByLabelText("Correo de Google"), {
+  fireEvent.change(screen.getByLabelText("Correo de la cuenta"), {
     target: { value: "new@example.com" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Buscar cuenta" }));
-  await screen.findByText(/Cuenta verificada encontrada/);
+  await screen.findByText(/Cuenta encontrada/);
+  expect(screen.getByText(/Correo sin verificar/)).toBeVisible();
   fireEvent.change(screen.getByLabelText("Nombre"), {
     target: { value: "Ana" },
   });
@@ -57,7 +58,7 @@ it("invalidates a found account when the email changes and handles unavailable a
     .mockResolvedValueOnce({
       ok: true,
       status: 201,
-      json: async () => ({ email: "new@example.com" }),
+      json: async () => ({ email: "new@example.com", emailVerified: true }),
     })
     .mockResolvedValueOnce({
       ok: false,
@@ -66,10 +67,11 @@ it("invalidates a found account when the email changes and handles unavailable a
     });
   vi.stubGlobal("fetch", fetcher);
   render(<EnrollEmployee positions={[]} onSaved={vi.fn()} />);
-  const input = screen.getByLabelText("Correo de Google");
+  const input = screen.getByLabelText("Correo de la cuenta");
   fireEvent.change(input, { target: { value: "new@example.com" } });
   fireEvent.click(screen.getByRole("button", { name: "Buscar cuenta" }));
-  await screen.findByText(/Cuenta verificada encontrada/);
+  await screen.findByText(/Cuenta encontrada/);
+  expect(screen.queryByText(/Correo sin verificar/)).not.toBeInTheDocument();
   fireEvent.change(input, { target: { value: "other@example.com" } });
   expect(
     screen.queryByRole("button", { name: "Guardar empleado" }),
@@ -77,7 +79,7 @@ it("invalidates a found account when the email changes and handles unavailable a
   fireEvent.click(screen.getByRole("button", { name: "Buscar cuenta" }));
   await waitFor(() =>
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "No hay una cuenta Google verificada",
+      "No hay una cuenta activa disponible",
     ),
   );
 });

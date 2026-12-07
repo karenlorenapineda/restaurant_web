@@ -35,9 +35,9 @@ Ejecutar `bash scripts/validate-employee-social.sh` con Node >=22.12, Docker y O
 
 ## Alta por correo desde administración
 
-En **Empleados → Dar acceso a un empleado**, buscar el correo exacto de una cuenta que haya iniciado sesión con Google. Solo se admiten cuentas activas verificadas con rol público y sin empleado. Completar nombre, apellidos, puesto y acceso Sala/Cocina. El restaurante se toma de la sesión del administrador y el alta del empleado y el rol es atómica. La persona debe recargar la web después. No se crean cuentas ni contraseñas y no se permite otorgar administración por este formulario; se asigna después en Cuentas y permisos.
+En **Empleados → Dar acceso a un empleado**, buscar el correo exacto de una cuenta registrada con contraseña o con Google. La cuenta debe estar activa, tener rol público y no estar vinculada a un empleado. Si el correo aparece como no verificado, administración debe confirmar la identidad de la cuenta antes de otorgar acceso. Completar nombre, apellidos, puesto y acceso Sala/Cocina. El restaurante se toma de la sesión del administrador y el alta del empleado y el rol es atómica. La persona debe recargar la web después. No se crean cuentas ni contraseñas y no se permite otorgar administración por este formulario; se asigna después en Cuentas y permisos.
 
-`POST /api/employee-social/accounts/find` recibe `{email}` y devuelve solo el correo de una cuenta elegible. `POST /api/employee-social/accounts/enroll` recibe `{email,firstName,lastName,positionId,role}`, donde role es `staff` o `kitchen`. Ambas rutas son exclusivas de administración; requieren cookie y origen válido. Se vuelve a comprobar la cuenta al guardar y se bloquean altas concurrentes de un mismo usuario. Una cuenta no elegible devuelve 404; los datos inválidos, 400.
+`POST /api/employee-social/accounts/find` recibe `{email}` y devuelve el correo y su estado de verificación (`emailVerified`) de una cuenta elegible. `POST /api/employee-social/accounts/enroll` recibe `{email,firstName,lastName,positionId,role}`, donde role es `staff` o `kitchen`. Ambas rutas son exclusivas de administración; requieren cookie y origen válido. Se vuelve a comprobar la cuenta al guardar y se bloquean altas concurrentes de un mismo usuario. Una cuenta no elegible devuelve 404; los datos inválidos, 400.
 
 ## Perfil privado propio
 

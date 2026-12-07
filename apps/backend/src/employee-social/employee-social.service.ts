@@ -61,25 +61,44 @@ export class EmployeeSocialService {
   ) {}
 
   private async eligibleAccount(db: Database, email: string) {
-    const account = await db.user.findFirst({
+    const accounts = await db.user.findMany({
       where: { email: { equals: email, mode: "insensitive" } },
-      include: { role: true, employee: true },
+      take: 2,
+      select: {
+        id: true,
+        email: true,
+        emailVerified: true,
+        isActive: true,
+        deletedAt: true,
+        passwordHash: true,
+        oauthProvider: true,
+        oauthId: true,
+        employee: { select: { id: true } },
+        role: { select: { systemKey: true } },
+      },
     });
+    const [account] = accounts;
     if (
+      accounts.length !== 1 ||
       !account ||
       !account.isActive ||
-      !account.emailVerified ||
-      account.oauthProvider !== "google" ||
-      !account.oauthId ||
+      account.deletedAt ||
       account.employee ||
-      account.role.systemKey !== "public_customer"
-    )
-      throw new NotFoundException("No eligible Google account");
+      account.role.systemKey !== "public_customer" ||
+      (!account.passwordHash &&
+        !(
+          account.emailVerified &&
+          account.oauthProvider === "google" &&
+          account.oauthId
+        ))
+    ) {
+      throw new NotFoundException("No eligible registered account");
+    }
     return account;
   }
   async findAccount(email: string) {
     const account = await this.eligibleAccount(this.prisma, email);
-    return { email: account.email };
+    return { email: account.email, emailVerified: account.emailVerified };
   }
   async enroll(user: StaffSession, data: EnrollStaffDto) {
     return this.prisma.$transaction(async (db) => {
@@ -105,7 +124,9 @@ export class EmployeeSocialService {
         throw new ForbiddenException("Active administrator required");
       const account = await this.eligibleAccount(db, data.email);
       await db.$queryRaw`SELECT user_id FROM users WHERE user_id = ${account.id} FOR UPDATE`;
-      await this.eligibleAccount(db, data.email);
+      const lockedAccount = await this.eligibleAccount(db, data.email);
+      if (lockedAccount.id !== account.id)
+        throw new ConflictException("Account changed during enrollment");
       const restaurant = await db.restaurant.findFirst({
         where: { id: user.restaurantId, isActive: true },
       });

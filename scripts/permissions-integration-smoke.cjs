@@ -965,6 +965,66 @@ async function main() {
     "PASS: repeated and concurrent recipe deletion returns one deleted row and creates one notice",
   );
 
+  const emailStaff = await account("email-staff");
+  const email = "email-staff@permissions.test";
+  const findEmail = {
+    method: "POST",
+    body: { email: "  " + email.toUpperCase() + "  " },
+  };
+  const lookupRoute = "employee-social/accounts/find";
+  const enrollRoute = "employee-social/accounts/enroll";
+  await expectStatus("employee-social/me", emailStaff.cookie, 403);
+  await expectStatus(lookupRoute, emailStaff.cookie, 403, findEmail);
+  const found = await expectStatus(lookupRoute, admin.cookie, 201, findEmail);
+  assert.deepEqual(found.body, { email, emailVerified: false });
+  await prisma.user.update({
+    where: { id: emailStaff.id },
+    data: { isActive: false },
+  });
+  await expectStatus(lookupRoute, admin.cookie, 404, findEmail);
+  await prisma.user.update({
+    where: { id: emailStaff.id },
+    data: { isActive: true, deletedAt: new Date() },
+  });
+  await expectStatus(lookupRoute, admin.cookie, 404, findEmail);
+  await prisma.user.update({
+    where: { id: emailStaff.id },
+    data: { deletedAt: null },
+  });
+  const employeeCreated = await expectStatus(enrollRoute, admin.cookie, 201, {
+    method: "POST",
+    body: {
+      email,
+      firstName: "Correo",
+      lastName: "Registrado",
+      positionId: position.id,
+      role: "kitchen",
+    },
+  });
+  assert.ok(employeeCreated.body.employeeId);
+  await expectStatus(lookupRoute, admin.cookie, 404, findEmail);
+  const login = await expectStatus("auth/login", undefined, 200, {
+    method: "POST",
+    body: { email, password },
+  });
+  const profile = await expectStatus(
+    "employee-social/me",
+    cookieOf(login),
+    200,
+  );
+  assert.equal(profile.body.firstName, "Correo");
+  assert.equal(profile.body.role, "Cocinero");
+  assert.equal(profile.body.restaurant, a.name);
+  const inbox = await expectStatus("notifications", cookieOf(login), 200);
+  assert.ok(
+    inbox.body.items.some(
+      ({ actionType }) => actionType === "employee.created",
+    ),
+  );
+  console.log(
+    "PASS: password registration, normalized lookup, enrollment and staff login using the same account",
+  );
+
   const token = waiter.cookie.split("=")[1];
   await prisma.authSession.updateMany({
     where: { tokenHash: createHash("sha256").update(token).digest("hex") },
