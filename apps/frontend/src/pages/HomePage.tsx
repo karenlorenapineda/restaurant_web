@@ -31,11 +31,13 @@ export function HomePage({ navigate, goToContact }: NavigationHandlers) {
         />
         <div className="absolute inset-0 bg-black/70 backdrop-blur-[1px]" />
         <div className="relative mx-auto max-w-5xl">
-          <div className="mx-auto mb-10 grid h-24 w-36 place-items-center rounded-sm border border-[#e8b45f]/50 bg-black/35 text-xs font-bold uppercase tracking-wide text-[#e8b45f] sm:mb-16 sm:h-28 sm:w-40 sm:text-sm">
-            <T>Espacio logo</T>
-          </div>
+          <img
+            alt="Picasso restaurante y asadero"
+            className="mx-auto mb-8 h-36 w-auto max-w-full object-contain drop-shadow-lg sm:mb-12 sm:h-48"
+            src="/images/Logotipo%20con%20fondo%20transparente.png"
+          />
           <p className="text-sm font-bold uppercase tracking-wide text-[#e8b45f] sm:text-base">
-            <T>Restaurante y asadero familiar</T>
+            <T>Picasso restaurante y asadero</T>
           </p>
           <h1 className="mt-5 font-display text-5xl font-bold leading-tight sm:mt-7 sm:text-8xl">
             <T>Buena comida, grandes momentos</T>
@@ -110,7 +112,7 @@ export function HomePage({ navigate, goToContact }: NavigationHandlers) {
       <section className="relative flex min-h-[100svh] items-center overflow-hidden bg-black px-5 py-24 sm:px-6 sm:py-32">
         <img
           alt={t("Mesa servida para reservar en familia")}
-          className="absolute inset-0 h-full w-full object-cover opacity-25"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-30 saturate-50 contrast-125"
           src="/images/Cocina.png"
         />
         <div className="relative mx-auto grid max-w-6xl gap-10 sm:gap-20 lg:grid-cols-2 lg:items-center">
@@ -134,7 +136,7 @@ export function HomePage({ navigate, goToContact }: NavigationHandlers) {
           </div>
           <img
             alt={t("Fachada del asadero familiar")}
-            className="h-72 w-full rounded-sm object-cover grayscale sm:h-[520px]"
+            className="h-72 w-full rounded-sm object-cover sepia-[.65] saturate-75 sm:h-[520px]"
             src="/images/restaurante_entrada.png"
           />
         </div>

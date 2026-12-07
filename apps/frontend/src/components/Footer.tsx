@@ -1,3 +1,4 @@
+import { RESTAURANT_WHATSAPP_URL } from "../mocks/restaurantContent";
 import { legalCopy } from "../legal/legalCopy";
 import type { NavigationHandlers } from "../navigation";
 import { T, useLocale } from "../i18n";
@@ -17,7 +18,7 @@ export function Footer({ status, statusText, navigate }: FooterProps) {
         <div>
           <p className="font-display text-xl font-bold text-white">Picasso</p>
           <p className="mt-3 text-xs">
-            <T>Restaurante y asadero familiar</T>
+            <T>Restaurante y asadero</T>
           </p>
         </div>
         <div className="grid gap-3">
@@ -35,9 +36,8 @@ export function Footer({ status, statusText, navigate }: FooterProps) {
           </a>
         </div>
         <div className="grid gap-3">
-          <span>Facebook</span>
-          <span>Instagram</span>
-          <span>WhatsApp</span>
+          <a className="transition hover:text-[#e8b45f]" href="https://www.facebook.com/picassorestauranteasadero" target="_blank" rel="noreferrer">Facebook</a>
+          <a className="transition hover:text-[#e8b45f]" href={RESTAURANT_WHATSAPP_URL} target="_blank" rel="noreferrer">WhatsApp</a>
         </div>
         <div
           aria-live="polite"
