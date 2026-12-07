@@ -50,3 +50,9 @@ La gestión administrativa se ha reunido en Empleados: seleccionar una persona a
 La sesión del personal envía `POST /api/employee-social/me/presence` cada 25 segundos mientras la aplicación está visible. Solo se marca la sesión autenticada. La presencia caduca tras 75 segundos sin actividad y se revoca al cerrar esa sesión. Varias sesiones cuentan de forma independiente. El directorio y las listas incluyen `online` solo para amistades aceptadas del mismo restaurante. No exponen marcas de tiempo ni otra información de sesión.
 
 El directorio y el perfil propio usan un avatar de iniciales generado localmente. El propio perfil se edita en `/cuenta`, también accesible desde **Equipo y amigos**.
+
+## Foto de perfil
+
+`POST /api/employee-social/me/avatar` recibe un archivo en el campo multipart `file`. Se aceptan PNG, JPEG, GIF y WebP de hasta 10 MB. `DELETE /api/employee-social/me/avatar` vuelve al avatar de iniciales. Ambas operaciones devuelven `{ avatarUrl }`. El perfil propio y el directorio incluyen también ese campo.
+
+Solo el titular puede actualizar la foto. Solo el personal activo del mismo restaurante puede verla. Las imágenes se guardan en el volumen de archivos, dentro de `uploads/avatars`. Al cambiar o quitar la foto, se retira la anterior y se registra un aviso de cambio de perfil.

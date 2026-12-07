@@ -83,7 +83,25 @@ export class OrdersService {
   }
 
   async createOnline(dto: CreateOnlineOrderDto) {
-    const configuredId = process.env.ONLINE_ORDER_RESTAURANT_ID?.trim();
+    const { id, total, status, orderDate } = await this.saveGuestOrder(
+      dto,
+      process.env.ONLINE_ORDER_RESTAURANT_ID?.trim(),
+    );
+    return { id, total, status, orderDate };
+  }
+
+  createShared(dto: CreateOrderDto) {
+    return this.saveGuestOrder(
+      dto,
+      process.env.SHARED_ORDER_RESTAURANT_ID?.trim() ||
+        process.env.ONLINE_ORDER_RESTAURANT_ID?.trim(),
+    );
+  }
+
+  private async saveGuestOrder(
+    dto: CreateOrderDto,
+    configuredId: string | undefined,
+  ) {
     const id = configuredId ? Number(configuredId) : undefined;
     if (
       configuredId &&
@@ -98,20 +116,14 @@ export class OrdersService {
     });
     if (restaurants.length !== 1)
       throw new ServiceUnavailableException("Online ordering is unavailable");
-    const {
-      id: orderId,
-      total,
-      status,
-      orderDate,
-    } = await this.saveOrder(restaurants[0]!.id, dto, undefined, true);
-    return { id: orderId, total, status, orderDate };
+    return this.saveOrder(restaurants[0]!.id, dto, undefined, true);
   }
 
   private async saveOrder(
     restaurantId: number,
     dto: CreateOrderDto,
     employeeId?: number,
-    online = false,
+    notifyStaff = false,
   ) {
     if (!dto.items?.length) {
       throw new BadRequestException("Order must contain at least one item.");
@@ -189,11 +201,11 @@ export class OrdersService {
       };
     });
 
-    if (online && total.gt("99999999.99"))
+    if (notifyStaff && total.gt("99999999.99"))
       throw new BadRequestException("Order total exceeds the allowed amount");
 
     return this.prisma.$transaction(async (tx) => {
-      if (online) {
+      if (notifyStaff) {
         const employees = await tx.employee.findMany({
           where: {
             restaurantId,

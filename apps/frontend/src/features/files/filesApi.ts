@@ -56,16 +56,28 @@ export async function listFiles(signal?: AbortSignal): Promise<StoredFile[]> {
 }
 
 // XMLHttpRequest is used because fetch cannot report upload progress.
-export function uploadFile(
+export function uploadFile<T = StoredFile>(
   file: File,
   onProgress: (percent: number) => void,
-): Promise<StoredFile> {
+  {
+    endpoint = FILES_ENDPOINT,
+    signal,
+  }: { endpoint?: string; signal?: AbortSignal } = {},
+): Promise<T> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
     const request = new XMLHttpRequest();
+    const abort = () => request.abort();
+    signal?.addEventListener("abort", abort, { once: true });
+    request.onloadend = () => signal?.removeEventListener("abort", abort);
     const form = new FormData();
     form.append("file", file);
 
-    request.open("POST", FILES_ENDPOINT);
+    request.open("POST", endpoint);
+    request.timeout = 60000;
     request.withCredentials = true;
     request.setRequestHeader("Accept", "application/json");
 
@@ -76,12 +88,17 @@ export function uploadFile(
     };
     request.onload = () => {
       if (request.status >= 200 && request.status < 300) {
-        resolve(JSON.parse(request.responseText) as StoredFile);
+        try {
+          resolve(JSON.parse(request.responseText) as T);
+        } catch (error) {
+          reject(error);
+        }
       } else {
         reject(new Error(extractMessage(request.responseText, request.status)));
       }
     };
     request.onerror = () => reject(new Error("Network error during upload"));
+    request.ontimeout = () => reject(new Error("Upload timed out"));
     request.onabort = () => reject(new Error("Upload cancelled"));
 
     request.send(form);

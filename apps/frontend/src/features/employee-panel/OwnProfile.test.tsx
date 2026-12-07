@@ -8,6 +8,7 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import { OwnProfile } from "./OwnProfile";
 import { setLocale } from "../../i18n";
+import * as filesApi from "../files/filesApi";
 const data = {
   firstName: "Ana",
   lastName: "Prueba",
@@ -21,6 +22,7 @@ const data = {
 };
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   setLocale("es");
 });
 it("edits only its own name and phone and refreshes the session", async () => {
@@ -94,4 +96,50 @@ it("does not submit whitespace-only names", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Guardar perfil" }));
   await screen.findByRole("alert");
   expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+it("uploads and removes a profile photo without discarding unsaved profile edits", async () => {
+  setLocale("es");
+  const photoUrl =
+    "/api/employee-social/profiles/1/avatar/155a57be-511e-4e8d-aade-07ad3de11111.png";
+  const send = vi
+    .spyOn(filesApi, "uploadFile")
+    .mockResolvedValue({ avatarUrl: photoUrl });
+  const fetcher = vi.fn(async (_url, options) => ({
+    ok: true,
+    status: 200,
+    json: async () =>
+      options.method === "DELETE" ? { avatarUrl: null } : data,
+  }));
+  vi.stubGlobal("fetch", fetcher);
+  const { container } = render(<OwnProfile onSaved={async () => {}} />);
+  const upload = await screen.findByLabelText("Subir foto de perfil");
+  expect(screen.getByText("AP")).toBeVisible();
+
+  fireEvent.change(upload, {
+    target: {
+      files: [new File(["pdf"], "sample.pdf", { type: "application/pdf" })],
+    },
+  });
+  expect(screen.getByRole("alert")).toHaveTextContent("Selecciona una imagen");
+  expect(send).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByLabelText("Nombre"), {
+    target: { value: "Borrador" },
+  });
+  const file = new File(["image"], "photo.png", { type: "image/png" });
+  fireEvent.change(upload, { target: { files: [file] } });
+  await screen.findByLabelText("Cambiar foto de perfil");
+  expect(send).toHaveBeenCalledWith(
+    file,
+    expect.any(Function),
+    expect.objectContaining({ endpoint: "/api/employee-social/me/avatar" }),
+  );
+  expect(container.querySelector("img")).toHaveAttribute("src", photoUrl);
+  expect(screen.getByLabelText("Nombre")).toHaveValue("Borrador");
+
+  fireEvent.click(screen.getByRole("button", { name: "Quitar foto" }));
+  await screen.findByLabelText("Subir foto de perfil");
+  expect(screen.getByText("AP")).toBeVisible();
+  expect(container.querySelector("img")).toBeNull();
 });

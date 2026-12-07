@@ -1,3 +1,5 @@
+import { Prisma, type Recipe } from "@prisma/client";
+import { createNotification } from "../notifications/notification-events";
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { CreateRecipeDto } from './dto/create-recipe.dto';
@@ -203,21 +205,17 @@ export class RecipesService {
 		});
 	}
 
-	async deleteRecipes(ids: number[]) {
-		const recipes = await this.prisma.recipe.findMany({
-			where: {
-				id: {
-					in: ids,
-				}
-			}
-		});
-		await this.prisma.recipe.deleteMany({
-			where: {
-				id: {
-					in: ids,
-				}
-			}
-		});
-		return recipes;
-	}
+  async deleteRecipes(ids: number[], userId: number) {
+    if (!ids.length) return [];
+    return this.prisma.$transaction(async (tx) => {
+      const recipes = await tx.$queryRaw<Recipe[]>`
+        DELETE FROM recipes
+        WHERE recipe_id IN (${Prisma.join(ids)})
+        RETURNING recipe_id AS id, item_id AS "itemId", ingredient_id AS "ingredientId",
+                  unit_id AS "unitId", quantity
+      `;
+      if (recipes.length) await createNotification(tx, userId, "recipe.deleted");
+      return recipes;
+    });
+  }
 }

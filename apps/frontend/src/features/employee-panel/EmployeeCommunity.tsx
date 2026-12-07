@@ -193,7 +193,7 @@ export function EmployeeCommunity({
               >
                 <span className="block font-bold text-white">
                   <span className="flex items-center gap-3">
-                    <DefaultAvatar name={person.name} />
+                    <DefaultAvatar name={person.name} src={person.avatarUrl} />
                     <span className="min-w-0 break-words">{person.name}</span>
                   </span>
                 </span>
@@ -219,7 +219,11 @@ export function EmployeeCommunity({
                   {copy.profile}
                 </p>
                 <div className="mt-3 flex items-center gap-4">
-                  <DefaultAvatar name={selected.name} large />
+                  <DefaultAvatar
+                    name={selected.name}
+                    src={selected.avatarUrl}
+                    large
+                  />
                   <h4 className="min-w-0 break-words font-display text-3xl font-bold">
                     {selected.name}
                   </h4>

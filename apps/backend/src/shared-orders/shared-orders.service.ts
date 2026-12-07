@@ -279,20 +279,17 @@ export class SharedOrdersService implements OnModuleInit, OnModuleDestroy {
     this.commit(session);
 
     try {
-      const created = await this.orders.create(
-        Number(process.env.SHARED_ORDER_RESTAURANT_ID ?? 1),
-        {
-          type: OrderType.dine_in,
-          tableId: session.tableId,
-          items: session.lines.map((line) => ({
-            itemId: line.itemId,
-            quantity: line.quantity,
-            notes: line.notes
-              ? `${line.addedByName}: ${line.notes}`
-              : line.addedByName,
-          })),
-        },
-      );
+      const created = await this.orders.createShared({
+        type: OrderType.dine_in,
+        tableId: session.tableId,
+        items: session.lines.map((line) => ({
+          itemId: line.itemId,
+          quantity: line.quantity,
+          notes: line.notes
+            ? `${line.addedByName}: ${line.notes}`
+            : line.addedByName,
+        })),
+      });
       session.status = "submitted";
       session.orderId = created.id;
       this.commit(session);

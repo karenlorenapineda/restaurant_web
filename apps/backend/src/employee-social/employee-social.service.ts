@@ -1,3 +1,5 @@
+import { FilesService } from "../files/files.service";
+import { isAvatarFilename } from "../files/files.constants";
 import { createNotification } from "../notifications/notification-events";
 import { EditOwnProfileDto } from "./own-profile.dto";
 import {
@@ -22,12 +24,23 @@ const profileSelect = {
   firstName: true,
   lastName: true,
   position: { select: { name: true } },
-  user: { select: { role: { select: { name: true, systemKey: true } } } },
+  user: {
+    select: {
+      profilePicture: true,
+      role: { select: { name: true, systemKey: true } },
+    },
+  },
 } satisfies Prisma.EmployeeSelect;
 type ProfileRow = Prisma.EmployeeGetPayload<{ select: typeof profileSelect }>;
 type Database = Prisma.TransactionClient;
 export type Relationship =
   "self" | "none" | "incoming" | "outgoing" | "friends";
+
+function avatarUrl(userId: number, filename: unknown) {
+  return isAvatarFilename(filename)
+    ? `/api/employee-social/profiles/${userId}/avatar/${filename}`
+    : null;
+}
 
 function visibleProfile(row: ProfileRow) {
   return {
@@ -36,12 +49,16 @@ function visibleProfile(row: ProfileRow) {
     name: `${row.firstName} ${row.lastName}`,
     position: row.position.name,
     role: row.user.role.name,
+    avatarUrl: avatarUrl(row.userId, row.user.profilePicture),
   };
 }
 
 @Injectable()
 export class EmployeeSocialService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly files: FilesService,
+  ) {}
 
   private async eligibleAccount(db: Database, email: string) {
     const account = await db.user.findFirst({
@@ -137,6 +154,7 @@ export class EmployeeSocialService {
         user: {
           select: {
             email: true,
+            profilePicture: true,
             role: { select: { name: true } },
             language: { select: { name: true } },
           },
@@ -155,6 +173,7 @@ export class EmployeeSocialService {
       email: employee.user.email,
       role: employee.user.role.name,
       language: employee.user.language.name,
+      avatarUrl: avatarUrl(user.userId, employee.user.profilePicture),
     };
   }
   async editOwnProfile(user: StaffSession, data: EditOwnProfileDto) {
@@ -164,6 +183,67 @@ export class EmployeeSocialService {
     });
     if (result.count !== 1) throw new NotFoundException("Employee unavailable");
     return this.ownProfile(user);
+  }
+
+  async uploadAvatar(
+    user: StaffSession,
+    file: Express.Multer.File | undefined,
+  ) {
+    const filename = await this.files.storeAvatar(file);
+    try {
+      return await this.replaceAvatar(user, filename);
+    } catch (error) {
+      await this.files.removeAvatar(filename);
+      throw error;
+    }
+  }
+
+  removeAvatar(user: StaffSession) {
+    return this.replaceAvatar(user, null);
+  }
+
+  async avatar(user: StaffSession, peerId: number, filename: string) {
+    const profile = await this.getProfile(user, peerId);
+    if (
+      !isAvatarFilename(filename) ||
+      profile.avatarUrl !== avatarUrl(peerId, filename)
+    )
+      throw new NotFoundException("Avatar not found");
+    return this.files.openAvatar(filename);
+  }
+
+  private async replaceAvatar(user: StaffSession, filename: string | null) {
+    const where = {
+      id: user.userId,
+      isActive: true,
+      employee: {
+        is: {
+          id: user.employeeId,
+          restaurantId: user.restaurantId,
+          isActive: true,
+          restaurant: { isActive: true },
+        },
+      },
+    };
+    const previous = await this.prisma.$transaction(async (db) => {
+      const account = await db.user.findFirst({
+        where,
+        select: { profilePicture: true },
+      });
+      if (!account) throw new NotFoundException("Employee unavailable");
+      if (account.profilePicture !== filename) {
+        const updated = await db.user.updateMany({
+          where: { ...where, profilePicture: account.profilePicture },
+          data: { profilePicture: filename },
+        });
+        if (updated.count !== 1)
+          throw new ConflictException("Avatar changed in another session");
+        await createNotification(db, user.userId, "profile.updated");
+      }
+      return account.profilePicture;
+    });
+    if (previous !== filename) await this.files.removeAvatar(previous);
+    return { avatarUrl: avatarUrl(user.userId, filename) };
   }
 
   async markPresent(user: StaffSession, tokenHash: string) {

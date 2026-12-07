@@ -43,8 +43,9 @@ Un temporizador (cada minuto) borra las mesas caducadas y avisa a quien siga con
 
 ## Configuración
 
-- `SHARED_ORDER_RESTAURANT_ID` (por defecto `1`): restaurante al que se asigna el pedido final. El proyecto no
-  tiene sesión real todavía; el controlador de pedidos usa el mismo valor simulado.
+- `SHARED_ORDER_RESTAURANT_ID`: restaurante que recibe el pedido y los avisos. Si está vacío, se usa
+  `ONLINE_ORDER_RESTAURANT_ID` o el único restaurante activo si tampoco se ha definido. Con varios
+  restaurantes activos se debe configurar el destino.
 - `SHARED_ORDERS_CORS_ORIGIN` (por defecto `*`, como el chat): origen permitido para los sockets.
 
 ## Limitaciones conocidas
@@ -54,7 +55,6 @@ Un temporizador (cada minuto) borra las mesas caducadas y avisa a quien siga con
 - Si alguien entra de nuevo **sin su token** (otro navegador), aparece como una persona nueva y la anterior
   queda como "desconectada" hasta que la mesa se cierre.
 - El precio mostrado es el del momento de añadir el plato; al enviar, el pedido real usa el precio vigente.
-- `AnalyticsModule`/`OrdersModule` no se modifican: `OrdersService` se registra también en este módulo.
 
 ## Cómo se ha verificado
 

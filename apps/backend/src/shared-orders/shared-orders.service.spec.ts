@@ -33,7 +33,7 @@ function setup() {
       ),
     },
   };
-  const orders = { create: jest.fn(async () => ({ id: 77 })) };
+  const orders = { createShared: jest.fn(async () => ({ id: 77 })) };
   const service = new SharedOrdersService(
     prisma as unknown as PrismaService,
     orders as unknown as OrdersService,
@@ -450,8 +450,8 @@ describe("SharedOrdersService", () => {
 
       await expect(ctx.service.submit("s2")).resolves.toBe(77);
 
-      expect(ctx.orders.create).toHaveBeenCalledTimes(1);
-      expect(ctx.orders.create).toHaveBeenCalledWith(1, {
+      expect(ctx.orders.createShared).toHaveBeenCalledTimes(1);
+      expect(ctx.orders.createShared).toHaveBeenCalledWith({
         type: "dine_in",
         tableId: 5,
         items: [
@@ -480,7 +480,7 @@ describe("SharedOrdersService", () => {
         "fulfilled",
         "rejected",
       ]);
-      expect(ctx.orders.create).toHaveBeenCalledTimes(1);
+      expect(ctx.orders.createShared).toHaveBeenCalledTimes(1);
     });
 
     it("locks the order while it is being sent", async () => {
@@ -488,7 +488,7 @@ describe("SharedOrdersService", () => {
       const { view } = await table(ctx);
       await ctx.service.addItem("s1", { itemId: 1, quantity: 1 });
       let release: (value: { id: number }) => void = () => undefined;
-      ctx.orders.create.mockReturnValueOnce(
+      ctx.orders.createShared.mockReturnValueOnce(
         new Promise((resolve) => (release = resolve)),
       );
 
@@ -505,7 +505,7 @@ describe("SharedOrdersService", () => {
       const ctx = setup();
       const { view } = await table(ctx);
       await ctx.service.addItem("s1", { itemId: 1, quantity: 1 });
-      ctx.orders.create.mockRejectedValueOnce(
+      ctx.orders.createShared.mockRejectedValueOnce(
         new BadRequestException("One or more items are invalid or unavailable"),
       );
 
@@ -521,7 +521,7 @@ describe("SharedOrdersService", () => {
       const ctx = setup();
       const { view } = await table(ctx);
       await ctx.service.addItem("s1", { itemId: 1, quantity: 1 });
-      ctx.orders.create.mockRejectedValueOnce(
+      ctx.orders.createShared.mockRejectedValueOnce(
         new Error("connection string postgres://secret"),
       );
 

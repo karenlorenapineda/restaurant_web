@@ -2,6 +2,16 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { RecipesController } from './recipes.controller';
 import { RecipesService } from './recipes.service';
 
+const staff = {
+  userId: 7,
+  employeeId: 11,
+  restaurantId: 1,
+  email: "staff@example.test",
+  name: "Test Staff",
+  roleLabel: "Admin",
+  role: "admin" as const,
+};
+
 describe('RecipesController', () => {
   let controller: RecipesController;
 
@@ -137,11 +147,11 @@ describe('RecipesController', () => {
       recipesServiceMock.deleteRecipes.mockResolvedValue(result);
 
       await expect(
-        controller.deleteRecipes({ ids: [1, 2] }),
+        controller.deleteRecipes({ ids: [1, 2] }, staff),
       ).resolves.toEqual(result);
 
       expect(recipesServiceMock.deleteRecipes).toHaveBeenCalledTimes(1);
-      expect(recipesServiceMock.deleteRecipes).toHaveBeenCalledWith([1, 2]);
+      expect(recipesServiceMock.deleteRecipes).toHaveBeenCalledWith([1, 2], staff.userId);
     });
 
     it('propagates service errors', async () => {
@@ -149,7 +159,7 @@ describe('RecipesController', () => {
       recipesServiceMock.deleteRecipes.mockRejectedValue(error);
 
       await expect(
-        controller.deleteRecipes({ ids: [1] }),
+        controller.deleteRecipes({ ids: [1] }, staff),
       ).rejects.toBe(error);
     });
   });

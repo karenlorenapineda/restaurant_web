@@ -10,7 +10,17 @@ export interface EmployeeProfile {
   role: string;
   relationship: Relationship;
   online?: boolean;
+  avatarUrl?: string | null;
 }
+export function isEmployeeAvatarUrl(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^\/api\/employee-social\/profiles\/[1-9][0-9]*\/avatar\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.(png|jpg|gif|webp)$/.test(
+      value,
+    )
+  );
+}
+
 export async function fetchEmployeeDirectory(signal?: AbortSignal) {
   const value = await request<unknown>("employee-social/directory", { signal });
   if (
@@ -28,6 +38,7 @@ export async function fetchEmployeeDirectory(signal?: AbortSignal) {
         ["self", "none", "incoming", "outgoing", "friends"].includes(
           row.relationship,
         ) &&
+        (row.avatarUrl == null || isEmployeeAvatarUrl(row.avatarUrl)) &&
         (row.online === undefined ||
           (row.relationship === "friends" && typeof row.online === "boolean")),
     )

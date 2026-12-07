@@ -115,6 +115,7 @@ module.exports = async function checkEmployeeSocial({
         "position",
         "role",
         "relationship",
+        "avatarUrl",
       ].sort(),
     );
   }
