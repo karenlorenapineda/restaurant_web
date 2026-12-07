@@ -1,5 +1,10 @@
 import { NotifyOnSuccess } from "../notifications/notification-events";
-import { AllStaff, StaffRoles } from "../auth/permissions/access-policy";
+import {
+  AllStaff,
+  CurrentStaff,
+  StaffRoles,
+  type StaffSession,
+} from "../auth/permissions/access-policy";
 import {
   Controller,
   Get,
@@ -45,9 +50,11 @@ export class RecipesController {
   }
 
   @StaffRoles("admin")
-  @NotifyOnSuccess("recipe.deleted")
   @Delete()
-  deleteRecipes(@Body() deleteRecipeData: DeleteRecipeDto) {
-    return this.recipeService.deleteRecipes(deleteRecipeData.ids);
+  deleteRecipes(
+    @Body() deleteRecipeData: DeleteRecipeDto,
+    @CurrentStaff() staff: StaffSession,
+  ) {
+    return this.recipeService.deleteRecipes(deleteRecipeData.ids, staff.userId);
   }
 }

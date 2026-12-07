@@ -1,3 +1,5 @@
+import { FileInterceptor } from "@nestjs/platform-express";
+import { MAX_FILE_SIZE_BYTES } from "../files/files.constants";
 import { NotifyOnSuccess } from "../notifications/notification-events";
 import type { Request } from "express";
 import { SESSION_COOKIE_NAME } from "../auth/session/session-cookie";
@@ -15,6 +17,10 @@ import {
   Post,
   Req,
   UnauthorizedException,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
+  Header,
 } from "@nestjs/common";
 import {
   StaffRoles,
@@ -65,6 +71,39 @@ export class EmployeeSocialController {
   ) {
     return this.social.editOwnProfile(user, data);
   }
+  @Post("me/avatar")
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: { fileSize: MAX_FILE_SIZE_BYTES, files: 1 },
+    }),
+  )
+  uploadAvatar(
+    @CurrentStaff() user: StaffSession,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return this.social.uploadAvatar(user, file);
+  }
+
+  @Delete("me/avatar")
+  removeAvatar(@CurrentStaff() user: StaffSession) {
+    return this.social.removeAvatar(user);
+  }
+
+  @Get("profiles/:userId/avatar/:filename")
+  @Header("X-Content-Type-Options", "nosniff")
+  async avatar(
+    @CurrentStaff() user: StaffSession,
+    @Param("userId", ParseIntPipe) peerId: number,
+    @Param("filename") filename: string,
+  ) {
+    const { stream, length, type } = await this.social.avatar(
+      user,
+      peerId,
+      filename,
+    );
+    return new StreamableFile(stream, { length, type });
+  }
+
   @Get("directory")
   directory(@CurrentStaff() user: StaffSession) {
     return this.social.directory(user);

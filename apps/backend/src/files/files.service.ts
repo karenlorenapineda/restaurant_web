@@ -2,13 +2,16 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  PayloadTooLargeException,
   UnsupportedMediaTypeException,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import {
   mkdir,
+  open,
   readFile,
   readdir,
   stat,
@@ -20,6 +23,9 @@ import { join } from "node:path";
 import { detectMimeType } from "./file-signature";
 import {
   ALLOWED_FILE_TYPES,
+  AVATAR_DIRECTORY,
+  isAvatarFilename,
+  MAX_FILE_SIZE_BYTES,
   MAX_FILES_PER_USER,
   UPLOAD_DIRECTORY,
 } from "./files.constants";
@@ -74,28 +80,83 @@ function normalizeOriginalName(name: string): string {
   return cleaned.length > 0 ? cleaned : "file";
 }
 
+function validateUpload(file: Express.Multer.File | undefined) {
+  if (!file?.buffer.length) {
+    throw new BadRequestException(
+      "A non-empty file is required in the 'file' field",
+    );
+  }
+  if (file.buffer.length > MAX_FILE_SIZE_BYTES) {
+    throw new PayloadTooLargeException();
+  }
+  const mimeType = detectMimeType(file.buffer);
+  if (!mimeType) {
+    throw new UnsupportedMediaTypeException(
+      "Only PNG, JPEG, GIF, WebP and PDF files are allowed",
+    );
+  }
+  return { file, mimeType };
+}
+
 @Injectable()
 export class FilesService {
+  private readonly logger = new Logger(FilesService.name);
+
+  async storeAvatar(file: Express.Multer.File | undefined): Promise<string> {
+    const { file: image, mimeType } = validateUpload(file);
+    if (mimeType === "application/pdf") {
+      throw new UnsupportedMediaTypeException("The avatar must be an image");
+    }
+    const filename = randomUUID() + ALLOWED_FILE_TYPES[mimeType];
+    await mkdir(AVATAR_DIRECTORY, { recursive: true });
+    await writeFile(join(AVATAR_DIRECTORY, filename), image.buffer, {
+      flag: "wx",
+    });
+    return filename;
+  }
+
+  async openAvatar(filename: string) {
+    if (!isAvatarFilename(filename))
+      throw new NotFoundException("Avatar not found");
+    const handle = await open(join(AVATAR_DIRECTORY, filename), "r").catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT")
+          throw new NotFoundException("Avatar not found");
+        throw error;
+      },
+    );
+    try {
+      const { size } = await handle.stat();
+      const [, extension] = filename.split(".");
+      return {
+        stream: handle.createReadStream(),
+        length: size,
+        type: extension === "jpg" ? "image/jpeg" : `image/${extension}`,
+      };
+    } catch (error) {
+      await handle.close();
+      throw error;
+    }
+  }
+
+  async removeAvatar(filename: string | null) {
+    if (!isAvatarFilename(filename)) return;
+    await unlink(join(AVATAR_DIRECTORY, filename)).catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT")
+          this.logger.warn("Could not remove a retired avatar");
+      },
+    );
+  }
+
   // `ownerId` is accepted to keep the controller signature stable, but it is
   // ignored until authentication is merged. Files are stored on disk with a
   // sidecar JSON; the `files` table is not used.
   async upload(
     _ownerId: number | undefined,
-    file: Express.Multer.File | undefined,
+    upload: Express.Multer.File | undefined,
   ): Promise<FileResponse> {
-    if (!file || file.size === 0) {
-      throw new BadRequestException(
-        "A non-empty file is required in the 'file' field",
-      );
-    }
-
-    const mimeType = detectMimeType(file.buffer);
-
-    if (!mimeType) {
-      throw new UnsupportedMediaTypeException(
-        "Only PNG, JPEG, GIF, WebP and PDF files are allowed",
-      );
-    }
+    const { file, mimeType } = validateUpload(upload);
 
     await mkdir(UPLOAD_DIRECTORY, { recursive: true });
 
@@ -171,10 +232,7 @@ export class FilesService {
     );
   }
 
-  async get(
-    _ownerId: number | undefined,
-    id: string,
-  ): Promise<FileResponse> {
+  async get(_ownerId: number | undefined, id: string): Promise<FileResponse> {
     const metadata = await readMetadata(id);
     if (!metadata) throw new NotFoundException("File not found");
 
@@ -207,10 +265,7 @@ export class FilesService {
     };
   }
 
-  async remove(
-    _ownerId: number | undefined,
-    id: string,
-  ): Promise<void> {
+  async remove(_ownerId: number | undefined, id: string): Promise<void> {
     const storedName = await this.findStoredName(id);
     if (!storedName) throw new NotFoundException("File not found");
 

@@ -1,3 +1,4 @@
+import { FilesService } from "../files/files.service";
 import {
   BadRequestException,
   ConflictException,
@@ -38,7 +39,10 @@ describe("Employee social access and friendships", () => {
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),
   };
-  const service = new EmployeeSocialService(db as unknown as PrismaService);
+  const service = new EmployeeSocialService(
+    db as unknown as PrismaService,
+    new FilesService(),
+  );
   beforeEach(() => {
     jest.resetAllMocks();
     db.$transaction.mockImplementation((action) => action(db));
@@ -56,6 +60,7 @@ describe("Employee social access and friendships", () => {
       name: "Ana 40",
       position: "Sala",
       role: "Sala",
+      avatarUrl: null,
     });
     expect(db.employee.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -1,6 +1,6 @@
 # Gestión de cuentas y permisos
 
-Administración gestiona las cuentas de empleados de su restaurante desde **Empleados**. Para incorporar a alguien, primero debe entrar con Google; después se busca su correo en **Dar acceso a un empleado** y se asigna Sala o Cocina. El correo de acceso no se reasigna desde la ficha.
+Administración gestiona las cuentas de empleados de su restaurante desde **Empleados**. Para incorporar a alguien, busca el correo de su cuenta registrada en **Dar acceso a un empleado** y asigna Sala o Cocina. Se admiten cuentas con contraseña o con Google. Si el correo figura como no verificado, confirma con la persona que esa es su cuenta antes de darle acceso. El correo de acceso no se reasigna desde la ficha.
 
 ## Operaciones
 

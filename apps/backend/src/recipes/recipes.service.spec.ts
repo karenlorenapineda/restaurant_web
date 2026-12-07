@@ -13,7 +13,6 @@ describe('RecipesService', () => {
 			findUnique: jest.fn(),
 			createMany: jest.fn(),
 			update: jest.fn(),
-			deleteMany: jest.fn(),
 		},
 		ingredient: {
 			findUnique: jest.fn(),
@@ -21,6 +20,8 @@ describe('RecipesService', () => {
 		unitOfMeasure: {
 			findUnique: jest.fn(),
 		},
+		notification: { create: jest.fn() },
+		$queryRaw: jest.fn(),
 		$transaction: jest.fn(),
 	};
 
@@ -537,51 +538,31 @@ describe('RecipesService', () => {
 		});
 	});
 
-	describe('deleteRecipes', () => {
-		it('deletes the selected recipes and returns their previous data', async () => {
-			const recipes = [
-				{ id: 1, itemId: 10 },
-				{ id: 2, itemId: 10 },
-			];
+  describe("deleteRecipes", () => {
+    it("returns the rows actually deleted and notifies the actor in the same transaction", async () => {
+      const recipes = [{ id: 1, itemId: 10 }, { id: 2, itemId: 10 }];
+      prismaMock.$queryRaw.mockResolvedValue(recipes);
+      await expect(service.deleteRecipes([1, 2], 7)).resolves.toEqual(recipes);
+      expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
+      expect(prismaMock.notification.create).toHaveBeenCalledWith({
+        data: { userId: 7, actionType: "recipe.deleted", message: "recipe.deleted" },
+      });
+    });
 
-			prismaMock.recipe.findMany.mockResolvedValue(recipes);
-			prismaMock.recipe.deleteMany.mockResolvedValue({ count: 2 });
+    it("does not notify when none of the recipes exist", async () => {
+      prismaMock.$queryRaw.mockResolvedValue([]);
+      await expect(service.deleteRecipes([99], 7)).resolves.toEqual([]);
+      expect(prismaMock.notification.create).not.toHaveBeenCalled();
+    });
 
-			await expect(service.deleteRecipes([1, 2])).resolves.toEqual(recipes);
+    it("does not create a notice when the deletion fails", async () => {
+      const error = new Error("Recipe deletion failed");
+      prismaMock.$queryRaw.mockRejectedValue(error);
+      await expect(service.deleteRecipes([1], 7)).rejects.toBe(error);
+      expect(prismaMock.notification.create).not.toHaveBeenCalled();
+    });
+  });
 
-			expect(prismaMock.recipe.findMany).toHaveBeenCalledWith({
-				where: { id: { in: [1, 2] } },
-			});
-
-			expect(prismaMock.recipe.deleteMany).toHaveBeenCalledWith({
-				where: { id: { in: [1, 2] } },
-			});
-		});
-
-		it('returns an empty array when no selected recipes exist', async () => {
-			prismaMock.recipe.findMany.mockResolvedValue([]);
-			prismaMock.recipe.deleteMany.mockResolvedValue({ count: 0 });
-
-			await expect(service.deleteRecipes([99])).resolves.toEqual([]);
-		});
-
-		it('does not delete recipes when the initial query fails', async () => {
-			const error = new Error('Database query failed');
-			prismaMock.recipe.findMany.mockRejectedValue(error);
-
-			await expect(service.deleteRecipes([1])).rejects.toBe(error);
-
-			expect(prismaMock.recipe.deleteMany).not.toHaveBeenCalled();
-		});
-
-		it('propagates deletion errors', async () => {
-			const error = new Error('Recipe deletion failed');
-			prismaMock.recipe.findMany.mockResolvedValue([{ id: 1 }]);
-			prismaMock.recipe.deleteMany.mockRejectedValue(error);
-
-			await expect(service.deleteRecipes([1])).rejects.toBe(error);
-		});
-	});
 	it('keeps dishes with the same name in separate groups', async () => {
 		prismaMock.recipe.findMany.mockResolvedValue([
 			makeRecipeRow(1, 10, 'Pizza', 'Flour', '250', 'Bake first'),

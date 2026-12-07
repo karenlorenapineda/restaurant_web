@@ -10,6 +10,6 @@
 
 Los cambios guardados de empleados, cuentas, perfiles, carta, inventario, insumos, recetas, pedidos y amistades generan avisos para quien hace la operación. Las altas de cuenta, las solicitudes y respuestas de amistad, cambios de acceso y mensajes de chat también generan avisos para la cuenta correspondiente. No se guarda texto privado de mensajes ni se notifican intentos fallidos.
 
-Los avisos al destinatario de chat, amistad y cuenta se guardan en la misma transacción que el cambio. Los avisos que confirman una acción administrativa se registran después de guardarla. Si falla solo el registro de esa confirmación, el servidor conserva la respuesta de éxito de la operación y registra el fallo para evitar reintentos de una escritura ya aplicada.
+Los avisos al destinatario de chat, amistad, cuenta y pedidos de clientes (online o de mesa compartida) se guardan en la misma transacción que el cambio. El borrado de recetas genera un aviso al administrador que lo ejecuta cuando se elimina al menos una receta. Los avisos que confirman una acción administrativa se registran después de guardarla. Si falla solo el registro de esa confirmación, el servidor conserva la respuesta de éxito de la operación y registra el fallo para evitar reintentos de una escritura ya aplicada.
 
 La prueba aislada `bash scripts/validate-employee-social.sh` cubre persistencia, aislamiento entre cuentas, paginación, lectura individual y masiva, y eventos de flujos reales.

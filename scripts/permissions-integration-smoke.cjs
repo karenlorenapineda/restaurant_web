@@ -23,6 +23,7 @@ assert.ok(
 // Isolated disposable-database test key; never a server default.
 process.env.CHAT_ENCRYPTION_KEY ??= "0123456789abcdef0123456789abcdef";
 delete process.env.ONLINE_ORDER_RESTAURANT_ID;
+delete process.env.SHARED_ORDER_RESTAURANT_ID;
 const prisma = new PrismaClient();
 const backendPort = 3003,
   httpsPort = 18447;
@@ -38,9 +39,64 @@ const {
   cookieOf,
   createTestCertificate,
 } = require("./integration-helpers.cjs");
-const { startBackend, stopBackend } = createBackend(backendPort);
+const uploads = path.join(temp, "uploads");
+const { startBackend, stopBackend } = createBackend(backendPort, () => ({
+  env: { UPLOAD_DIRECTORY: uploads },
+}));
 const api = (route, options) =>
   requestApi(base, agent, "/api/" + route, options, { contentLength: true });
+function avatarRequest(
+  route,
+  { method = "GET", cookie, bytes, origin = base } = {},
+) {
+  const boundary = "picasso-avatar-test";
+  const data =
+    bytes &&
+    Buffer.concat([
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="profile.png"\r\nContent-Type: image/png\r\n\r\n`,
+      ),
+      bytes,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      base + route,
+      {
+        method,
+        agent,
+        headers: {
+          Origin: origin,
+          ...(cookie ? { Cookie: cookie } : {}),
+          ...(data
+            ? {
+                "Content-Type": `multipart/form-data; boundary=${boundary}`,
+                "Content-Length": data.length,
+              }
+            : {}),
+        },
+      },
+      (response) => {
+        const chunks = [];
+        response.on("data", (chunk) => chunks.push(chunk));
+        response.on("error", reject);
+        response.on("end", () =>
+          resolve({
+            status: response.statusCode,
+            headers: response.headers,
+            body: Buffer.concat(chunks),
+          }),
+        );
+      },
+    );
+    req.on("error", reject);
+    req.setTimeout(10000, () =>
+      req.destroy(new Error("Avatar request timed out")),
+    );
+    req.end(data);
+  });
+}
+
 const localPassword = "A long test password 2026!";
 
 const clients = new Set(),
@@ -58,8 +114,13 @@ function event(socket, name) {
     socket.once(name, receive);
   });
 }
-async function connect(cookie, origin = base, rejected = false) {
-  const socket = io(base, {
+async function connect(
+  cookie,
+  origin = base,
+  rejected = false,
+  namespace = "",
+) {
+  const socket = io(base + namespace, {
     autoConnect: false,
     reconnection: false,
     transports: ["websocket"],
@@ -177,17 +238,20 @@ async function main() {
     if (role)
       await prisma.user.update({ where: { id }, data: { roleId: role.id } });
     let employee;
-    if (restaurant)
-      employee = await prisma.employee.create({
-        data: {
-          userId: id,
-          restaurantId: restaurant.id,
-          positionId: position.id,
-          firstName: name,
-          lastName: "Test",
-          phone: "private-phone",
-        },
+    if (restaurant) {
+      const fixture = {
+        restaurantId: restaurant.id,
+        positionId: position.id,
+        firstName: name,
+        lastName: "Test",
+        phone: "private-phone",
+      };
+      employee = await prisma.employee.upsert({
+        where: { userId: id },
+        create: { userId: id, ...fixture },
+        update: fixture,
       });
+    }
     return { id, cookie, employee };
   }
   const adminRole = await prisma.userRole.create({
@@ -208,14 +272,17 @@ async function main() {
     "Administrator must not be inferred from numeric role ID",
   );
   const a = await prisma.restaurant.create({
-      data: { name: "A", address: "A" },
-    }),
-    b = await prisma.restaurant.create({ data: { name: "B", address: "B" } });
+    data: { name: "A", address: "A" },
+  });
   const position = await prisma.employeePosition.create({
     data: { name: "Test position" },
   });
-  const admin = await account("admin-a", adminRole, a),
-    waiter = await account("waiter-a", waiterRole, a),
+  // The first signup bootstraps administration and requires a single restaurant.
+  const admin = await account("admin-a", adminRole, a);
+  const b = await prisma.restaurant.create({
+    data: { name: "B", address: "B" },
+  });
+  const waiter = await account("waiter-a", waiterRole, a),
     kitchen = await account("kitchen-a", kitchenRole, a),
     foreign = await account("admin-b", adminRole, b),
     unknown = await account("unknown-a", unknownRole, a),
@@ -479,6 +546,59 @@ async function main() {
     kitchen,
     foreign,
   });
+  const avatarEndpoint = "/api/employee-social/me/avatar";
+  const avatarPng = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDbQAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const upload = (options = {}) =>
+    avatarRequest(avatarEndpoint, {
+      method: "POST",
+      cookie: waiter.cookie,
+      bytes: avatarPng,
+      ...options,
+    });
+  assert.equal((await upload({ cookie: undefined })).status, 401);
+  assert.equal((await upload({ cookie: customer.cookie })).status, 403);
+  assert.equal(
+    (await upload({ origin: "https://foreign.example" })).status,
+    403,
+  );
+  assert.equal((await upload({ bytes: Buffer.from("%PDF-1.7") })).status, 415);
+  assert.equal((await upload({ bytes: Buffer.from("<svg/>") })).status, 415);
+  assert.equal(
+    (await upload({ bytes: Buffer.alloc(10 * 1024 * 1024 + 1) })).status,
+    413,
+  );
+  const addedAvatar = await upload();
+  assert.equal(addedAvatar.status, 201, addedAvatar.body.toString());
+  const { avatarUrl } = JSON.parse(addedAvatar.body);
+  assert.equal(
+    (await expectStatus("employee-social/me", waiter.cookie, 200)).body
+      .avatarUrl,
+    avatarUrl,
+  );
+  const visibleAvatar = (
+    await expectStatus("employee-social/directory", kitchen.cookie, 200)
+  ).body.find((person) => person.userId === waiter.id);
+  assert.equal(visibleAvatar.avatarUrl, avatarUrl);
+  assert.equal(
+    (await avatarRequest(avatarUrl, { cookie: foreign.cookie })).status,
+    404,
+  );
+  assert.equal(
+    (await avatarRequest(avatarUrl, { cookie: customer.cookie })).status,
+    403,
+  );
+  assert.equal((await avatarRequest(avatarUrl)).status, 401);
+  const sharedAvatar = await avatarRequest(avatarUrl, {
+    cookie: kitchen.cookie,
+  });
+  assert.equal(sharedAvatar.status, 200);
+  assert.equal(sharedAvatar.headers["content-type"], "image/png");
+  assert.equal(sharedAvatar.headers["cache-control"], "no-store");
+  assert.deepEqual(sharedAvatar.body, avatarPng);
+
   const onlineBody = {
     type: "delivery",
     customerName: "Online guest",
@@ -493,6 +613,49 @@ async function main() {
   await stopBackend();
   process.env.ONLINE_ORDER_RESTAURANT_ID = String(a.id);
   await startBackend();
+  assert.deepEqual(
+    (await avatarRequest(avatarUrl, { cookie: kitchen.cookie })).body,
+    avatarPng,
+  );
+  const replacements = await Promise.all([upload(), upload()]);
+  assert.ok(
+    replacements.every((response) => [201, 409].includes(response.status)),
+  );
+  assert.ok(replacements.some((response) => response.status === 201));
+  const latestAvatar = (
+    await expectStatus("employee-social/me", waiter.cookie, 200)
+  ).body.avatarUrl;
+  assert.notEqual(latestAvatar, avatarUrl);
+  assert.ok(
+    replacements.some(
+      (response) =>
+        response.status === 201 &&
+        JSON.parse(response.body).avatarUrl === latestAvatar,
+    ),
+  );
+  assert.equal(
+    (await avatarRequest(avatarUrl, { cookie: kitchen.cookie })).status,
+    404,
+  );
+  assert.deepEqual(fs.readdirSync(path.join(uploads, "avatars")), [
+    latestAvatar.split("/").at(-1),
+  ]);
+  const removal = await expectStatus(
+    "employee-social/me/avatar",
+    waiter.cookie,
+    200,
+    { method: "DELETE" },
+  );
+  assert.equal(removal.body.avatarUrl, null);
+  assert.equal(
+    (await avatarRequest(latestAvatar, { cookie: waiter.cookie })).status,
+    404,
+  );
+  assert.deepEqual(fs.readdirSync(path.join(uploads, "avatars")), []);
+  console.log(
+    "PASS: avatar upload, validation, staff isolation, persistence, concurrent replacement and removal",
+  );
+
   assert.deepEqual(
     (
       await expectStatus("employee-social/friends", waiter.cookie, 200)
@@ -712,6 +875,154 @@ async function main() {
   assert.equal(await prisma.order.count(), ordersBeforeOnline + 2);
   console.log(
     "PASS: online pickup and delivery, minimal receipt, staff notices, tenant isolation and checkout rate limit",
+  );
+
+  const lastOrderNotice = await prisma.notification.findFirstOrThrow({
+    orderBy: { id: "desc" },
+  });
+  const sharedTable = await prisma.table.create({
+    data: { tableNumber: "AV1", capacity: 4 },
+  });
+  const [tableOwner, tableGuest] = await Promise.all([
+    connect(undefined, base, false, "/shared-orders"),
+    connect(undefined, base, false, "/shared-orders"),
+  ]);
+  const tableSession = await ack(tableOwner, "create", {
+    name: "Mesa uno",
+    tableId: sharedTable.id,
+  });
+  assert.equal(tableSession.status, "ok", JSON.stringify(tableSession));
+  const tableJoined = await ack(tableGuest, "join", {
+    code: tableSession.view.code,
+    name: "Mesa dos",
+  });
+  assert.equal(tableJoined.status, "ok");
+  const tableAddition = await ack(tableGuest, "add-item", {
+    itemId: dish.id,
+    quantity: 1,
+  });
+  assert.equal(tableAddition.status, "ok");
+  const submissions = await Promise.all([
+    ack(tableOwner, "submit", {}),
+    ack(tableGuest, "submit", {}),
+  ]);
+  const shared = submissions.find((response) => response.status === "ok");
+  assert.ok(shared, JSON.stringify(submissions));
+  assert.equal(
+    await prisma.order.count({ where: { tableId: sharedTable.id } }),
+    1,
+  );
+  const tableOrder = (
+    await expectStatus("orders/" + shared.orderId, waiter.cookie, 200)
+  ).body;
+  assert.equal(tableOrder.type, "dine_in");
+  await expectStatus("orders/" + shared.orderId, foreign.cookie, 404);
+  const sharedNotices = await prisma.notification.findMany({
+    where: { id: { gt: lastOrderNotice.id }, actionType: "order.created" },
+    select: { userId: true },
+  });
+  assert.deepEqual(
+    sharedNotices.map(({ userId }) => userId).sort((a, b) => a - b),
+    [admin.id, waiter.id, kitchen.id, enrolledEmployee.id].sort(
+      (a, b) => a - b,
+    ),
+  );
+  console.log(
+    "PASS: one shared table order and one creation notice per active employee of its restaurant",
+  );
+
+  const recipe = await prisma.recipe.create({
+    data: {
+      itemId: dish.id,
+      ingredientId: ingredient.id,
+      unitId: unit.id,
+      quantity: 2,
+    },
+  });
+  const recipeDelete = { method: "DELETE", body: { ids: [recipe.id] } };
+  const noticesBeforeDelete = await prisma.notification.count({
+    where: { userId: admin.id, actionType: "recipe.deleted" },
+  });
+  const deletions = await Promise.all([
+    expectStatus("recipes", admin.cookie, 200, recipeDelete),
+    expectStatus("recipes", admin.cookie, 200, recipeDelete),
+  ]);
+  assert.deepEqual(
+    deletions.flatMap(({ body }) => body.map(({ id }) => id)),
+    [recipe.id],
+  );
+  assert.deepEqual(
+    (await expectStatus("recipes", admin.cookie, 200, recipeDelete)).body,
+    [],
+  );
+  assert.equal(
+    await prisma.notification.count({
+      where: { userId: admin.id, actionType: "recipe.deleted" },
+    }),
+    noticesBeforeDelete + 1,
+  );
+  console.log(
+    "PASS: repeated and concurrent recipe deletion returns one deleted row and creates one notice",
+  );
+
+  const emailStaff = await account("email-staff");
+  const email = "email-staff@permissions.test";
+  const findEmail = {
+    method: "POST",
+    body: { email: "  " + email.toUpperCase() + "  " },
+  };
+  const lookupRoute = "employee-social/accounts/find";
+  const enrollRoute = "employee-social/accounts/enroll";
+  await expectStatus("employee-social/me", emailStaff.cookie, 403);
+  await expectStatus(lookupRoute, emailStaff.cookie, 403, findEmail);
+  const found = await expectStatus(lookupRoute, admin.cookie, 201, findEmail);
+  assert.deepEqual(found.body, { email, emailVerified: false });
+  await prisma.user.update({
+    where: { id: emailStaff.id },
+    data: { isActive: false },
+  });
+  await expectStatus(lookupRoute, admin.cookie, 404, findEmail);
+  await prisma.user.update({
+    where: { id: emailStaff.id },
+    data: { isActive: true, deletedAt: new Date() },
+  });
+  await expectStatus(lookupRoute, admin.cookie, 404, findEmail);
+  await prisma.user.update({
+    where: { id: emailStaff.id },
+    data: { deletedAt: null },
+  });
+  const employeeCreated = await expectStatus(enrollRoute, admin.cookie, 201, {
+    method: "POST",
+    body: {
+      email,
+      firstName: "Correo",
+      lastName: "Registrado",
+      positionId: position.id,
+      role: "kitchen",
+    },
+  });
+  assert.ok(employeeCreated.body.employeeId);
+  await expectStatus(lookupRoute, admin.cookie, 404, findEmail);
+  const login = await expectStatus("auth/login", undefined, 200, {
+    method: "POST",
+    body: { email, password },
+  });
+  const profile = await expectStatus(
+    "employee-social/me",
+    cookieOf(login),
+    200,
+  );
+  assert.equal(profile.body.firstName, "Correo");
+  assert.equal(profile.body.role, "Cocinero");
+  assert.equal(profile.body.restaurant, a.name);
+  const inbox = await expectStatus("notifications", cookieOf(login), 200);
+  assert.ok(
+    inbox.body.items.some(
+      ({ actionType }) => actionType === "employee.created",
+    ),
+  );
+  console.log(
+    "PASS: password registration, normalized lookup, enrollment and staff login using the same account",
   );
 
   const token = waiter.cookie.split("=")[1];

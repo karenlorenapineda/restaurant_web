@@ -40,7 +40,7 @@ describe("SharedOrdersGateway over real sockets", () => {
       .overrideProvider(PrismaService)
       .useValue(prisma)
       .overrideProvider(OrdersService)
-      .useValue({ create: createOrder })
+      .useValue({ createShared: createOrder })
       .compile();
     app = moduleRef.createNestApplication();
     await app.listen(0, "127.0.0.1");
@@ -258,7 +258,7 @@ describe("SharedOrdersGateway over real sockets", () => {
 
     expect([a.status, b.status].sort()).toEqual(["error", "ok"]);
     expect(createOrder).toHaveBeenCalledTimes(1);
-    expect(createOrder).toHaveBeenCalledWith(1, {
+    expect(createOrder).toHaveBeenCalledWith({
       type: "dine_in",
       tableId: 5,
       items: [{ itemId: 1, quantity: 1, notes: "Ana: sin gambas" }],
