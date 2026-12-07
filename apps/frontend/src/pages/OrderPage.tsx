@@ -374,9 +374,9 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
           <ol className="grid grid-cols-3 gap-2">
             {ORDER_STEPS.map((item, index) => (
               <li key={item}>
-                <Button
+                <button
                   aria-current={step === item ? "step" : undefined}
-                  className={`w-full border-b-2 px-1 pb-4 text-left text-sm font-semibold ${step === item ? "border-[#e8b45f] text-[#e8b45f]" : "border-transparent text-zinc-400"}`}
+                  className={`w-full border-b-2 bg-transparent px-1 pb-4 text-left text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e8b45f] ${step === item ? "border-[#e8b45f] text-[#e8b45f]" : "border-transparent text-zinc-300"} disabled:cursor-not-allowed`}
                   disabled={index > ORDER_STEPS.indexOf(step)}
                   onClick={() => goToStep(item)}
                   type="button"
@@ -385,7 +385,7 @@ export function OrderPage({ navigate }: Pick<NavigationHandlers, "navigate">) {
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   {copy.steps[index]}
-                </Button>
+                </button>
               </li>
             ))}
           </ol>

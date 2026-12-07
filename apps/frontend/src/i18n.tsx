@@ -14,8 +14,9 @@ const storageKey = "picasso-locale";
 const enByEs: Record<string, string> = {
   "Navegacion principal": "Main navigation",
   "Abrir menu de navegacion": "Open navigation menu",
-  "Restaurante y asadero": "Restaurant and grill",
   "Restaurante y asadero familiar": "Family restaurant and grill",
+  "Restaurante y asadero": "Restaurant and grill",
+  "Picasso restaurante y asadero": "Picasso restaurant and grill",
   CONTACTO: "CONTACT",
   EMPLEADOS: "EMPLOYEES",
   Contacto: "Contact",
@@ -145,6 +146,7 @@ const esByEn: Record<string, string> = {
   "Address to be confirmed": "Dirección por confirmar",
   Hours: "Horario",
   "Opening hours to be confirmed": "Horario por confirmar",
+  "Mon-Fri: 06:00-14:30 | Sat: 06:00-15:00 | Sun: Closed": "Lunes a viernes: 6:00-14:30 | S\u00e1bado: 6:00-15:00 | Domingo: cerrado",
   Reservations: "Reservas",
   "Phone to be confirmed": "Teléfono por confirmar",
   "Location to be confirmed": "Ubicación por confirmar",

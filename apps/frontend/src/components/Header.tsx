@@ -30,9 +30,11 @@ export function Header({ navigate, goToContact }: NavigationHandlers) {
             navigate("/", event);
           }}
         >
-          <span className="grid h-10 w-14 place-items-center rounded-sm border border-white/30 bg-black/20 text-[10px] font-bold uppercase tracking-[0.08em] text-white sm:h-12 sm:w-16 sm:text-[11px] sm:tracking-[0.18em]">
-            Logo
-          </span>
+          <img
+            alt=""
+            className="h-10 w-14 object-contain sm:h-12 sm:w-16"
+            src="/images/Logotipo%20con%20fondo%20transparente.png"
+          />
           <span>
             <span className="block font-display text-xl font-bold leading-none tracking-[0.035em] sm:text-2xl sm:tracking-[0.08em]">
               Picasso
