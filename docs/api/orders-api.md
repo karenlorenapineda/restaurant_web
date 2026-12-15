@@ -172,6 +172,10 @@ Change the status (200). Returns the record and history, omitting orderDetails.
 }
 ```
 
+## DELETE /api/orders/10
+
+Permanently deletes a cancelled order and its linked records (204). Requires an administrator from the order's restaurant. Returns 404 for an order outside that restaurant or an unknown ID, and 409 for an order that is not cancelled. Deletion does not restore stock.
+
 ## Statuses
 
 | Current | Next |

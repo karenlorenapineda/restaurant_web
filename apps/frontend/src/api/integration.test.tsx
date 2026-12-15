@@ -429,6 +429,93 @@ describe("backend integration", () => {
       "queued",
     );
   });
+  it("lets kitchen staff mark a preparing order as ready", async () => {
+    const fetch = panelFetch();
+    const base = fetch.getMockImplementation()!;
+    let status = "preparing";
+    fetch.mockImplementation(async (url: string, options?: RequestInit) => {
+      if (url === "/api/orders")
+        return response([
+          {
+            id: 50,
+            customer: "Ana",
+            status,
+            items: [],
+            tableOrLocation: "Para llevar",
+            total: "$25.000 COP",
+          },
+        ]);
+      if (url === "/api/orders/50/status" && options?.method === "PATCH") {
+        ({ status } = JSON.parse(options.body as string));
+        return response({ id: 50, status });
+      }
+      return base(url, options);
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <BackendEmployeePanel session={{ ...fixtureSession, role: "cocina" }} />,
+    );
+    await screen.findByText("Pizza API");
+    fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Marcar como listo" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Estado" })).toHaveValue(
+        "ready",
+      ),
+    );
+  });
+
+  it("lets an administrator permanently delete a cancelled order after confirmation", async () => {
+    const fetch = panelFetch();
+    const base = fetch.getMockImplementation()!;
+    let deleted = false;
+    fetch.mockImplementation(async (url: string, options?: RequestInit) => {
+      if (url === "/api/orders")
+        return response(
+          deleted
+            ? []
+            : [
+                {
+                  id: 50,
+                  customer: "Ana",
+                  status: "cancelled",
+                  items: [],
+                  tableOrLocation: "Para llevar",
+                  total: "$25.000 COP",
+                },
+              ],
+        );
+      if (url === "/api/orders/50" && options?.method === "DELETE") {
+        deleted = true;
+        return response(undefined, 204);
+      }
+      return base(url, options);
+    });
+    const confirm = vi
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    vi.stubGlobal("fetch", fetch);
+    render(<BackendEmployeePanel />);
+    await screen.findByText("Pizza API");
+    fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
+    const remove = await screen.findByRole("button", {
+      name: "Borrar pedido definitivamente",
+    });
+    fireEvent.click(remove);
+    expect(
+      fetch.mock.calls.some(([, options]) => options?.method === "DELETE"),
+    ).toBe(false);
+    fireEvent.click(remove);
+    await waitFor(() =>
+      expect(screen.queryByText("Ana")).not.toBeInTheDocument(),
+    );
+    expect(deleted).toBe(true);
+    confirm.mockRestore();
+  });
+
   it("uses the authenticated role view and keeps stock read-only for service staff", async () => {
     const fetch = panelFetch();
     vi.stubGlobal("fetch", fetch);

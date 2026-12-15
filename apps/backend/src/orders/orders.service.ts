@@ -27,6 +27,28 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async deleteCancelledOrder(id: number, restaurantId: number) {
+    await this.prisma.$transaction(async (tx) => {
+      const [order] = await tx.$queryRaw<{ status: OrderStatus }[]>`
+        SELECT status FROM orders
+        WHERE order_id = ${id} AND restaurant_id = ${restaurantId}
+        FOR UPDATE
+      `;
+      if (!order) throw new NotFoundException(`Order with ID ${id} not found`);
+      if (order.status !== OrderStatus.cancelled)
+        throw new ConflictException("Only cancelled orders can be deleted");
+
+      await tx.orderDetailModification.deleteMany({
+        where: { orderDetail: { orderId: id } },
+      });
+      await tx.orderDetail.deleteMany({ where: { orderId: id } });
+      await tx.orderStatusHistory.deleteMany({ where: { orderId: id } });
+      await tx.payment.deleteMany({ where: { orderId: id } });
+      await tx.bill.deleteMany({ where: { orderId: id } });
+      await tx.order.delete({ where: { id, restaurantId } });
+    });
+  }
+
   async getOrders(restaurantId: number) {
     const orders = await this.prisma.order.findMany({
       where: { restaurantId },

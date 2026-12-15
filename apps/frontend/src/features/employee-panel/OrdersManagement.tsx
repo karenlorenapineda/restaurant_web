@@ -5,6 +5,7 @@ import { useIntegrationCopy } from "../../integrationCopy";
 import { T, t, useLocale } from "../../i18n";
 import { isOnlineOrder } from "../../onlineOrderStore";
 import type { FormEvent } from "react";
+import { Button } from "../../components/ui/controls";
 
 import type { RecipeSupply } from "../../data/menu";
 import type { EditableDish } from "../../menuStore";
@@ -50,6 +51,7 @@ export function OrdersManagement({
   onCancelPending,
   onConfirmPending,
   onDelete,
+  onRemoveCancelled,
   onSelect,
   onTogglePendingRemovedIngredient,
   onToggleRemovedIngredient,
@@ -70,6 +72,7 @@ export function OrdersManagement({
   onCancelPending: () => void;
   onConfirmPending: () => void;
   onDelete: (orderId: number) => void;
+  onRemoveCancelled?: (orderId: number) => void;
   onSelect: (orderId: number) => void;
   onTogglePendingRemovedIngredient: (
     dish: EditableDish,
@@ -265,6 +268,17 @@ export function OrdersManagement({
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
+              {apiMode &&
+                !isPendingOrder &&
+                selectedOrder.status === "preparing" && (
+                  <Button
+                    onClick={() =>
+                      onUpdate(selectedOrder.id, "status", "ready")
+                    }
+                  >
+                    {t("Marcar como listo")}
+                  </Button>
+                )}
               <select
                 aria-label={t("Estado")}
                 disabled={
@@ -301,6 +315,23 @@ export function OrdersManagement({
                   </option>
                 ))}
               </select>
+              {!isPendingOrder &&
+                selectedOrder.status === "cancelled" &&
+                onRemoveCancelled && (
+                  <Button
+                    variant="danger"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          t("¿Borrar definitivamente este pedido cancelado?"),
+                        )
+                      )
+                        onRemoveCancelled(selectedOrder.id);
+                    }}
+                  >
+                    {t("Borrar pedido definitivamente")}
+                  </Button>
+                )}
               {isPendingOrder ? (
                 <>
                   <button

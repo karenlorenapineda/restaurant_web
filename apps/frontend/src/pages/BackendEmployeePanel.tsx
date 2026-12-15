@@ -158,6 +158,7 @@ export function ConnectedEmployeePanel({
     updatePendingOrderDishQuantity,
     togglePendingRemovedIngredient,
     updateOrder,
+    removeCancelledOrder,
     saveTable,
   } = useConnectedPanel(session);
   const activeTab = showNotifications ? "notifications" : panelTab;
@@ -429,6 +430,7 @@ export function ConnectedEmployeePanel({
                   onCancelPending={cancelPendingOrder}
                   onConfirmPending={confirmPendingOrder}
                   onDelete={(id) => updateOrder(id, "status", "cancelled")}
+                  onRemoveCancelled={isAdmin ? removeCancelledOrder : undefined}
                   onSelect={setSelectedOrderId}
                   onTogglePendingRemovedIngredient={
                     togglePendingRemovedIngredient

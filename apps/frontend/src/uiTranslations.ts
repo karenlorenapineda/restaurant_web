@@ -1,4 +1,13 @@
 export const uiTranslations: Record<string, { en: string; pt: string }> = {
+  "Marcar como listo": { en: "Mark as ready", pt: "Marcar como pronto" },
+  "Borrar pedido definitivamente": {
+    en: "Permanently delete order",
+    pt: "Eliminar pedido definitivamente",
+  },
+  "¿Borrar definitivamente este pedido cancelado?": {
+    en: "Permanently delete this cancelled order?",
+    pt: "Eliminar definitivamente este pedido cancelado?",
+  },
   "Gestionar mesas": { en: "Manage tables", pt: "Gerir mesas" },
   "Mesa que quieres editar": { en: "Table to edit", pt: "Mesa a editar" },
   "Añadir mesa": { en: "Add table", pt: "Adicionar mesa" },

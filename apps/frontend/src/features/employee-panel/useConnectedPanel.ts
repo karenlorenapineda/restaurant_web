@@ -2,7 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorMessage, parseCop, request } from "../../api/client";
 import { emptyPanelData, fetchPanelData } from "../../api/employeePanel";
 import type { PanelData } from "../../api/employeePanel";
-import { createOrder, transitions, updateOrderStatus } from "../../api/orders";
+import {
+  createOrder,
+  deleteCancelledOrder,
+  transitions,
+  updateOrderStatus,
+} from "../../api/orders";
 import type { ApiOrderStatus, CreateOrder } from "../../api/orders";
 import type { EditableDish } from "../../menuStore";
 import { flattenMenu, getEditableDishKey } from "../../menuStore";
@@ -696,6 +701,24 @@ export function useConnectedPanel(session: EmployeeSession) {
     void mutate(() => updateOrderStatus(id, value as ApiOrderStatus));
   }
 
+  function removeCancelledOrder(id: number) {
+    if (
+      !isAdmin ||
+      orders.find((order) => order.id === id)?.status !== "cancelled"
+    )
+      return;
+    void mutate(
+      () => deleteCancelledOrder(id),
+      () => {
+        setData((current) => ({
+          ...current,
+          orders: current.orders.filter((order) => order.id !== id),
+        }));
+        setSelectedOrderId((selected) => (selected === id ? null : selected));
+      },
+    );
+  }
+
   async function saveTable(tableNumber: string, capacity: number, id?: number) {
     if (!isAdmin) return false;
     return mutate(() =>
@@ -764,6 +787,7 @@ export function useConnectedPanel(session: EmployeeSession) {
     updatePendingOrderDishQuantity,
     togglePendingRemovedIngredient,
     updateOrder,
+    removeCancelledOrder,
     saveTable,
   };
 }

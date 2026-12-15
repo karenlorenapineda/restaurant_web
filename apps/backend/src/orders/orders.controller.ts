@@ -5,6 +5,8 @@ import {
   Post,
   Body,
   Patch,
+  Delete,
+  HttpCode,
   Param,
   ParseIntPipe,
   UseGuards,
@@ -67,5 +69,16 @@ export class OrdersController {
       dto.status,
       user.restaurantId,
     );
+  }
+
+  @StaffRoles("admin")
+  @NotifyOnSuccess("order.deleted")
+  @Delete(":id")
+  @HttpCode(204)
+  deleteCancelledOrder(
+    @Param("id", ParseIntPipe) id: number,
+    @CurrentUser() user: UserSessionPayload,
+  ) {
+    return this.ordersService.deleteCancelledOrder(id, user.restaurantId);
   }
 }
