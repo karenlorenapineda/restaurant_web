@@ -591,6 +591,7 @@ describe("backend integration", () => {
       target: { value: "limon" },
     });
     expect(screen.getByText("Página 1 / 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
     fireEvent.change(screen.getByLabelText("Precio mínimo (COP)"), {
       target: { value: "3000.5" },
     });
@@ -642,6 +643,7 @@ describe("backend integration", () => {
     fireEvent.change(screen.getByLabelText("Buscar platos"), {
       target: { value: "limon" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
     fireEvent.change(screen.getByLabelText("Disponibilidad"), {
       target: { value: "unavailable" },
     });

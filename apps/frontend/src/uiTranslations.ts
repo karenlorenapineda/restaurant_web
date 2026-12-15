@@ -19,6 +19,14 @@ export const uiTranslations: Record<string, { en: string; pt: string }> = {
     en: "Name or description",
     pt: "Nome ou descrição",
   },
+  "Más filtros": {
+    en: "More filters",
+    pt: "Mais filtros",
+  },
+  "Ocultar filtros": {
+    en: "Hide filters",
+    pt: "Ocultar filtros",
+  },
   "Todas las categorías": {
     en: "All categories",
     pt: "Todas as categorias",

@@ -26,6 +26,25 @@ function Harness({ items = dishes }: { items?: EditableDish[] }) {
   );
 }
 afterEach(() => setLocale("es"));
+it("keeps advanced filters collapsed initially and preserves them when toggled", () => {
+  render(<Harness />);
+  expect(
+    screen.getByRole("searchbox", { name: "Buscar platos" }),
+  ).toBeVisible();
+  const toggle = screen.getByRole("button", { name: "Más filtros" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByLabelText("Disponibilidad")).not.toBeInTheDocument();
+  fireEvent.click(toggle);
+  fireEvent.change(screen.getByLabelText("Disponibilidad"), {
+    target: { value: "unavailable" },
+  });
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Ocultar filtros" }));
+  expect(screen.queryByLabelText("Disponibilidad")).not.toBeInTheDocument();
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  fireEvent.click(toggle);
+  expect(screen.getByLabelText("Disponibilidad")).toHaveValue("unavailable");
+});
 it.each([
   ["Buscar platos", "Plato 13", ""],
   ["Filtrar por categoría", "Entradas", ""],
@@ -38,6 +57,8 @@ it.each([
   "resets pagination when changing and restoring %s",
   (label, value, initial) => {
     render(<Harness />);
+    if (label !== "Buscar platos")
+      fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
     fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
     expect(screen.getByText("Página 2 / 3")).toBeInTheDocument();
 
@@ -67,6 +88,7 @@ it("keeps the clamped page after deleted dishes are replaced", () => {
 });
 it("paginates, resets on filters, validates prices, clears and clamps after deletion", () => {
   const view = render(<Harness />);
+  fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
   expect(screen.getAllByRole("listitem")).toHaveLength(6);
   fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
   expect(screen.getByText("Página 2 / 3")).toBeInTheDocument();
@@ -94,6 +116,7 @@ it("switches all search labels immediately while retaining entered text", () => 
   });
   act(() => setLocale("en"));
   expect(screen.getByLabelText("Search dishes")).toHaveValue("limon");
+  fireEvent.click(screen.getByRole("button", { name: "More filters" }));
   expect(
     screen.getByRole("button", { name: "Clear filters" }),
   ).toBeInTheDocument();

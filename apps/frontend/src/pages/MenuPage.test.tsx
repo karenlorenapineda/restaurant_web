@@ -71,6 +71,7 @@ describe("MenuPage", () => {
       screen.queryByRole("img", { name: "Unavailable starter" }),
     ).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
     fireEvent.change(screen.getByLabelText("Filtrar por categoría"), {
       target: { value: "Mains" },
     });
