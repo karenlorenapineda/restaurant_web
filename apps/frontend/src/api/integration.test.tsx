@@ -386,6 +386,25 @@ describe("backend integration", () => {
       minimumStock: 2,
     });
   });
+  it("keeps validation errors in the section where the edit was made", async () => {
+    vi.stubGlobal("fetch", panelFetch());
+    render(<BackendEmployeePanel />);
+    await screen.findByText("Pizza API");
+    fireEvent.click(screen.getByRole("button", { name: "Insumos" }));
+    await screen.findByDisplayValue("Harina");
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Stock" }), {
+      target: { value: "-1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    const message = (await screen.findByRole("alert")).textContent;
+    expect(message).toContain("Invalid quantity");
+
+    fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Insumos" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(message!);
+    expect(screen.getByRole("spinbutton", { name: "Stock" })).toHaveValue(-1);
+  });
   it("offers only legal transitions and preserves the displayed order on a 409", async () => {
     vi.stubGlobal("fetch", panelFetch(409));
     render(<BackendEmployeePanel />);

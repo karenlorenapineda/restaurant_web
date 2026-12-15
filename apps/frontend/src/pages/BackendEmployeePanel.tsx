@@ -71,29 +71,22 @@ export function BackendEmployeePanel({
     roleLabel: staff.roleLabel,
   };
   return (
-    <>
-      {auth.error && (
-        <p role="alert" className="mx-auto max-w-5xl px-5 pt-28 text-red-300">
-          {copy.logoutError}
-        </p>
-      )}
-      <ConnectedEmployeePanel
-        key={
-          auth.user.id +
-          ":" +
-          staff.employeeId +
-          ":" +
-          staff.restaurantId +
-          ":" +
-          staff.role
-        }
-        session={session}
-        navigate={go}
-        showNotifications={showNotifications}
-        onLogout={() => void auth.logout().catch(() => undefined)}
-        logoutBusy={auth.busy}
-      />
-    </>
+    <ConnectedEmployeePanel
+      key={
+        auth.user.id +
+        ":" +
+        staff.employeeId +
+        ":" +
+        staff.restaurantId +
+        ":" +
+        staff.role
+      }
+      session={session}
+      navigate={go}
+      showNotifications={showNotifications}
+      onLogout={auth.logout}
+      logoutBusy={auth.busy}
+    />
   );
 }
 // Exported for isolated integration tests; all app routes use BackendEmployeePanel above.
@@ -105,7 +98,7 @@ export function ConnectedEmployeePanel({
   showNotifications = false,
 }: Pick<NavigationHandlers, "navigate"> & {
   session: EmployeeSession;
-  onLogout: () => void;
+  onLogout: () => void | Promise<void>;
   logoutBusy?: boolean;
   showNotifications?: boolean;
 }) {
@@ -166,6 +159,16 @@ export function ConnectedEmployeePanel({
     updateOrder,
   } = useConnectedPanel(session);
   const activeTab = showNotifications ? "notifications" : panelTab;
+  const [logoutErrorTab, setLogoutErrorTab] = useState<typeof activeTab>();
+
+  async function logout() {
+    setLogoutErrorTab(undefined);
+    try {
+      await onLogout();
+    } catch {
+      setLogoutErrorTab(activeTab);
+    }
+  }
 
   function setActiveTab(tab: typeof activeTab) {
     if (busy || tab === activeTab) return;
@@ -263,7 +266,7 @@ export function ConnectedEmployeePanel({
               ) : null}
               <button
                 className="rounded-sm border border-white/15 bg-black/15 px-4 py-3 text-sm font-bold uppercase tracking-[0.1em] text-zinc-300 transition hover:bg-white/10"
-                onClick={onLogout}
+                onClick={() => void logout()}
                 disabled={busy || logoutBusy}
                 type="button"
               >
@@ -305,6 +308,11 @@ export function ConnectedEmployeePanel({
                   </p>
                 )}
               </div>
+            )}
+            {logoutErrorTab === activeTab && (
+              <p role="alert" className="mt-4 text-red-200">
+                {authCopy.logoutError}
+              </p>
             )}
             {!showNotifications && error && (
               <p
