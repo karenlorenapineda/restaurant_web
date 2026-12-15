@@ -33,7 +33,7 @@ You need Docker Engine or Docker Desktop with the Compose v2 plugin, OpenSSL for
    docker compose logs migrations backend gateway
    ```
 
-5. On a fresh database, register the intended administrator first at `/registro`. The first account becomes administrator and receives an employee record. Open `/empleados` to configure the catalog and staff. Create an available dish before trying an order and configure a table before testing a shared order. Use the [administrator guide](docs/ADMIN_INICIAL.md) for an installation that already contains accounts.
+5. On a fresh database, register the intended administrator first at `/registro`. The first account becomes administrator and receives an employee record. Open `/empleados` to configure the catalog and staff. The initial menu includes mango juice, a starter, and a main dish. Configure a table before testing a shared order. Use the [administrator guide](docs/ADMIN_INICIAL.md) for an installation that already contains accounts.
 6. Google sign-in is optional. Configure the three `GOOGLE_OAUTH_*` values together and register the exact HTTPS callback at Google's end, including any custom port. When several restaurants are active, configure `ONLINE_ORDER_RESTAURANT_ID` and review the optional `SHARED_ORDER_RESTAURANT_ID`. See the [Google OAuth guide](docs/OAUTH_GOOGLE.md).
 
 Use `docker compose down` to stop the stack and retain its data volumes.
