@@ -1,54 +1,54 @@
-# Integración del frontend y backend
+# Frontend and backend integration
 
-## 1. Actualizar la rama
+## 1. Update the branch
 
-Se incorporó `origin/main` (incluida la PR #13) a `chore/frontend_basic_design` mediante el merge `8f831ab`. Se conservaron el portugués, el sistema de diseño y las pantallas de demostración. El único conflicto fue el README, resuelto conservando instrucciones de ambos lados y corrigiendo el arranque local.
+Merge `8f831ab` brought `origin/main`, including PR #13, into `chore/frontend_basic_design`. It retained Portuguese, the design system, and the demo screens. The README was the only conflict. The resolution kept instructions from both sides and corrected local startup.
 
-Las especificaciones recibidas están en `docs/api/`. Se han contrastado con los controladores, DTO y servicios, porque GET y POST no devuelven el mismo formato.
+The supplied specifications are in `docs/api/`. They were checked against controllers, DTOs, and services because GET and POST return different formats.
 
-## 2. Separar la API de las pantallas
+## 2. Separate API access from screens
 
-- `src/api/client.ts`: peticiones JSON, errores HTTP, abortado/tiempo límite, validación de respuestas y conversión de importes COP.
-- `src/api/menu.ts` y `usePublicMenu.tsx`: consulta de carta, estados de carga/error y actualización después de cambios.
-- `src/api/orders.ts`: creación de pedidos y transiciones válidas.
-- `src/api/recipes.ts`: validación de recetas agrupadas y sus identificadores.
+- `src/api/client.ts`: JSON requests, HTTP errors, cancellation and timeouts, response validation, and COP amount conversion.
+- `src/api/menu.ts` and `usePublicMenu.tsx`: menu reads, loading and error states, and refresh after changes.
+- `src/api/orders.ts`: order creation and valid status transitions.
+- `src/api/recipes.ts`: validation for grouped recipes and their IDs.
 
-Las URLs HTTP son relativas (`/api/...`); Vite y Nginx las reenvían al backend. Socket.IO usa `/socket.io`, sin el prefijo `/api`.
+HTTP URLs are relative (`/api/...`) and Vite and Nginx forward them to the backend. Socket.IO uses `/socket.io`.
 
-## 3. Conectar los flujos
+## 3. Connect the workflows
 
-| Pantalla             | Fuente y escrituras                                                                                |
+| Screen | Data source and writes |
 | -------------------- | -------------------------------------------------------------------------------------------------- |
-| Inicio y carta       | GET `/menu`; utiliza imágenes y galería guardadas; muestra hasta tres platos disponibles en inicio |
-| Pedido online        | GET `/menu`, POST `/orders`; toma ID y total del servidor                                          |
-| Platos               | GET `/menu/management`, `/categories`; POST/PATCH/DELETE `/menu`                                   |
-| Insumos e inventario | GET/POST/PATCH/DELETE de cada módulo; unidades desde `/units`                                      |
-| Pedidos internos     | GET `/orders`, POST `/orders`, PATCH `/orders/:id/status`; permite exclusiones por `recipeId`      |
-| Recetas              | GET/POST/PATCH/DELETE `/recipes`; edición de cantidades y unidades                                 |
-| Empleados            | GET/POST/PATCH `/employees`; activar/desactivar por sus rutas específicas                          |
-| Chat interno         | GET historial + Socket.IO `join`, `sendMessage`, `newMessage`                                      |
+| Home and menu | GET `/menu` uses saved images and gallery settings and shows up to three available dishes on the home page |
+| Online order | GET `/menu`, POST `/orders`, and the server supplies the ID and total |
+| Dishes | GET `/menu/management`, `/categories` and POST/PATCH/DELETE `/menu` |
+| Supplies and inventory | GET/POST/PATCH/DELETE for each module, with units from `/units` |
+| Internal orders | GET `/orders`, POST `/orders`, PATCH `/orders/:id/status`, with exclusions by `recipeId` |
+| Recipes | GET/POST/PATCH/DELETE `/recipes`, with quantity and unit editing |
+| Employees | GET/POST/PATCH `/employees` and dedicated activation and deactivation routes |
+| Staff chat | GET history and Socket.IO `join`, `sendMessage`, and `newMessage` |
 
-El panel conectado recupera el diseño original: selector de vistas admin/sala/cocina, barra lateral, métricas de platos, formularios, tablero y conversaciones. Reutiliza `MenuManagement`, `SuppliesManagement`, `EmployeesManagement`, `OrdersManagement` y `ChatManagement`; la conexión se concentra en `useConnectedPanel` y `api/employeePanel.ts`. Las vistas de sala/cocina mantienen sus opciones y campos de consulta. En modo API la identidad y la vista proceden de `/auth/session`; el selector permanece solo en la demostración de datos locales. Los endpoints comprueban sesión, rol y restaurante en el servidor; ver [política de permisos](AUTENTICACION.md#permisos-http-y-websocket).
+The connected panel restores the original design, including the administrator, front-of-house, and kitchen views, sidebar, dish metrics, forms, board, and conversations. It reuses `MenuManagement`, `SuppliesManagement`, `EmployeesManagement`, `OrdersManagement`, and `ChatManagement`. `useConnectedPanel` and `api/employeePanel.ts` handle connectivity. The front-of-house and kitchen views retain their options and read fields. In API mode, identity and view come from `/auth/session`. The selector is available only in the local data demo. Endpoints check the session, role, and restaurant on the server. See the [permissions policy](AUTENTICACION.md#http-and-websocket-permissions).
 
-Los formularios conservan Button, Input, Select, Field y Panel. Las escrituras tienen botón Guardar; no se envía una petición por cada tecla. Los botones se bloquean durante el envío. Después del éxito se vuelve a consultar el servidor. Si falla la escritura, se conserva el formulario y se muestra el error. Si la escritura funciona pero falla la actualización de la lista, se indica expresamente que no debe repetirse el envío.
+Forms retain Button, Input, Select, Field, and Panel. **Save** submits changes and buttons are disabled while the request runs. A successful write refreshes data from the server. If the write fails, the form retains the input and displays the error. If the write succeeds but the list refresh fails, the UI tells the user to avoid submitting again.
 
-El backend calcula precios y totales y descuenta ingredientes al pasar de `queued` a `preparing`. El frontend no envía totales ni actualiza stock por su cuenta. Se muestran los cinco estados reales, sin saltos: `queued → preparing → ready → completed`, con cancelación desde estados no terminales. Un conflicto 409 se muestra sin simular una transición correcta.
+The backend calculates prices and totals and deducts ingredients when an order moves from `queued` to `preparing`. The frontend sends neither totals nor stock updates. It shows the five actual states without skipping steps: `queued → preparing → ready → completed`, with cancellation from nonterminal states. It displays 409 conflicts without treating the transition as successful.
 
-No se guardan pedidos reales en localStorage. Solo se confirma el pedido tras una respuesta válida del servidor. La selección de idioma sigue siendo local. El pago online sigue pendiente: el flujo conectado permite revisar y enviar un pedido, sin mostrar ni recopilar tarjetas.
+Real orders are confirmed only after a valid server response and are never stored in localStorage. Language selection stays local. Online payment is pending. The connected flow reviews and submits orders without displaying or collecting card details.
 
-## 4. Ajuste mínimo del backend
+## 4. Minimal backend changes
 
-GET `/api/menu` ahora filtra platos no disponibles y devuelve `image`, `available`, `featured` y `showImage` junto con los campos anteriores. La interfaz ya no utiliza `featured`: se conserva en la API por compatibilidad. Los demás campos permiten mostrar la configuración guardada en inicio/carta y no permitir elegir platos que el servidor rechazará. No se exponen las recetas internas en esa respuesta. Se actualizó su test; no se cambió el esquema ni las migraciones.
+GET `/api/menu` filters unavailable dishes and returns `image`, `available`, `featured`, and `showImage` alongside the previous fields. The API retains `featured` for compatibility, although the UI no longer uses it. The other fields let the home page and menu display saved settings and prevent selection of dishes the server would reject. The response omits internal recipes. The test was updated without schema or migration changes.
 
-Para alimentar los formularios originales, GET `/employees` añade `userId`, `firstName`, `lastName`, `positionId` y `restaurantId`; GET `/menu/management` añade `categoryId`; GET `/supplies` e `/inventory` añaden `unitId`. Se mantienen los campos previos y no se cambian modelos ni migraciones. El chat utiliza `userId` del directorio de empleados, nunca su `id` de empleado.
+To support the original forms, GET `/employees` adds `userId`, `firstName`, `lastName`, `positionId`, and `restaurantId`. GET `/menu/management` adds `categoryId`, and GET `/supplies` and `/inventory` add `unitId`. Existing fields, models, and migrations stay the same. Chat uses the employee directory's `userId`.
 
-En gestión, los costes formateados de GET (`const`, nombre literal de la API) se convierten a números antes del PATCH. Las categorías y unidades se seleccionan por ID. Si nombres/abreviaturas están duplicados, se exige elegir explícitamente en lugar de adivinar el ID.
+Management converts formatted GET costs (`const`, the literal API key) to numbers before PATCH. Categories and units are selected by ID. Duplicate names or abbreviations require an explicit choice.
 
-## 5. Arranque con una base nueva y aislada
+## 5. Start with a new isolated database
 
-**La base que estaba ejecutándose contiene tablas antiguas y no se ha modificado.** No ejecutar `migrate reset`, ni aplicar el nuevo historial encima sin preparar una migración de sus datos.
+**The existing database contains legacy tables and was left untouched.** Avoid running `migrate reset` or applying the new migration history until you have prepared a migration for its data.
 
-Para probar sin tocarla, en Ubuntu/WSL, desde el repositorio y con Node >=22.12:
+To test independently, run from the repository in Ubuntu/WSL with Node >=22.12:
 
 ```bash
 npm ci
@@ -60,87 +60,87 @@ docker run -d --name picasso-integration-test \
   -v picasso_integration_data:/var/lib/postgresql/data postgres:17-alpine
 ```
 
-Si ese contenedor ya existe, no repetir `docker run`: usar `docker start picasso-integration-test` si está detenido. Esperar a que esté preparado:
+If the container already exists, use `docker start picasso-integration-test` if it is stopped. Wait for it to be ready:
 
 ```bash
 docker exec picasso-integration-test pg_isready -U picasso
 ```
 
-Preparar únicamente esa base:
+Prepare only that database:
 
 ```bash
 export DATABASE_URL='postgresql://picasso:local_test_only@localhost:55433/picasso_integration'
 npx prisma generate --schema apps/backend/prisma/schema.prisma
 npx prisma migrate deploy --schema apps/backend/prisma/schema.prisma
-INTEGRATION_TEST_PASSWORD="<contraseña local de 12-128 caracteres>" node scripts/seed-integration.cjs
+INTEGRATION_TEST_PASSWORD="<local password of 12–128 characters>" node scripts/seed-integration.cjs
 PORT=3001 npm run start:dev --workspace @picasso/backend
 ```
 
-En otra terminal:
+In another terminal:
 
 ```bash
 BACKEND_PROXY_TARGET=http://localhost:3001 npm run dev --workspace @picasso/frontend -- --port 5175
 ```
 
-Abrir `http://localhost:5175` y `http://localhost:5175/empleados`. El seed imprime los IDs de prueba para chat, puesto y mesa. Solo funciona sobre la base llamada `picasso_integration`, no borra registros y puede repetirse. Las credenciales anteriores son exclusivamente para esa base de prueba.
+Open `http://localhost:5175` and `http://localhost:5175/empleados`. The seed prints test IDs for chat, a position, and a table. It runs only on `picasso_integration`, preserves existing records, and can be repeated. The credentials above are for that test database only.
 
-La base de prueba usa el volumen independiente `picasso_integration_data`: detener el contenedor conserva sus registros y las rutas de sus fotos. No usarlo para datos reales. Los servicios Docker originales permanecen independientes. Después de reiniciar el ordenador hay que arrancar también el backend y Vite con los comandos anteriores; los archivos locales se sirven desde Vite mientras está ejecutándose.
+The test database uses the separate `picasso_integration_data` volume. Stopping the container preserves records and photo paths. Use it only for test data. The original Docker services remain separate. After rebooting, start the backend and Vite again with the commands above. Vite serves local files while it runs.
 
-Las imágenes de `apps/frontend/public/images` se referencian mediante `/images/Nombre.png`, respetando mayúsculas y minúsculas. No usar rutas del disco ni incluir `public/` en la URL. En modo API, cada plato necesita su `imageUrl` y la marca de galería correspondiente; tener una foto en el disco no crea un plato en la base de datos.
+Reference images in `apps/frontend/public/images` with paths such as `/images/Nombre.png`, preserving case. Exclude disk paths and `public/` from URLs. In API mode, each dish needs its `imageUrl` and gallery setting. A photo on disk does not create a dish in the database.
 
-Para el backend normal, el proxy sigue apuntando por defecto a `localhost:3000`. La puesta en marcha con datos antiguos requiere primero una migración de datos revisada y una copia de seguridad. El frontend nuevo debe usarse junto con el backend actualizado, no con la imagen Docker antigua.
+The proxy still defaults to `localhost:3000` for the regular backend. Starting with legacy data requires a reviewed data migration and a backup. Run the new frontend with the updated backend image.
 
-## 6. Modo de demostración y despliegue
+## 6. Demo mode and deployment
 
-El modo por defecto consulta APIs. Para explorar las pantallas antiguas sin backend, arrancar Vite con `VITE_DATA_MODE=demo`. No se activa automáticamente si falla la red: un error real nunca se disimula con datos de ejemplo.
+The default mode calls the APIs. To explore the older screens without a backend, start Vite with `VITE_DATA_MODE=demo`. Network failures surface as errors instead of falling back to sample data.
 
-El panel conectado usa la sesión real también en producción. Los permisos se comprueban en HTTP y WebSocket, incluso si se manipula el frontend. `VITE_ENABLE_DEV_PANEL` solo conserva su función en las vistas de demostración local; no concede permisos del backend.
+The connected panel also uses real sessions in production. HTTP and WebSocket permissions are checked on the server. `VITE_ENABLE_DEV_PANEL` applies only to local demo views and grants no backend permissions.
 
-El widget público de chat de demostración no se muestra en modo API: el backend actual solo soporta conversaciones entre usuarios existentes, sin invitados. El chat interno conserva el directorio y las conversaciones originales. El emisor procede de la sesión autenticada; se selecciona únicamente el destinatario del directorio de empleados. La petición utiliza IDs de usuario, no IDs de empleado. Tras una reconexión vuelve a ejecutar `join` y recuperar historial, evitando duplicados por ID.
+API mode hides the public demo chat widget because the backend only supports conversations between existing users. Staff chat keeps the original directory and conversations. The sender comes from the authenticated session, and the user selects only the recipient. Requests use user IDs. On reconnect, the client runs `join` again, fetches history, and deduplicates messages by ID.
 
-## 7. Límites que debe resolver el equipo de backend
+## 7. Backend limitations and follow-up
 
-- Autenticación y permisos por rol/restaurante integrados: los pedidos usan empleado/restaurante de la sesión, sin identidad temporal. Los límites y el flujo de Google OAuth están integrados; queda configurar la aplicación real de Google; ver [autenticación](AUTENTICACION.md).
-- Catálogo y gestión de usuarios pendientes del módulo de autenticación. Los puestos se consultan con GET `/api/employees/positions`. Crear empleado requiere `userId` existente y un puesto seleccionado del catálogo. La UI no inventa usuarios ni permite editar emails o roles con endpoints inexistentes.
-- GET de empleados ahora devuelve nombre y apellidos separados, además del nombre completo. PATCH recibe esos campos sin dividir nombres compuestos. La API no admite vaciar un teléfono guardado; el formulario lo indica como error y conserva los datos.
-- Los cambios de receta existentes se envían con el plato. Altas y bajas de ingredientes usan peticiones separadas: si alguna falla tras guardar el plato, se informa del resultado parcial y se recargan los datos para evitar repetir altas inadvertidamente.
-- GET `/api/tables` devuelve mesas existentes con número y capacidad. En pedidos en local se selecciona una mesa del catálogo; no se introducen IDs manualmente. Un catálogo vacío impide confirmar pedidos en local. El modelo actual de mesas es global y no incorpora asociación por restaurante.
-- Edición de platos o cantidades de pedidos ya enviados y devolución de stock al cancelar después de preparar no están implementadas en la API. La UI no las simula.
-- No existe clave de idempotencia para crear pedidos. Se bloquea el doble clic, pero ante una interrupción de red hay que comprobar el panel antes de reenviar.
-- Migrar los registros antiguos sin perderlos. Las pruebas sobre una base vacía no validan la migración de la base anterior.
-- Las descripciones nuevas y los mensajes escritos por usuarios se muestran como contenido; no se traducen automáticamente.
-- Analytics #12 no está incluido en `main` y no forma parte de esta integración.
+- Authentication and role and restaurant permissions are integrated. Orders take the employee and restaurant from the session. Rate limits and the Google OAuth flow are integrated and need a real Google application configured. See [authentication](AUTENTICACION.md).
+- The user catalog and management depend on the authentication module. Get positions with GET `/api/employees/positions`. Creating an employee requires an existing `userId` and a position from the catalog. The UI does not create users or edit emails or roles through nonexistent endpoints.
+- Employee GET now returns separate first and last names in addition to the full name. PATCH receives those fields without splitting compound names. Clearing a saved phone number is unsupported, so the form displays an error and keeps the data.
+- Existing recipe changes are sent with the dish. Ingredient additions and removals use separate requests. If one fails after saving the dish, the UI reports the partial result and reloads the data to avoid accidental duplicates.
+- GET `/api/tables` returns existing table numbers and capacities. Dine-in orders require a table selected from the catalog. An empty catalog prevents confirmation. The table model is global and has no restaurant association.
+- The API does not support editing dishes or quantities on submitted orders or restoring stock when cancelling after preparation. The UI does not simulate these operations.
+- Order creation has no idempotency key. The UI blocks double clicks. After a network interruption, check the panel before resubmitting.
+- Migrate legacy records without losing them. Tests on an empty database do not validate migration from the old database.
+- New descriptions and user messages are displayed as entered and are not translated automatically.
+- Analytics #12 was outside this integration and was not in `main`.
 
-## Búsqueda e idiomas en el modo conectado
+## Search and languages in connected mode
 
-La carta y la gestión de platos comparten búsqueda por texto, categoría, rango de precios COP, ordenación y paginación. La búsqueda se realiza en el navegador sobre los datos recibidos de la API; no añade endpoints ni paginación en el servidor. El panel permite además filtrar disponibilidad. La carta pública solo muestra platos disponibles.
+The public menu and dish management share text search, category and COP price range filters, sorting, and pagination. The browser searches API data locally, with no new endpoints or server-side pagination. The panel also filters availability. The public menu lists only available dishes.
 
-Los controles y mensajes siguen el idioma seleccionado (español, inglés o portugués). Cambiar de idioma conserva filtros y borradores. Los identificadores de categorías, unidades, ingredientes y platos se mantienen como valores de las peticiones aunque cambien las etiquetas visibles.
+Controls and messages follow the selected language (Spanish, English, or Portuguese). Switching languages preserves filters and drafts. Requests keep the same category, unit, ingredient, and dish IDs regardless of display label.
 
-## 8. Comprobaciones
+## 8. Checks
 
 ```bash
 npm run build
 npm run test:ci
 ```
 
-Prueba real HTTP y Socket.IO sobre **una base `picasso_integration` recién creada y migrada, antes de ejecutar el seed**:
+Run the live HTTP and Socket.IO test on a **freshly created and migrated `picasso_integration` database before seeding**:
 
 ```bash
 DATABASE_URL='postgresql://picasso:local_test_only@localhost:55433/picasso_integration' \
   node scripts/integration-smoke.cjs
 ```
 
-El script comprueba que estén libres los puertos 3001 y 5175, inicia un backend temporal y Vite en modo API y detiene ambos al acabar. Las peticiones HTTP y WebSocket pasan por el proxy de Vite. Comprueba CRUD, totales decimales, stock ante concurrencia, estados, desactivación de platos con historial, recetas, creación/edición de empleados, catálogos de puestos/mesas e historial/entrega de chat. Reinicia el backend y verifica persistencia y entrega de chat tras reconectar. No debe ejecutarse contra la base del proyecto ni una base de producción.
+The script checks ports 3001 and 5175, starts a temporary backend and API-mode Vite, and stops both afterward. HTTP and WebSocket requests go through Vite's proxy. It checks CRUD, decimal totals, concurrent stock changes, statuses, disabling dishes with history, recipes, employee creation and editing, position and table catalogs, and chat history and delivery. It restarts the backend and checks persistence and delivery after reconnect. Use an isolated test database.
 
-Esta prueba usa servicios y PostgreSQL reales, pero no abre un navegador ni valida visualmente la interfaz. Resultados de la ejecución: [validación de integración](VALIDACION_INTEGRACION.md).
+This test uses real services and PostgreSQL. It does not open a browser or visually validate the interface. See the [integration validation results](VALIDACION_INTEGRACION.md).
 
-## Despliegue y datos antiguos
+## Deployment and legacy data
 
-El arranque Docker aplica las migraciones mediante un servicio previo al backend. La migración de la carta antigua se ha verificado sobre una copia aislada; la base original sigue intacta. Procedimiento y evidencias: [despliegue y migración](DESPLIEGUE_Y_MIGRACION.md).
+Docker runs migrations in a service before starting the backend. Legacy menu migration was checked on an isolated copy, and the original database remains intact. See the [deployment and migration procedure](DESPLIEGUE_Y_MIGRACION.md).
 
-La prueba de integración original utiliza ahora sesiones persistentes de fixture exclusivamente dentro de su base desechable, en lugar de la antigua identidad fija. El chat no envía `senderId`. El registro y las cookies de navegador se validan en `auth-integration-smoke.cjs`; los permisos y WebSocket con TLS se validan en `permissions-integration-smoke.cjs`. Para el seed interactivo, proporcionar `INTEGRATION_TEST_PASSWORD` y acceder por HTTPS con `one@integration.local` o `two@integration.local`; solo actualiza esas cuentas de prueba dentro de `picasso_integration`.
+The original integration test now uses persistent fixture sessions within its disposable database instead of a fixed identity. Chat sends no `senderId`. `auth-integration-smoke.cjs` validates registration and browser cookies, and `permissions-integration-smoke.cjs` validates permissions and WebSocket over TLS. For interactive seeding, set `INTEGRATION_TEST_PASSWORD` and sign in over HTTPS as `one@integration.local` or `two@integration.local`. The seed updates only those test accounts within `picasso_integration`.
 
-Registro y login utilizan ahora cuotas compartidas en PostgreSQL y pueden devolver 429 con `Retry-After`. El frontend muestra la espera sin repetir automáticamente la petición. La migración `20261107210000_add_auth_rate_limits` debe aplicarse junto con el backend actualizado. Compose mantiene el backend privado detrás de Nginx, que sobrescribe las cabeceras de origen; el desarrollo directo no confía en ellas. Ver [límites de acceso](AUTENTICACION.md#límites-de-acceso).
+Registration and login now use shared PostgreSQL counters and can return 429 with `Retry-After`. The frontend displays the wait and does not retry automatically. Apply migration `20261107210000_add_auth_rate_limits` with the updated backend. Compose keeps the backend private behind Nginx, which overwrites origin headers. Direct development does not trust them. See [rate limits](AUTENTICACION.md#rate-limits).
 
-Google utiliza la sesión del proyecto y el mismo control de permisos. Se habilita en ejecución al configurar el cliente web; instrucciones y pruebas: [Google OAuth](OAUTH_GOOGLE.md).
+Google uses the project's session and permission checks. Configuring the web client enables it at runtime. See [Google OAuth](OAUTH_GOOGLE.md) for instructions and tests.

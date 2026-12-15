@@ -1,48 +1,48 @@
-# Autenticación
+# Authentication
 
-Registro y acceso con contraseña o [Google](OAUTH_GOOGLE.md). El frontend usa `/entrar`, `/registro` y `/cuenta` en ES/EN/PT. La sesión se confirma en el servidor; el panel exige personal y restaurante activos.
+Register and sign in with a password or [Google](OAUTH_GOOGLE.md). The frontend uses `/entrar`, `/registro`, and `/cuenta` in Spanish, English, and Portuguese. The server verifies the session. The employee panel requires active staff and an active restaurant.
 
-## Rutas
+## Routes
 
-| Ruta                      | Resultado                                        |
+| Route | Result |
 | ------------------------- | ------------------------------------------------ |
-| `POST /api/auth/register` | Cuenta pública y sesión; devuelve `id` y `email` |
-| `POST /api/auth/login`    | Verifica credenciales y crea una sesión nueva    |
-| `GET /api/auth/session`   | Identidad y contexto del propio empleado         |
-| `GET /api/auth/me`        | Usuario actual; 401 si la sesión no es válida    |
-| `POST /api/auth/logout`   | Revoca la sesión y elimina la cookie; 204        |
+| `POST /api/auth/register` | Creates an account and session, returning `id` and `email` |
+| `POST /api/auth/login` | Verifies credentials and creates a new session |
+| `GET /api/auth/session` | Current employee identity and context |
+| `GET /api/auth/me` | Current user, or 401 if the session is invalid |
+| `POST /api/auth/logout` | Revokes the session and removes the cookie (204) |
 
-El correo se normaliza y la contraseña de registro tiene entre 12 y 128 caracteres. El registro no acepta rol ni restaurante. En una base sin cuentas, la primera cuenta creada recibe administración y una ficha de empleado automáticamente; las posteriores reciben el rol público. La comprobación y el alta se ejecutan en una transacción con bloqueo para evitar dos administradores iniciales simultáneos. Las contraseñas usan scrypt y sal aleatoria; PostgreSQL guarda únicamente el hash SHA-256 del token de sesión. La cookie `picasso_session` dura siete días y usa HttpOnly, Secure, SameSite=Lax y Path=/, sin Domain: el navegador necesita HTTPS. No se guardan credenciales en localStorage.
+Registration normalizes the email and requires a password between 12 and 128 characters. The request accepts neither a role nor a restaurant. The first account in a database without accounts automatically receives administrator access and an employee record. Later accounts get the public role. The check and creation run in a locked transaction to prevent concurrent initial administrators. Passwords use scrypt and a random salt. PostgreSQL stores only the SHA-256 hash of the session token. The `picasso_session` cookie lasts seven days and uses HttpOnly, Secure, SameSite=Lax, and Path=/, with no Domain. The browser requires HTTPS. Credentials are not stored in localStorage.
 
-Registro, login y logout validan el origen. Las sesiones persisten tras reiniciar y se revocan al cerrar sesión o bloquear la cuenta. Las migraciones son aditivas; los duplicados de correo o identidad OAuth deben resolverse antes de aplicarlas, sin fusionar cuentas automáticamente.
+Registration, login, and logout validate the origin. Sessions persist after restart and are revoked on logout or account blocking. Migrations are additive. Resolve duplicate emails or OAuth identities before applying them. Accounts are never merged automatically.
 
-## Permisos HTTP y WebSocket
+## HTTP and WebSocket permissions
 
-`AccessPolicyGuard` cierra las rutas sin política explícita. Salud, carta pública y autenticación declaran sus excepciones. El servidor obtiene rol, empleado y restaurante de la sesión, valida el origen de las mutaciones y evita caché de respuestas internas.
+`AccessPolicyGuard` blocks routes without an explicit policy. Health, the public menu, and authentication declare exceptions. The server reads the role, employee, and restaurant from the session, validates the origin of writes, and prevents caching internal responses.
 
-Administración gestiona cuentas y catálogo; Sala crea pedidos; Cocina consulta y cambia los estados permitidos. El chat requiere personal activo del mismo restaurante. Los informes y el canal `/analytics` requieren administración y limitan los datos al restaurante de la sesión, comprobando también la revocación antes de entregar eventos.
+Administrators manage accounts and the catalog. Front-of-house staff create orders. Kitchen staff view orders and apply permitted transitions. Chat requires active staff at the same restaurant. Reports and the `/analytics` channel require administrator access, limit data to the session's restaurant, and check revocation before delivering events.
 
-Ver [gestión de permisos](PERMISOS_AVANZADOS.md), [administrador inicial](ADMIN_INICIAL.md) y [perfiles y amistades](api/employee-social-api.md).
+See [permission management](PERMISOS_AVANZADOS.md), [initial administrator](ADMIN_INICIAL.md), and [profiles and friendships](api/employee-social-api.md).
 
-## Límites de acceso
+## Rate limits
 
-Los contadores persisten en PostgreSQL y se reservan antes de validar credenciales. Ventanas de 15 minutos:
+PostgreSQL persists counters and reserves attempts before credential validation. Each window lasts 15 minutes.
 
-| Cuota                                                        | Máximo |
+| Limit | Maximum |
 | ------------------------------------------------------------ | -----: |
-| Origen: login, registro e inicio OAuth combinados            |     60 |
-| Registro por origen                                          |     10 |
-| Login por correo y origen, fallidos o en curso               |      5 |
-| Login por correo desde cualquier origen, fallidos o en curso |     30 |
-| Inicio OAuth por origen                                      |     10 |
+| Per origin: login, registration, and OAuth starts combined | 60 |
+| Registrations per origin | 10 |
+| Failed or in-progress logins per email and origin | 5 |
+| Failed or in-progress logins per email across all origins | 30 |
+| OAuth starts per origin | 10 |
 
-Un login correcto libera solo su reserva de correo. Agotar cuota devuelve 429 y `Retry-After`, sin prolongar el bloqueo ni impedir consultar la sesión o cerrar sesión. Un fallo del almacén devuelve 503. La interfaz muestra la espera y no reenvía contraseñas automáticamente. Los contadores guardan claves seudonimizadas SHA-256; los caducados se limpian gradualmente.
+A successful login releases only its email reservation. Reaching the limit returns 429 with `Retry-After` without extending the block or preventing session reads or logout. A storage failure returns 503. The interface shows the wait and never resends passwords automatically. Counters use pseudonymized SHA-256 keys, and expired entries are cleaned up gradually.
 
-`AUTH_TRUST_PROXY_HOPS=0` en desarrollo directo y `1` detrás del único Nginx privado de Compose. Nginx sobrescribe `X-Forwarded-For`; no debe exponerse directamente el backend con confianza de un salto.
+Use `AUTH_TRUST_PROXY_HOPS=0` for direct development and `1` behind Compose's single private Nginx proxy. Nginx overwrites `X-Forwarded-For`. Keep the backend private when it trusts one hop.
 
-## Configuración y comprobación
+## Configuration and verification
 
-`CHAT_ENCRYPTION_KEY` es obligatorio: generar una vez con `openssl rand -hex 32` y conservar la clave con las copias privadas. En instalaciones existentes, mantener exactamente la clave usada para cifrar mensajes; cambiarla requiere migrar el historial. Se admite el formato anterior de 32 bytes UTF-8 si se configura explícitamente.
+`CHAT_ENCRYPTION_KEY` is required. Generate it once with `openssl rand -hex 32` and keep it with private backups. Existing installations must keep the original message encryption key. Changing it requires migrating history. The legacy 32-byte UTF-8 format is supported when explicitly configured.
 
 ```sh
 npm run build
@@ -51,4 +51,4 @@ bash scripts/validate-auth-suite.sh
 bash scripts/validate-employee-social.sh
 ```
 
-Las dos suites de integración requieren Docker, Node >=22.12 y OpenSSL. Crean bases PostgreSQL temporales aisladas; no deben apuntarse a la base habitual. Cubren persistencia, cuotas, OAuth firmado, permisos, concurrencia y revocación en HTTP/WebSocket.
+Both integration suites require Docker, Node >=22.12, and OpenSSL. They create isolated temporary PostgreSQL databases. Keep them separate from the regular database. They cover persistence, rate limits, signed OAuth, permissions, concurrency, and revocation over HTTP/WebSocket.

@@ -1,14 +1,14 @@
 # Recipes API
 
-Cantidades de ingredientes que componen cada plato. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Lecturas para personal activo; escrituras para administración. Catálogo compartido. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
+Ingredient quantities for each dish. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read the shared catalog, and administrators can write to it. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
 
 ## GET /api/recipes
 
-Todas las recetas agrupadas por ID del plato.
+List all recipes grouped by dish ID.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -32,11 +32,11 @@ Sin body.
 
 ## GET /api/recipes/10
 
-Recetas del plato 10. Sin recetas o plato inexistente: {}.
+Get recipes for dish 10. Returns `{}` when the dish or its recipes are missing.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -60,9 +60,9 @@ Sin body.
 
 ## POST /api/recipes
 
-Añadir recetas a un plato (201); no reemplaza las existentes.
+Add recipes to a dish without replacing existing recipes (201).
 
-**Enviar:**
+**Request:**
 
 ```json
 {
@@ -77,7 +77,7 @@ Añadir recetas a un plato (201); no reemplaza las existentes.
 }
 ```
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -87,9 +87,9 @@ Añadir recetas a un plato (201); no reemplaza las existentes.
 
 ## PATCH /api/recipes
 
-Editar recetas en una transacción (200).
+Edit recipes in one transaction (200).
 
-**Enviar:**
+**Request:**
 
 ```json
 {
@@ -102,7 +102,7 @@ Editar recetas en una transacción (200).
 }
 ```
 
-**Devuelve:**
+**Response:**
 
 ```json
 [
@@ -118,9 +118,9 @@ Editar recetas en una transacción (200).
 
 ## DELETE /api/recipes
 
-Eliminar recetas por ID (200). Devuelve las encontradas; IDs inexistentes se ignoran.
+Delete recipes by ID (200). Returns the records found and ignores unknown IDs.
 
-**Enviar:**
+**Request:**
 
 ```json
 {
@@ -130,7 +130,7 @@ Eliminar recetas por ID (200). Devuelve las encontradas; IDs inexistentes se ign
 }
 ```
 
-**Devuelve:**
+**Response:**
 
 ```json
 [
@@ -144,12 +144,12 @@ Eliminar recetas por ID (200). Devuelve las encontradas; IDs inexistentes se ign
 ]
 ```
 
-## Campos
+## Fields
 
-- `itemId`: ID positivo del plato; obligatorio en POST. `dishId` de la ruta GET es ese ID.
-- `ingredients`: array obligatorio y no vacío en POST/PATCH. POST requiere `ingredientId` (ID ingrediente), `quantity` (número ≥ 0, máximo 3 decimales), `unitId` (ID unidad compatible).
-- PATCH exige `ingredients[].id` (ID receta) y admite los otros tres campos opcionales. Enviar cantidad y unidad coherentes.
-- DELETE requiere `ids`: array no vacío de enteros positivos. Si hay referencias desde pedidos, puede fallar el borrado.
-- GET: clave numérica como texto = plato; `name` = nombre plato, `supplyName` = ingrediente, `unit` = abreviatura, `recipe` = instrucciones o null.
-- `id` dentro de ingredientes identifica receta; sirve también como `recipeId` en modificaciones de pedidos. `quantity` se devuelve como cadena decimal.
-- `count`: número de recetas creadas. Editar instrucciones mediante menú: `internalRecipe`.
+- `itemId`: positive dish ID, required in POST. The GET path uses the same ID as `dishId`.
+- `ingredients`: nonempty array required in POST/PATCH. POST requires `ingredientId`, `quantity` (number ≥ 0, up to 3 decimal places), and a compatible `unitId`.
+- PATCH requires `ingredients[].id` (recipe ID) and accepts the other three fields as optional. Send compatible quantities and units.
+- DELETE requires `ids`: a nonempty array of positive integers. Order references may prevent deletion.
+- GET: numeric string key = dish ID, `name` = dish name, `supplyName` = ingredient, `unit` = abbreviation, `recipe` = instructions or null.
+- An ingredient's `id` identifies the recipe and can be used as `recipeId` in order modifications. `quantity` is a decimal string.
+- `count`: number of recipes created. Edit instructions through the menu API with `internalRecipe`.

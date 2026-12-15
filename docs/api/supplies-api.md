@@ -1,14 +1,14 @@
 # Supplies API
 
-Ingredientes usados por recetas; pedidos los descuenta al pasar a `preparing`. Si están usados por recetas, DELETE responde 409 y no elimina. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Lecturas para personal activo; escrituras para administración. Catálogo compartido. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
+Ingredients used in recipes. Orders deduct them when they move to `preparing`. DELETE returns 409 and keeps ingredients that recipes still use. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read the shared catalog, and administrators can write to it. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
 
 ## GET /api/supplies
 
-Listar todos los registros. Sin resultados: `[]`.
+List all records. Returns `[]` when empty.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 [
@@ -25,9 +25,9 @@ Sin body.
 
 ## POST /api/supplies
 
-Crear un registro (201).
+Create a record (201).
 
-**Enviar:**
+**Request:**
 
 ```json
 {
@@ -39,7 +39,7 @@ Crear un registro (201).
 }
 ```
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -54,9 +54,9 @@ Crear un registro (201).
 
 ## PATCH /api/supplies/5
 
-Editar solo los campos enviados (200).
+Edit only the submitted fields (200).
 
-**Enviar:**
+**Request:**
 
 ```json
 {
@@ -64,7 +64,7 @@ Editar solo los campos enviados (200).
 }
 ```
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -79,11 +79,11 @@ Editar solo los campos enviados (200).
 
 ## DELETE /api/supplies/5
 
-Borrar definitivamente y devolver el registro anterior (200).
+Permanently delete the record and return its previous contents (200).
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -96,14 +96,14 @@ Sin body.
 }
 ```
 
-## Campos
+## Fields
 
-- `name`: nombre obligatorio al crear, no vacío, máximo 255 caracteres.
-- `unitId`: ID entero positivo de una unidad existente; obligatorio al crear.
-- `unitCost`: coste en COP por unidad; obligatorio al crear, ≥ 0, máximo 2 decimales.
-- `currentStock`: cantidad disponible, opcional al crear (0 por defecto), ≥ 0, máximo 3 decimales. PATCH reemplaza, no suma.
-- `minimumStock`: umbral mínimo, opcional al crear (0 por defecto), ≥ 0, máximo 3 decimales.
-- PATCH admite esos cinco campos, todos opcionales. Las cantidades y el precio enviados se expresan en la unidad indicada.
-- `id`: ID del registro. POST/PATCH/DELETE devuelven decimales como cadenas.
-- GET cambia los nombres: `const` = coste formateado (nombre literal actual), `stock` = `currentStock`, `threshold` = `minimumStock`, `unit` = abreviatura.
-- Consultar `/api/units` para seleccionar unidades.
+- `name`: required on creation, nonempty, at most 255 characters.
+- `unitId`: positive integer ID of an existing unit, required on creation.
+- `unitCost`: cost in COP per unit, required on creation. Must be ≥ 0, with up to 2 decimal places.
+- `currentStock`: available quantity, optional on creation (default 0). Must be ≥ 0, with up to 3 decimal places. PATCH replaces the value.
+- `minimumStock`: minimum threshold, optional on creation (default 0). Must be ≥ 0, with up to 3 decimal places.
+- PATCH accepts all five fields as optional. Quantities and prices use the specified unit.
+- `id`: record ID. POST/PATCH/DELETE return decimals as strings.
+- GET uses different field names: `const` = formatted cost (literal API key), `stock` = `currentStock`, `threshold` = `minimumStock`, `unit` = abbreviation.
+- Use `/api/units` to select units.

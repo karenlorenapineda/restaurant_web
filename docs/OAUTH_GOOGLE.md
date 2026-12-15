@@ -1,10 +1,10 @@
-# Acceso con Google
+# Sign in with Google
 
-## Configuración
+## Configuration
 
-1. Crear un cliente OAuth de tipo aplicación web en Google Cloud y configurar el consentimiento y las cuentas de prueba si corresponde.
-2. Registrar el callback HTTPS exacto, por ejemplo `https://localhost/api/auth/google/callback`. Incluir el puerto si no es 443 y usar el mismo dominio/puerto al abrir la web.
-3. Configurar el `.env` del servidor:
+1. Create a web application OAuth client in Google Cloud and configure the consent screen and test accounts where applicable.
+2. Register the exact HTTPS callback, for example `https://localhost/api/auth/google/callback`. Include the port if it is not 443, and open the site using that same domain and port.
+3. Configure the server's `.env`:
 
 ```dotenv
 GOOGLE_OAUTH_CLIENT_ID=<cliente web>
@@ -12,20 +12,20 @@ GOOGLE_OAUTH_CLIENT_SECRET=<secreto>
 GOOGLE_OAUTH_REDIRECT_URI=https://localhost/api/auth/google/callback
 ```
 
-4. Ejecutar `docker compose up -d --build` y abrir `/entrar`. Comprobar consentimiento, retorno a `/cuenta`, recarga y cierre de sesión.
+4. Run `docker compose up -d --build` and open `/entrar`. Check consent, return to `/cuenta`, refresh, and sign out.
 
-Las tres variables vacías deshabilitan Google; una configuración parcial o insegura impide arrancar. El secreto permanece en el backend. La disponibilidad se consulta en ejecución y no exige recompilar el frontend.
+Leaving all three variables blank disables Google. Partial or insecure configuration prevents startup. The secret stays in the backend. The frontend checks availability at runtime without a rebuild.
 
-## Flujo y API
+## Flow and API
 
-| Ruta                            | Resultado                                                                     |
+| Route | Result |
 | ------------------------------- | ----------------------------------------------------------------------------- |
 | `GET /api/auth/providers`       | `{google: true/false}`                                                        |
-| `POST /api/auth/google/start`   | URL de autorización y cookie temporal                                         |
-| `GET /api/auth/google/callback` | Verifica el intento, crea sesión y redirige a `/cuenta` o `/entrar?oauth=...` |
+| `POST /api/auth/google/start` | Authorization URL and temporary cookie |
+| `GET /api/auth/google/callback` | Verifies the attempt, creates a session, and redirects to `/cuenta` or `/entrar?oauth=...` |
 
-Se usan OpenID Connect, PKCE S256, state y nonce. La transacción persiste diez minutos y se consume una sola vez, vinculada al navegador con la cookie HttpOnly/Secure `__Host-picasso_oauth`. Se verifican firma, emisor, audiencia, caducidad y correo verificado. El callback evita caché y referencia; Nginx omite sus parámetros de los registros.
+The flow uses OpenID Connect, PKCE S256, state, and nonce. The transaction lasts ten minutes and can be used once. The HttpOnly/Secure cookie `__Host-picasso_oauth` binds it to the browser. The backend verifies the signature, issuer, audience, expiration, and verified email. The callback prevents caching and referrer disclosure. Nginx omits its parameters from logs.
 
-La identidad se obtiene del proveedor y `sub`. Las cuentas nuevas son públicas; coincidir con el correo de una cuenta con contraseña no las vincula automáticamente. No se guardan access tokens ni refresh tokens de Google. El inicio está sujeto a las [cuotas de autenticación](AUTENTICACION.md#límites-de-acceso).
+Identity comes from the provider and `sub`. New accounts are public. A matching email does not automatically link a Google identity to a password account. Google access and refresh tokens are not stored. OAuth starts are subject to [authentication rate limits](AUTENTICACION.md#rate-limits).
 
-La suite `bash scripts/validate-auth-suite.sh` incluye OAuth con un emisor HTTPS de prueba y tokens firmados. Tras cambiar credenciales o dominio, comprobar también el acceso con Google real.
+The `bash scripts/validate-auth-suite.sh` suite tests OAuth using an HTTPS test issuer and signed tokens. After changing credentials or the domain, also test sign-in with Google.

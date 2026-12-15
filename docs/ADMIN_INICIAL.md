@@ -1,31 +1,31 @@
-# Administrador inicial
+# Initial administrator
 
-En una base sin ninguna cuenta, la primera cuenta creada (con contraseña o Google) recibe automáticamente el rol de administrador y una ficha de empleado asociada al restaurante. Las siguientes son cuentas públicas. Las cuentas inactivas o dadas de baja también cuentan: no se vuelve a activar este mecanismo por no quedar administradores activos. Los registros simultáneos se serializan dentro de una transacción. Si existen varios restaurantes o uno inactivo, se rechaza el registro inicial para evitar una asociación incorrecta.
+When the database has no accounts, the first account created with a password or Google automatically receives the administrator role and an employee record linked to the restaurant. Later accounts are public. Inactive and soft-deleted accounts count, so losing all active administrators does not reopen initial registration. Concurrent registrations run serially within transactions. If multiple restaurants exist or the only one is inactive, initial registration is rejected to avoid linking the wrong restaurant.
 
-El procedimiento manual siguiente sirve para una instalación que ya contiene cuentas pero todavía no tiene administrador:
+Use the manual procedure when accounts already exist but there is no administrator:
 
-1. Arrancar con `docker compose up -d --build` y crear una cuenta en `/registro` con correo y contraseña, o entrar una vez con Google.
-2. Configurar `ADMIN_EMAIL` en el `.env` local con ese correo.
-3. Ejecutar `npm run admin:init`, recargar la web y abrir **Empleados**.
+1. Start with `docker compose up -d --build` and create an account at `/registro` with an email and password, or sign in with Google once.
+2. Set `ADMIN_EMAIL` in the local `.env` to that email.
+3. Run `npm run admin:init`, reload the site, and open **Employees**.
 
-El comando es explícito y repetible: crea la asociación de empleado y restaurante si faltan, sin duplicarlas ni sobrescribir datos existentes. Requiere una cuenta activa con contraseña o una cuenta Google verificada. No necesita configurar Google para cuentas con contraseña y no marca su correo como verificado. Rechaza bajas, traslados de restaurante y un segundo administrador cuando ya existe otro activo; las altas posteriores se gestionan desde el panel.
+The command runs explicitly and can be repeated. It creates any missing employee and restaurant links without duplicating or overwriting data. It requires an active password account or a verified Google account. Password accounts need no Google configuration and retain their existing email verification status. The command rejects deactivated accounts, restaurant transfers, and creation of a second active administrator. Manage later enrollments from the panel.
 
-Sin Node instalado en el equipo, después de configurar `ADMIN_EMAIL`, ejecutar:
+If Node is unavailable on the host, set `ADMIN_EMAIL` and run:
 
 ```bash
 sudo docker compose build backend
 sudo docker compose run --rm --no-deps backend node scripts/initialize-admin.cjs
 ```
 
-Después, cerrar sesión y volver a entrar con el mismo método de acceso. Solo la primera cuenta de una base vacía recibe administración automáticamente.
+Sign out and sign back in using the same method. Only the first account in an empty database automatically becomes an administrator.
 
-| Variable opcional                     | Uso                                                                       |
+| Optional variable | Purpose |
 | ------------------------------------- | ------------------------------------------------------------------------- |
-| `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME` | Nombre del empleado nuevo; Administrador Inicial por defecto              |
-| `ADMIN_RESTAURANT_NAME`               | Restaurante a buscar o crear; Picasso por defecto                         |
-| `ADMIN_RESTAURANT_ADDRESS`            | Dirección de un restaurante nuevo                                         |
-| `ADMIN_RESTAURANT_ID`                 | Seleccionar un restaurante existente, necesario si hay nombres duplicados |
+| `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME` | New employee name. Defaults to `Administrador Inicial`. |
+| `ADMIN_RESTAURANT_NAME` | Restaurant to find or create. Defaults to Picasso. |
+| `ADMIN_RESTAURANT_ADDRESS` | Address of a new restaurant. |
+| `ADMIN_RESTAURANT_ID` | Selects an existing restaurant. Required if names are duplicated. |
 
-Las migraciones reconstruyen el catálogo de puestos. Los puestos no conceden permisos. Borrar el volumen elimina las cuentas y demás datos: este comando permite recrear el primer administrador, pero no recupera el historial.
+Migrations rebuild the position catalog. Positions do not grant permissions. Deleting the volume removes accounts and other data. This command can recreate the initial administrator but cannot recover history.
 
-La prueba aislada del comando forma parte de `bash scripts/validate-auth-suite.sh`. Ver [gestión de permisos](PERMISOS_AVANZADOS.md) para transferencia, bloqueo y protección del último administrador.
+The isolated command test is part of `bash scripts/validate-auth-suite.sh`. See [permission management](PERMISOS_AVANZADOS.md) for transfers, blocking, and protection of the last administrator.

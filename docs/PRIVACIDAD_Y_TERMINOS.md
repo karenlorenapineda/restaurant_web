@@ -1,29 +1,29 @@
-# Privacidad y términos
+# Privacy and terms
 
-Rama: `feature/privacy-terms`, creada desde `feature/frontend-backend-integration`.
+Branch: `feature/privacy-terms`, created from `feature/frontend-backend-integration`.
 
-## Implementación
+## Implementation
 
-- `/privacidad` y `/terminos`, con alias `/privacy` y `/terms` y soporte de barra final.
-- Textos completos en español, inglés y portugués, seleccionados con el idioma global.
-- Enlaces en el pie de página, índice de secciones y enlace entre ambos documentos.
-- Título del documento y foco en el encabezado al abrir cada página; navegación atrás/adelante compatible con la aplicación.
-- Acceso público independiente de los servicios del backend.
+- `/privacidad` and `/terminos`, with `/privacy` and `/terms` aliases and optional trailing slashes.
+- Full text in Spanish, English, and Portuguese, selected through the global language setting.
+- Footer links, a section index, and links between the two documents.
+- Document title and focus on the heading when each page opens, with back and forward navigation supported.
+- Public access independent of backend services.
 
-## Contenido verificado
+## Content reviewed
 
-Se revisaron los pedidos conectados, datos de empleados y chat, logs de Nginx, preferencia local de idioma y pedidos de demostración en localStorage. El formulario público de contacto y el chat público son demostraciones; no se presentan como vías de solicitud reales. El flujo no solicita datos de tarjeta.
+The review covered connected orders, employee and chat data, Nginx logs, the local language preference, and demo orders in localStorage. The public contact form and chat are demos and are not presented as channels for real requests. The flow collects no card data.
 
-El usuario confirmó que todavía no hay un email público del proyecto. El texto dirige las consultas al equipo mediante la persona o canal que facilita el acceso. No se inventaron un responsable mercantil, domicilio, correo, jurisdicción o plazo automático de borrado.
+The user confirmed that the project has no public email yet. The text directs questions to the team through the person or channel that provides access. It specifies no invented business operator, address, email, jurisdiction, or automatic deletion period.
 
-Los textos corresponden a un proyecto académico. Antes de utilizarlo como servicio comercial, el equipo debe completar y verificar la identidad y contacto del responsable, el alojamiento/destinatarios, las condiciones aplicables al tratamiento de datos reales y los criterios concretos de conservación. La política se ha actualizado al activar las rutas de autenticación: correo, contraseña derivada y cookie de sesión de siete días. Debe revisarse de nuevo al activar Google OAuth u otros tratamientos que cambien lo descrito.
+The texts describe an academic project. Before commercial use, the team must complete and verify the controller's identity and contact information, hosting and recipients, terms for processing real data, and retention criteria. The policy was updated when authentication routes were enabled to cover email, password hashes, and the seven-day session cookie. Review it again when enabling Google OAuth or other processing that changes these details.
 
-## Fuentes editoriales
+## Editorial sources
 
-Se consultaron los criterios de información transparente de la [Comisión Europea](https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/obligations_en) y de la [Data Protection Commission](https://www.dataprotection.ie/en/individuals/know-your-rights/right-be-informed-transparency-article-13-14-gdpr) para organizar finalidades, acceso, conservación y contacto. Esta consulta no determina por sí sola qué normativa es aplicable a una futura explotación comercial.
+The transparency guidance from the [European Commission](https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/obligations_en) and the [Data Protection Commission](https://www.dataprotection.ie/en/individuals/know-your-rights/right-be-informed-transparency-article-13-14-gdpr) informed the structure for purposes, access, retention, and contact. This review alone does not determine the rules applicable to future commercial use.
 
-## Comprobaciones
+## Checks
 
-Compilación del frontend y 95 pruebas pasando (12 nuevas). Se comprueban acceso directo sin backend, rutas y alias, enlaces del pie, enlace entre documentos, historial, títulos, foco y cambio de idioma.
+The frontend built successfully and 95 tests passed, including 12 new tests. They cover direct access without a backend, routes and aliases, footer links, links between documents, browser history, titles, focus, and language switching.
 
-La revisión visual en navegador queda pendiente porque el entorno de control de navegador falló al iniciarse.
+Visual browser review is pending because the browser control environment failed to start.

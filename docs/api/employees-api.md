@@ -1,14 +1,14 @@
 # Employees API
 
-Gestión de empleados del restaurante de la sesión. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs ilustrativos. Requiere personal activo; escrituras solo para administración y dentro de su restaurante. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
+Manage employees for the restaurant in the session. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read. Only administrators can write, and only within their restaurant. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
 
 ## GET /api/employees
 
-Administración lista activos e inactivos de su restaurante con datos de contacto. Sala y cocina reciben solo compañeros activos del mismo restaurante, sin `email` ni `phone`. Sin datos: [].
+Administrators see active and inactive employees in their restaurant, including contact details. Front-of-house and kitchen staff see only active colleagues in the same restaurant, without `email` or `phone`. Returns [] when empty.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 [
@@ -26,9 +26,9 @@ Sin body.
 
 ## POST /api/employees
 
-Crear empleado asociado a una cuenta activa sin otro empleado y al restaurante de la sesión (201). No cambia el rol del usuario. Un restaurante externo devuelve 403.
+Create an employee linked to an active account with no employee record, within the session's restaurant (201). The user role stays the same. A different restaurant returns 403.
 
-**Enviar:**
+**Request:**
 
 ```json
 {
@@ -40,7 +40,7 @@ Crear empleado asociado a una cuenta activa sin otro empleado y al restaurante d
 }
 ```
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -60,9 +60,9 @@ Crear empleado asociado a una cuenta activa sin otro empleado y al restaurante d
 
 ## PATCH /api/employees/7
 
-Editar los campos enviados (200). Un empleado de otro restaurante devuelve 404; no permite cambiar usuario ni restaurante.
+Edit the submitted fields (200). An employee from another restaurant returns 404. The user and restaurant cannot be changed.
 
-**Enviar:**
+**Request:**
 
 ```json
 {
@@ -71,7 +71,7 @@ Editar los campos enviados (200). Un empleado de otro restaurante devuelve 404; 
 }
 ```
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -91,11 +91,11 @@ Editar los campos enviados (200). Un empleado de otro restaurante devuelve 404; 
 
 ## PATCH /api/employees/7/activate
 
-Activar empleado y limpiar fecha de baja (200).
+Activate an employee and clear the termination date (200).
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -115,11 +115,11 @@ Sin body.
 
 ## PATCH /api/employees/7/deactivate
 
-Desactivar empleado y registrar fecha actual de baja (200).
+Deactivate an employee and record today's date as the termination date (200).
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -137,13 +137,13 @@ Sin body.
 }
 ```
 
-## Campos
+## Fields
 
-- POST obligatorios: `userId` (usuario existente sin otro empleado), `firstName` y `lastName` (textos no vacíos, máximo 255), `restaurantId` (restaurante existente), `positionId` (puesto existente). IDs enteros positivos.
-- Opcionales: `phone` (texto no vacío, máximo 255), `birthDate` (fecha ISO).
-- PATCH permite `firstName`, `lastName`, `phone`, `positionId`, `birthDate`, todos opcionales.
-- Respuesta escrita: `id` = empleado, `isActive` = estado, `hireDate` = contratación, `terminationDate` = baja; fechas ISO o null donde corresponda.
-- GET: `name` concatena nombre y apellido, `active` es estado del empleado, `email`/`role` pertenecen al usuario, `position` es nombre del puesto.
+- POST requires `userId` (existing user with no employee record), `firstName` and `lastName` (nonempty text, up to 255 characters), `restaurantId` (existing restaurant), and `positionId` (existing position). IDs must be positive integers.
+- Optional: `phone` (nonempty text, up to 255 characters) and `birthDate` (ISO date).
+- PATCH accepts `firstName`, `lastName`, `phone`, `positionId`, and `birthDate`, all optional.
+- Write response: `id` identifies the employee, `isActive` is the status, `hireDate` is the hire date, and `terminationDate` is the termination date. Dates use ISO format or null where applicable.
+- GET: `name` combines first and last names, `active` is the employee status, `email` and `role` belong to the user, and `position` is the position name.
 
 ## Position catalog
 

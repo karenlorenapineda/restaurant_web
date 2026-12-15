@@ -1,14 +1,14 @@
 # Menu API
 
-Consulta y gestión de platos. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Carta y destacados son públicos; la gestión requiere personal activo y las escrituras, administración. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
+Browse and manage dishes. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. The menu and featured dishes are public. Management requires active staff, and writes require an administrator. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
 
 ## GET /api/menu
 
-Carta por categorías. Incluye todos los platos registrados.
+Menu grouped by category. Includes all registered dishes.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 [
@@ -28,11 +28,11 @@ Sin body.
 
 ## GET /api/menu/featured
 
-Solo destacados y disponibles.
+Returns only featured dishes that are available.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 [
@@ -48,11 +48,11 @@ Sin body.
 
 ## GET /api/menu/management
 
-Todos los platos para gestión, activos e inactivos.
+Returns all dishes for management, including active and inactive dishes.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 [
@@ -73,9 +73,9 @@ Sin body.
 
 ## POST /api/menu
 
-Crear plato; ingredientes opcionales. Devuelve 201.
+Create a dish (201). Ingredients are optional.
 
-**Enviar:**
+**Request:**
 
 ```json
 {
@@ -92,7 +92,7 @@ Crear plato; ingredientes opcionales. Devuelve 201.
 }
 ```
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -120,9 +120,9 @@ Crear plato; ingredientes opcionales. Devuelve 201.
 
 ## PATCH /api/menu/10
 
-Editar plato y recetas existentes en una transacción (200).
+Edit a dish and its existing recipes in one transaction (200).
 
-**Enviar:**
+**Request:**
 
 ```json
 {
@@ -136,7 +136,7 @@ Editar plato y recetas existentes en una transacción (200).
 }
 ```
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -164,11 +164,11 @@ Editar plato y recetas existentes en una transacción (200).
 
 ## DELETE /api/menu/10
 
-Eliminar un plato sin pedidos asociados (200).
+Delete a dish with no associated orders (200).
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -185,16 +185,16 @@ Sin body.
 }
 ```
 
-Si tiene pedidos, DELETE desactiva el plato y devuelve el registro con `isAvailable: false` y `recipes`, conservando el historial.
+If the dish has orders, DELETE deactivates it and returns the record with `isAvailable: false` and `recipes`, preserving order history.
 
-## Campos
+## Fields
 
-- `name`: obligatorio en POST, texto no vacío, máximo 255.
-- `price`: obligatorio en POST, número COP ≥ 0, máximo 2 decimales. GET lo formatea; escrituras lo devuelven como cadena decimal.
-- `categoryId`: obligatorio en POST, entero positivo de categoría existente.
-- Opcionales: `description` (texto no vacío), `imageUrl` (texto no vacío), `internalRecipe` (instrucciones), `isAvailable` (booleano, defecto true), `isFavorite` y `showImageInGallery` (booleanos, defecto false).
-- `ingredients`: opcional; si se envía, array no vacío. POST exige `ingredientId`, `quantity` y `unitId` en cada elemento. Cantidad ≥ 0, máximo 3 decimales; IDs positivos y unidades compatibles.
-- PATCH: campos del plato opcionales; cada receta requiere `id`, permite `ingredientId`, `quantity`, `unitId` y debe pertenecer al plato.
-- Respuestas: `id` identifica plato, `recipes[].id` identifica receta, `recipes[].itemId` identifica plato.
-- Gestión renombra campos: `active` = `isAvailable`, `featured` = `isFavorite`, `showImage` = `showImageInGallery`, `image` = `imageUrl`, `recipe` = `internalRecipe`, `category` = nombre. `title` es nombre de categoría.
-- Textos opcionales de la respuesta pueden ser null. GET sin datos devuelve [].
+- `name`: required in POST, nonempty text, up to 255 characters.
+- `price`: required in POST, COP amount ≥ 0 with up to 2 decimal places. GET formats it, and writes return a decimal string.
+- `categoryId`: required in POST, positive integer ID of an existing category.
+- Optional fields: `description` and `imageUrl` (nonempty text), `internalRecipe` (instructions), `isAvailable` (boolean, default true), `isFavorite` and `showImageInGallery` (booleans, default false).
+- `ingredients`: optional nonempty array. POST requires `ingredientId`, `quantity`, and `unitId` per entry. Quantity must be ≥ 0 with up to 3 decimal places. IDs must be positive and units compatible.
+- PATCH: dish fields are optional. Each recipe requires `id`, accepts `ingredientId`, `quantity`, and `unitId`, and must belong to the dish.
+- Responses: `id` identifies the dish, `recipes[].id` the recipe, and `recipes[].itemId` the dish.
+- Management uses different field names: `active` = `isAvailable`, `featured` = `isFavorite`, `showImage` = `showImageInGallery`, `image` = `imageUrl`, `recipe` = `internalRecipe`, and `category` = name. `title` is the category name.
+- Optional text fields can be null. GET returns [] when empty.
