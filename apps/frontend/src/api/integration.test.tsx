@@ -776,6 +776,52 @@ describe("backend integration", () => {
       tableId: 42,
     });
   });
+  it("adds and edits a table from the orders panel and refreshes the order selector", async () => {
+    const fetch = panelFetch();
+    const base = fetch.getMockImplementation()!;
+    let tables: { id: number; tableNumber: string; capacity: number }[] = [];
+    fetch.mockImplementation(async (url: string, options?: RequestInit) => {
+      if (url === "/api/tables" && options?.method === "GET")
+        return response(tables);
+      if (
+        (url === "/api/tables" && options?.method === "POST") ||
+        (url === "/api/tables/42" && options?.method === "PATCH")
+      ) {
+        tables = [{ id: 42, ...JSON.parse(options.body as string) }];
+        return response(tables[0]);
+      }
+      return base(url, options);
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(<BackendEmployeePanel />);
+    await screen.findByText("Pizza API");
+    fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
+    fireEvent.click(screen.getByText("Gestionar mesas"));
+    const number = screen.getByRole("textbox", { name: "Número de mesa" });
+    const capacity = screen.getByRole("spinbutton", {
+      name: "Capacidad de la mesa",
+    });
+    fireEvent.change(number, { target: { value: "M-07" } });
+    fireEvent.change(capacity, { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Añadir mesa" }));
+    await screen.findByRole("option", { name: "M-07" });
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Mesa que quieres editar" }),
+      { target: { value: "42" } },
+    );
+    expect(capacity).toHaveValue(4);
+    fireEvent.change(capacity, { target: { value: "6" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar mesa" }));
+    const addOrder = screen.getByRole("button", { name: "Anadir pedido" });
+    await waitFor(() => expect(addOrder).toBeEnabled());
+    fireEvent.click(addOrder);
+    fireEvent.change(screen.getByRole("combobox", { name: "Tipo" }), {
+      target: { value: "dine_in" },
+    });
+    expect(screen.getByRole("option", { name: "M-07 · 6 plazas" })).toHaveValue(
+      "42",
+    );
+  });
   it("prevents a dine-in order when the table catalog is empty", async () => {
     const fetch = panelFetch();
     const base = fetch.getMockImplementation()!;

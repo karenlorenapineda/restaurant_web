@@ -1,6 +1,7 @@
 import { UserAccessManagement } from "../features/employee-panel/UserAccessManagement";
 import { useOptionalAuth } from "../auth/AuthProvider";
 import { EnrollEmployee } from "../features/employee-panel/EnrollEmployee";
+import { TablesManagement } from "../features/employee-panel/TablesManagement";
 import { T, t, useLocale } from "../i18n";
 import { lazy, Suspense, useState } from "react";
 import { EmployeeCommunity } from "../features/employee-panel/EmployeeCommunity";
@@ -157,6 +158,7 @@ export function ConnectedEmployeePanel({
     updatePendingOrderDishQuantity,
     togglePendingRemovedIngredient,
     updateOrder,
+    saveTable,
   } = useConnectedPanel(session);
   const activeTab = showNotifications ? "notifications" : panelTab;
   const [logoutErrorTab, setLogoutErrorTab] = useState<typeof activeTab>();
@@ -413,6 +415,9 @@ export function ConnectedEmployeePanel({
                 />
               ) : null}
 
+              {activeTab === "orders" && isAdmin && (
+                <TablesManagement tables={data.tables} onSave={saveTable} />
+              )}
               {activeTab === "orders" ? (
                 <OrdersManagement
                   tables={data.tables}

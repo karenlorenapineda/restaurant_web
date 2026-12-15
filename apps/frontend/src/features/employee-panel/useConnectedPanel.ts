@@ -696,6 +696,16 @@ export function useConnectedPanel(session: EmployeeSession) {
     void mutate(() => updateOrderStatus(id, value as ApiOrderStatus));
   }
 
+  async function saveTable(tableNumber: string, capacity: number, id?: number) {
+    if (!isAdmin) return false;
+    return mutate(() =>
+      request(id === undefined ? "tables" : `tables/${id}`, {
+        method: id === undefined ? "POST" : "PATCH",
+        body: { tableNumber, capacity },
+      }),
+    );
+  }
+
   return {
     labels,
     session,
@@ -754,5 +764,6 @@ export function useConnectedPanel(session: EmployeeSession) {
     updatePendingOrderDishQuantity,
     togglePendingRemovedIngredient,
     updateOrder,
+    saveTable,
   };
 }

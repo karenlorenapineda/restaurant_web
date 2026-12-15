@@ -1,4 +1,10 @@
 export const uiTranslations: Record<string, { en: string; pt: string }> = {
+  "Gestionar mesas": { en: "Manage tables", pt: "Gerir mesas" },
+  "Mesa que quieres editar": { en: "Table to edit", pt: "Mesa a editar" },
+  "Añadir mesa": { en: "Add table", pt: "Adicionar mesa" },
+  "Número de mesa": { en: "Table number", pt: "Número da mesa" },
+  "Capacidad de la mesa": { en: "Table capacity", pt: "Capacidade da mesa" },
+  "Guardar mesa": { en: "Save table", pt: "Guardar mesa" },
   "Filtrar por categoría": {
     en: "Filter by category",
     pt: "Filtrar por categoria",
