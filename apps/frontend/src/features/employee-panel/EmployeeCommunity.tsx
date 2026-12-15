@@ -234,16 +234,6 @@ export function EmployeeCommunity({
                     label={selected.online ? copy.online : copy.offline}
                   />
                 )}
-                <dl className="mt-5 grid gap-3 text-sm">
-                  <div>
-                    <dt className="text-zinc-400">{copy.position}</dt>
-                    <dd className="mt-1">{selected.position}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-zinc-400">{copy.role}</dt>
-                    <dd className="mt-1">{selected.role}</dd>
-                  </div>
-                </dl>
                 <p className="mt-5 font-semibold text-[#e8b45f]">{status}</p>
                 <div className="mt-5 flex flex-wrap gap-3">
                   {selected.relationship === "none" && (

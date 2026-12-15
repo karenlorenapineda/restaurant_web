@@ -41,7 +41,7 @@ In **Employees → Give employee access**, find the exact email of an account re
 
 ## Private self-profile
 
-`GET /api/employee-social/me` returns the authenticated staff member's first and last names, phone, dates, email, position, role, restaurant, and language. Only the account owner can retrieve their contact details and dates here. `PATCH` accepts only `{firstName,lastName,phone}`. Set phone to `""` to clear it. The server takes the user and employee from the session and rejects IDs, roles, positions, and other fields. The staff member, account, and restaurant must be active. My profile refreshes the session after saving.
+`GET /api/employee-social/me` returns the authenticated staff member's first and last names, phone, dates, email, position, role, restaurant, and language. Only the account owner can retrieve their contact details and dates here. `PATCH` requires `firstName` and `lastName` and accepts optional `phone`. Omit `phone` to keep it or send `""` to clear it. The server takes the user and employee from the session and rejects IDs, roles, positions, and other fields. The staff member, account, and restaurant must be active. My profile displays the owner's email and avatar, lets them edit their names, and refreshes the session after saving.
 
 Employee administration is under **Employees**. Selecting a person opens their employment details, status, and permissions. Employee deactivation and account blocking are separate actions. This change contains no new migrations or image uploads.
 
