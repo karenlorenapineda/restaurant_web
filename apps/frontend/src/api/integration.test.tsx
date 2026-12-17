@@ -467,6 +467,58 @@ describe("backend integration", () => {
     );
   });
 
+  it("moves a dragged order only to an allowed column", async () => {
+    const fetch = panelFetch();
+    const base = fetch.getMockImplementation()!;
+    let status = "queued";
+    fetch.mockImplementation(async (url: string, options?: RequestInit) => {
+      if (url === "/api/orders")
+        return response([
+          {
+            id: 50,
+            customer: "Ana",
+            status,
+            items: [],
+            tableOrLocation: "Para llevar",
+            total: "$25.000 COP",
+          },
+        ]);
+      if (url === "/api/orders/50/status" && options?.method === "PATCH") {
+        ({ status } = JSON.parse(options.body as string));
+        return response({ id: 50, status });
+      }
+      return base(url, options);
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(<BackendEmployeePanel />);
+    await screen.findByText("Pizza API");
+    fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
+
+    const card = screen.getByRole("button", { name: /\bAna\b/ });
+    const ready = screen.getByRole("region", { name: "Listo" });
+    const preparing = screen.getByRole("region", { name: "Preparando" });
+    const dataTransfer = {
+      setData: vi.fn(),
+      effectAllowed: "",
+      dropEffect: "",
+    };
+    fireEvent.dragStart(card, { dataTransfer });
+    expect(card).toHaveAttribute("aria-pressed", "true");
+    expect(fireEvent.dragOver(ready, { dataTransfer })).toBe(true);
+    fireEvent.drop(ready, { dataTransfer });
+    expect(
+      fetch.mock.calls.some(([, options]) => options?.method === "PATCH"),
+    ).toBe(false);
+    expect(fireEvent.dragOver(preparing, { dataTransfer })).toBe(false);
+    fireEvent.drop(preparing, { dataTransfer });
+    expect(
+      await within(preparing).findByRole("button", { name: /Ana/ }),
+    ).toBeVisible();
+    expect(
+      fetch.mock.calls.filter(([, options]) => options?.method === "PATCH"),
+    ).toHaveLength(1);
+  });
+
   it("lets an administrator permanently delete a cancelled order after confirmation", async () => {
     const fetch = panelFetch();
     const base = fetch.getMockImplementation()!;

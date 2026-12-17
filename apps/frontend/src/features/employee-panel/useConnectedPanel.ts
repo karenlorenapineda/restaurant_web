@@ -698,7 +698,16 @@ export function useConnectedPanel(session: EmployeeSession) {
       )
     )
       return;
-    void mutate(() => updateOrderStatus(id, value as ApiOrderStatus));
+    void mutate(
+      () => updateOrderStatus(id, value as ApiOrderStatus),
+      () =>
+        setData((current) => ({
+          ...current,
+          orders: current.orders.map((row) =>
+            row.id === id ? { ...row, status: value as ApiOrderStatus } : row,
+          ),
+        })),
+    );
   }
 
   function removeCancelledOrder(id: number) {

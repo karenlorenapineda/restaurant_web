@@ -4,6 +4,7 @@ import type { ApiOrderStatus } from "../../api/orders";
 import { useIntegrationCopy } from "../../integrationCopy";
 import { T, t, useLocale } from "../../i18n";
 import { isOnlineOrder } from "../../onlineOrderStore";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { Button } from "../../components/ui/controls";
 
@@ -98,6 +99,7 @@ export function OrdersManagement({
   selectedOrderId: number | null;
 }) {
   useLocale();
+  const [draggedOrderId, setDraggedOrderId] = useState<number>();
   const labels = useIntegrationCopy();
   const statuses = apiMode
     ? (["queued", "preparing", "ready", "completed", "cancelled"] as const)
@@ -107,6 +109,14 @@ export function OrdersManagement({
       ? labels[status as ApiOrderStatus]
       : ORDER_STATUS_LABELS[status as keyof typeof ORDER_STATUS_LABELS];
   const isPendingOrder = Boolean(pendingOrder);
+  const orderStatus = (order: OrderRecord) =>
+    apiMode ? order.status : normalizeOrderStatus(order.status);
+  const destinations = (order: OrderRecord): readonly string[] =>
+    apiMode
+      ? (transitions[order.status as ApiOrderStatus] ?? [])
+      : ORDER_STATUSES.filter((status) => status !== orderStatus(order));
+  const draggedOrder = orders.find((order) => order.id === draggedOrderId);
+  const dropTargets = draggedOrder ? destinations(draggedOrder) : [];
   const selectedOrder =
     pendingOrder ??
     orders.find((order) => order.id === selectedOrderId) ??
@@ -133,6 +143,9 @@ export function OrdersManagement({
               </T>
             )}
           </p>
+          {orders.length > 0 && !isPendingOrder && (
+            <p className="text-sm text-zinc-400">{labels.orderDragHint}</p>
+          )}
         </div>
         {canEdit ? (
           <button
@@ -170,18 +183,33 @@ export function OrdersManagement({
         </p>
       ) : null}
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-3">
+      <div className="mt-6 grid grid-flow-col auto-cols-[minmax(15rem,1fr)] gap-4 overflow-x-auto pb-2 2xl:auto-cols-[minmax(12rem,1fr)]">
         {statuses.map((status) => {
           const statusOrders = orders.filter(
-            (order) =>
-              (apiMode ? order.status : normalizeOrderStatus(order.status)) ===
-              status,
+            (order) => orderStatus(order) === status,
           );
+          const canDrop = !isPendingOrder && dropTargets.includes(status);
 
           return (
-            <div
-              className="min-h-[360px] rounded-sm border border-white/10 bg-zinc-950/45 p-4"
+            <section
+              aria-label={statusLabel(status)}
+              className={`min-h-[360px] min-w-0 break-words rounded-sm border p-4 transition-colors ${
+                canDrop
+                  ? "border-dashed border-[#e8b45f] bg-[#e8b45f]/10"
+                  : "border-white/10 bg-zinc-950/45"
+              }`}
               key={status}
+              onDragOver={(event) => {
+                if (!canDrop) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+              }}
+              onDrop={(event) => {
+                if (!canDrop || !draggedOrder) return;
+                event.preventDefault();
+                setDraggedOrderId(undefined);
+                onUpdate(draggedOrder.id, "status", status);
+              }}
             >
               <div className="flex items-center justify-between gap-3">
                 <h4 className="font-display text-2xl font-bold">
@@ -192,51 +220,75 @@ export function OrdersManagement({
                 </span>
               </div>
               <div className="mt-4 grid gap-3">
-                {statusOrders.map((order) => (
-                  <button
-                    className={`rounded-sm border p-4 text-left transition ${
-                      selectedOrder?.id === order.id
-                        ? "border-[#e8b45f] bg-[#333333]"
-                        : "border-white/10 bg-black/30 hover:border-[#e8b45f]"
-                    }`}
-                    key={order.id}
-                    onClick={() => onSelect(order.id)}
-                    type="button"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-bold text-white">
-                          {t(order.table)}
-                          {isOnlineOrder(order) ? (
-                            <span className="ml-2 rounded-sm border border-[#e8b45f]/50 px-1.5 py-0.5 text-[10px] text-[#e8b45f]">
-                              {t("Pedido online")}
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="mt-1 text-sm text-zinc-400">
-                          {order.customer}
-                        </p>
+                {statusOrders.map((order) => {
+                  const canDrag =
+                    !isPendingOrder && destinations(order).length > 0;
+                  return (
+                    <button
+                      className={`rounded-sm border p-4 text-left transition ${
+                        selectedOrder?.id === order.id
+                          ? "border-[#e8b45f] bg-[#333333]"
+                          : "border-white/10 bg-black/30 hover:border-[#e8b45f]"
+                      } ${canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"} ${
+                        draggedOrderId === order.id ? "opacity-60" : ""
+                      }`}
+                      key={order.id}
+                      onClick={() => onSelect(order.id)}
+                      type="button"
+                      aria-pressed={selectedOrder?.id === order.id}
+                      draggable={canDrag}
+                      onDragStart={(event) => {
+                        if (!canDrag) {
+                          event.preventDefault();
+                          return;
+                        }
+                        event.dataTransfer.effectAllowed = "move";
+                        event.dataTransfer.setData(
+                          "text/plain",
+                          String(order.id),
+                        );
+                        setDraggedOrderId(order.id);
+                        onSelect(order.id);
+                      }}
+                      onDragEnd={() => setDraggedOrderId(undefined)}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-bold text-white">
+                            {t(order.table)}
+                            {isOnlineOrder(order) ? (
+                              <span className="ml-2 rounded-sm border border-[#e8b45f]/50 px-1.5 py-0.5 text-[10px] text-[#e8b45f]">
+                                {t("Pedido online")}
+                              </span>
+                            ) : null}
+                          </p>
+                          <p className="mt-1 text-sm text-zinc-400">
+                            {order.customer}
+                          </p>
+                        </div>
+                        <span className="text-sm font-bold text-[#e8b45f]">
+                          {order.total}
+                        </span>
                       </div>
-                      <span className="text-sm font-bold text-[#e8b45f]">
-                        {order.total}
-                      </span>
-                    </div>
-                    <p className="mt-3 text-sm leading-6 text-zinc-300">
-                      {isOnlineOrder(order)
-                        ? order.cartItems
-                            .map((item) => `${item.quantity} × ${t(item.name)}`)
-                            .join(", ")
-                        : t(order.items)}
-                    </p>
-                    {order.notes ? (
-                      <p className="mt-3 text-xs font-semibold uppercase tracking-[0.1em] text-[#e8b45f]">
-                        {order.notes}
+                      <p className="mt-3 text-sm leading-6 text-zinc-300">
+                        {isOnlineOrder(order)
+                          ? order.cartItems
+                              .map(
+                                (item) => `${item.quantity} × ${t(item.name)}`,
+                              )
+                              .join(", ")
+                          : t(order.items)}
                       </p>
-                    ) : null}
-                  </button>
-                ))}
+                      {order.notes ? (
+                        <p className="mt-3 text-xs font-semibold uppercase tracking-[0.1em] text-[#e8b45f]">
+                          {order.notes}
+                        </p>
+                      ) : null}
+                    </button>
+                  );
+                })}
               </div>
-            </div>
+            </section>
           );
         })}
       </div>
