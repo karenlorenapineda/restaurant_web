@@ -1,6 +1,6 @@
 # Orders API
 
-Orders and preparation progress. Send POST/PATCH as JSON (`Content-Type: application/json`). Requires an active staff session. The server takes `restaurantId` and `employeeId` from the session and rejects them in the request body. Front-of-house staff and administrators can create orders. All staff roles can view orders and apply valid transitions within their restaurant. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
+Orders and preparation progress. Send POST/PATCH as JSON (`Content-Type: application/json`). Requires an active staff session. The server takes `restaurantId` and `employeeId` from the session and rejects them in the request body. Front-of-house staff and administrators can create orders. All staff roles can view orders and apply valid transitions within their restaurant. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## POST /api/orders/online
 

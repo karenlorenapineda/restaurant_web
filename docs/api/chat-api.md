@@ -1,6 +1,6 @@
 # Chat API
 
-One-to-one chat. Send HTTP POST as JSON (`Content-Type: application/json`). Requires a valid session cookie and active staff status. Users can chat only with active staff at their restaurant. Requests cannot include `senderId`. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
+One-to-one chat. Send HTTP POST as JSON (`Content-Type: application/json`). Requires a valid session cookie and active staff status. Users can chat only with active staff at their restaurant. Requests cannot include `senderId`. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## POST /api/chat/send
 

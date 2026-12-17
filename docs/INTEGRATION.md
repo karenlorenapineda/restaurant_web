@@ -28,7 +28,7 @@ HTTP URLs are relative (`/api/...`) and Vite and Nginx forward them to the backe
 | Employees | GET/POST/PATCH `/employees` and dedicated activation and deactivation routes |
 | Staff chat | GET history and Socket.IO `join`, `sendMessage`, and `newMessage` |
 
-The connected panel restores the original design, including the administrator, front-of-house, and kitchen views, sidebar, dish metrics, forms, board, and conversations. It reuses `MenuManagement`, `SuppliesManagement`, `EmployeesManagement`, `OrdersManagement`, and `ChatManagement`. `useConnectedPanel` and `api/employeePanel.ts` handle connectivity. The front-of-house and kitchen views retain their options and read fields. In API mode, identity and view come from `/auth/session`. The selector is available only in the local data demo. Endpoints check the session, role, and restaurant on the server. See the [permissions policy](AUTENTICACION.md#http-and-websocket-permissions).
+The connected panel restores the original design, including the administrator, front-of-house, and kitchen views, sidebar, dish metrics, forms, board, and conversations. It reuses `MenuManagement`, `SuppliesManagement`, `EmployeesManagement`, `OrdersManagement`, and `ChatManagement`. `useConnectedPanel` and `api/employeePanel.ts` handle connectivity. The front-of-house and kitchen views retain their options and read fields. In API mode, identity and view come from `/auth/session`. The selector is available only in the local data demo. Endpoints check the session, role, and restaurant on the server. See the [permissions policy](AUTHENTICATION.md#http-and-websocket-permissions).
 
 Forms retain Button, Input, Select, Field, and Panel. **Save** submits changes and buttons are disabled while the request runs. A successful write refreshes data from the server. If the write fails, the form retains the input and displays the error. If the write succeeds but the list refresh fails, the UI tells the user to avoid submitting again.
 
@@ -100,7 +100,7 @@ API mode hides the public demo chat widget because the backend only supports con
 
 ## 7. Backend limitations and follow-up
 
-- Authentication and role and restaurant permissions are integrated. Orders take the employee and restaurant from the session. Rate limits and the Google OAuth flow are integrated and need a real Google application configured. See [authentication](AUTENTICACION.md).
+- Authentication and role and restaurant permissions are integrated. Orders take the employee and restaurant from the session. Rate limits and the Google OAuth flow are integrated and need a real Google application configured. See [authentication](AUTHENTICATION.md).
 - The user catalog and management depend on the authentication module. Get positions with GET `/api/employees/positions`. Creating an employee requires an existing `userId` and a position from the catalog. The UI does not create users or edit emails or roles through nonexistent endpoints.
 - Employee GET now returns separate first and last names in addition to the full name. PATCH receives those fields without splitting compound names. Clearing a saved phone number is unsupported, so the form displays an error and keeps the data.
 - Existing recipe changes are sent with the dish. Ingredient additions and removals use separate requests. If one fails after saving the dish, the UI reports the partial result and reloads the data to avoid accidental duplicates.
@@ -133,14 +133,14 @@ DATABASE_URL='postgresql://picasso:local_test_only@localhost:55433/picasso_integ
 
 The script checks ports 3001 and 5175, starts a temporary backend and API-mode Vite, and stops both afterward. HTTP and WebSocket requests go through Vite's proxy. It checks CRUD, decimal totals, concurrent stock changes, statuses, disabling dishes with history, recipes, employee creation and editing, position and table catalogs, and chat history and delivery. It restarts the backend and checks persistence and delivery after reconnect. Use an isolated test database.
 
-This test uses real services and PostgreSQL. It does not open a browser or visually validate the interface. See the [integration validation results](VALIDACION_INTEGRACION.md).
+This test uses real services and PostgreSQL. It does not open a browser or visually validate the interface. See the [integration validation results](INTEGRATION_VALIDATION.md).
 
 ## Deployment and legacy data
 
-Docker runs migrations in a service before starting the backend. Legacy menu migration was checked on an isolated copy, and the original database remains intact. See the [deployment and migration procedure](DESPLIEGUE_Y_MIGRACION.md).
+Docker runs migrations in a service before starting the backend. Legacy menu migration was checked on an isolated copy, and the original database remains intact. See the [deployment and migration procedure](DEPLOYMENT_AND_MIGRATION.md).
 
 The original integration test now uses persistent fixture sessions within its disposable database instead of a fixed identity. Chat sends no `senderId`. `auth-integration-smoke.cjs` validates registration and browser cookies, and `permissions-integration-smoke.cjs` validates permissions and WebSocket over TLS. For interactive seeding, set `INTEGRATION_TEST_PASSWORD` and sign in over HTTPS as `one@integration.local` or `two@integration.local`. The seed updates only those test accounts within `picasso_integration`.
 
-Registration and login now use shared PostgreSQL counters and can return 429 with `Retry-After`. The frontend displays the wait and does not retry automatically. Apply migration `20261107210000_add_auth_rate_limits` with the updated backend. Compose keeps the backend private behind Nginx, which overwrites origin headers. Direct development does not trust them. See [rate limits](AUTENTICACION.md#rate-limits).
+Registration and login now use shared PostgreSQL counters and can return 429 with `Retry-After`. The frontend displays the wait and does not retry automatically. Apply migration `20261107210000_add_auth_rate_limits` with the updated backend. Compose keeps the backend private behind Nginx, which overwrites origin headers. Direct development does not trust them. See [rate limits](AUTHENTICATION.md#rate-limits).
 
-Google uses the project's session and permission checks. Configuring the web client enables it at runtime. See [Google OAuth](OAUTH_GOOGLE.md) for instructions and tests.
+Google uses the project's session and permission checks. Configuring the web client enables it at runtime. See [Google OAuth](GOOGLE_OAUTH.md) for instructions and tests.

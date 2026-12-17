@@ -1,6 +1,6 @@
 # Categories API
 
-Categories used to classify dishes. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. The shared catalog is public. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
+Categories used to classify dishes. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. The shared catalog is public. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## GET /api/categories
 

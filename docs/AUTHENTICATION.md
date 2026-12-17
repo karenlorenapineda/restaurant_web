@@ -1,6 +1,6 @@
 # Authentication
 
-Register and sign in with a password or [Google](OAUTH_GOOGLE.md). The frontend uses `/entrar`, `/registro`, and `/cuenta` in Spanish, English, and Portuguese. The server verifies the session. The employee panel requires active staff and an active restaurant.
+Register and sign in with a password or [Google](GOOGLE_OAUTH.md). The frontend uses `/entrar`, `/registro`, and `/cuenta` in Spanish, English, and Portuguese. The server verifies the session. The employee panel requires active staff and an active restaurant.
 
 ## Routes
 
@@ -22,7 +22,7 @@ Registration, login, and logout validate the origin. Sessions persist after rest
 
 Administrators manage accounts and the catalog. Front-of-house staff create orders. Kitchen staff view orders and apply permitted transitions. Chat requires active staff at the same restaurant. Reports and the `/analytics` channel require administrator access, limit data to the session's restaurant, and check revocation before delivering events.
 
-See [permission management](PERMISOS_AVANZADOS.md), [initial administrator](ADMIN_INICIAL.md), and [profiles and friendships](api/employee-social-api.md).
+See [permission management](ACCOUNT_PERMISSIONS.md), [initial administrator](INITIAL_ADMIN.md), and [profiles and friendships](api/employee-social-api.md).
 
 ## Rate limits
 

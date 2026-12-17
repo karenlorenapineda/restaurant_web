@@ -1,6 +1,6 @@
 # Employees API
 
-Manage employees for the restaurant in the session. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read. Only administrators can write, and only within their restaurant. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
+Manage employees for the restaurant in the session. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read. Only administrators can write, and only within their restaurant. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## GET /api/employees
 

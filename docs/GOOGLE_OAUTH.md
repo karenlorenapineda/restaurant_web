@@ -26,6 +26,6 @@ Leaving all three variables blank disables Google. Partial or insecure configura
 
 The flow uses OpenID Connect, PKCE S256, state, and nonce. The transaction lasts ten minutes and can be used once. The HttpOnly/Secure cookie `__Host-picasso_oauth` binds it to the browser. The backend verifies the signature, issuer, audience, expiration, and verified email. The callback prevents caching and referrer disclosure. Nginx omits its parameters from logs.
 
-Identity comes from the provider and `sub`. New accounts are public. A matching email does not automatically link a Google identity to a password account. Google access and refresh tokens are not stored. OAuth starts are subject to [authentication rate limits](AUTENTICACION.md#rate-limits).
+Identity comes from the provider and `sub`. New accounts are public. A matching email does not automatically link a Google identity to a password account. Google access and refresh tokens are not stored. OAuth starts are subject to [authentication rate limits](AUTHENTICATION.md#rate-limits).
 
 The `bash scripts/validate-auth-suite.sh` suite tests OAuth using an HTTPS test issuer and signed tokens. After changing credentials or the domain, also test sign-in with Google.

@@ -1,6 +1,6 @@
 # Inventory API
 
-Items such as glasses or napkins. Orders do not automatically deduct them. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read the shared catalog, and administrators can write to it. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
+Items such as glasses or napkins. Orders do not automatically deduct them. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read the shared catalog, and administrators can write to it. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## GET /api/inventory
 

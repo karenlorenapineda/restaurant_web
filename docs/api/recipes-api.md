@@ -1,6 +1,6 @@
 # Recipes API
 
-Ingredient quantities for each dish. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read the shared catalog, and administrators can write to it. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
+Ingredient quantities for each dish. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read the shared catalog, and administrators can write to it. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## GET /api/recipes
 

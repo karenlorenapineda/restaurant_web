@@ -1,6 +1,6 @@
 # Menu API
 
-Browse and manage dishes. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. The menu and featured dishes are public. Management requires active staff, and writes require an administrator. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
+Browse and manage dishes. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. The menu and featured dishes are public. Management requires active staff, and writes require an administrator. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## GET /api/menu
 

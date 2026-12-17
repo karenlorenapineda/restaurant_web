@@ -28,4 +28,4 @@ Sign out and sign back in using the same method. Only the first account in an em
 
 Migrations rebuild the position catalog. Positions do not grant permissions. Deleting the volume removes accounts and other data. This command can recreate the initial administrator but cannot recover history.
 
-The isolated command test is part of `bash scripts/validate-auth-suite.sh`. See [permission management](PERMISOS_AVANZADOS.md) for transfers, blocking, and protection of the last administrator.
+The isolated command test is part of `bash scripts/validate-auth-suite.sh`. See [permission management](ACCOUNT_PERMISSIONS.md) for transfers, blocking, and protection of the last administrator.

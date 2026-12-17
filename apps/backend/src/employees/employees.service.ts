@@ -110,7 +110,7 @@ export class EmployeesService {
       (positionId === undefined || positionId !== admins[0]!.positionId)
     )
       throw new ConflictException(
-        "El último administrador activo no puede cambiar de puesto ni darse de baja. Debe existir otro administrador activo.",
+        "The last active administrator cannot change position or be deactivated. Another administrator must be active first.",
       );
   }
 

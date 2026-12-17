@@ -1,6 +1,6 @@
 # Units API
 
-Unit catalog for ingredients, inventory, and recipes. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read the shared catalog. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
+Unit catalog for ingredients, inventory, and recipes. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read the shared catalog. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## GET /api/units
 

@@ -1,6 +1,6 @@
 # Restaurant API
 
-Details of the project's single restaurant. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Requires active staff and returns only the restaurant associated with the session. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
+Details of the project's single restaurant. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Requires active staff and returns only the restaurant associated with the session. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## GET /api/restaurant
 

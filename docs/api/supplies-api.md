@@ -1,6 +1,6 @@
 # Supplies API
 
-Ingredients used in recipes. Orders deduct them when they move to `preparing`. DELETE returns 409 and keeps ingredients that recipes still use. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read the shared catalog, and administrators can write to it. See [permissions](../AUTENTICACION.md#http-and-websocket-permissions).
+Ingredients used in recipes. Orders deduct them when they move to `preparing`. DELETE returns 409 and keeps ingredients that recipes still use. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read the shared catalog, and administrators can write to it. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## GET /api/supplies
 
