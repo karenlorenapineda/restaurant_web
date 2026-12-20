@@ -238,7 +238,7 @@ export function UserAccessManagement({
               disabled={busy}
               aria-pressed={selectedId === user.id}
               aria-label={`${copy.view}: ${user.email}`}
-              className="break-words rounded border border-white/20 p-4 text-left"
+              className="break-words rounded border border-white/20 bg-white/5 p-4 text-left transition-colors enabled:cursor-pointer enabled:hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#e8b45f] aria-pressed:border-[#e8b45f]/70 aria-pressed:bg-zinc-950/75 aria-pressed:enabled:hover:bg-zinc-900/80"
               onClick={() => choose(user)}
             >
               <strong className="block">

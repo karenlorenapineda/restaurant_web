@@ -1,4 +1,19 @@
 export const uiTranslations: Record<string, { en: string; pt: string }> = {
+  "Marcar como listo": { en: "Mark as ready", pt: "Marcar como pronto" },
+  "Borrar pedido definitivamente": {
+    en: "Permanently delete order",
+    pt: "Eliminar pedido definitivamente",
+  },
+  "¿Borrar definitivamente este pedido cancelado?": {
+    en: "Permanently delete this cancelled order?",
+    pt: "Eliminar definitivamente este pedido cancelado?",
+  },
+  "Gestionar mesas": { en: "Manage tables", pt: "Gerir mesas" },
+  "Mesa que quieres editar": { en: "Table to edit", pt: "Mesa a editar" },
+  "Añadir mesa": { en: "Add table", pt: "Adicionar mesa" },
+  "Número de mesa": { en: "Table number", pt: "Número da mesa" },
+  "Capacidad de la mesa": { en: "Table capacity", pt: "Capacidade da mesa" },
+  "Guardar mesa": { en: "Save table", pt: "Guardar mesa" },
   "Filtrar por categoría": {
     en: "Filter by category",
     pt: "Filtrar por categoria",
@@ -18,6 +33,14 @@ export const uiTranslations: Record<string, { en: string; pt: string }> = {
   "Nombre o descripción": {
     en: "Name or description",
     pt: "Nome ou descrição",
+  },
+  "Más filtros": {
+    en: "More filters",
+    pt: "Mais filtros",
+  },
+  "Ocultar filtros": {
+    en: "Hide filters",
+    pt: "Ocultar filtros",
   },
   "Todas las categorías": {
     en: "All categories",

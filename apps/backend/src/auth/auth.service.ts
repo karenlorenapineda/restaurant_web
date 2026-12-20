@@ -18,8 +18,8 @@ import { PasswordHasher } from "./password/password-hasher";
 
 const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password";
 
-// Estructura válida con 16 bytes de sal y 64 bytes de clave.
-// Se utiliza cuando el usuario no existe para realizar el mismo trabajo criptográfico.
+// Valid hash format with a 16-byte salt and a 64-byte key.
+// Performs equivalent cryptographic work when the user does not exist.
 const DUMMY_PASSWORD_HASH =
   "scrypt$AAAAAAAAAAAAAAAAAAAAAA$" +
   "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";

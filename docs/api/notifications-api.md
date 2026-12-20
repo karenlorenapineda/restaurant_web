@@ -1,15 +1,15 @@
-# Notificaciones
+# Notifications
 
-**Notificaciones** está en el menú lateral del panel de **Empleados**. La ruta directa es `/empleados/notificaciones`. La bandeja es persistente, pagina 25 avisos y permite marcar uno o todos como leídos. Los textos se traducen en ES/EN/PT. La fecha, el estado de lectura y el tipo de evento son los únicos datos de cada aviso que devuelve la API.
+**Notifications** is in the **Employees** sidebar and at `/empleados/notificaciones`. The persistent inbox shows 25 notifications per page and lets users mark one or all as read. Text is available in Spanish, English, and Portuguese. For each notification, the API returns only its date, read status, and event type.
 
-| Método y ruta                       | Resultado                                                                                   |
+| Method and route | Result |
 | ----------------------------------- | ------------------------------------------------------------------------------------------- |
-| `GET /api/notifications?before=…`   | Avisos propios recientes, contador sin leer y cursor de la página siguiente                 |
-| `PATCH /api/notifications/:id/read` | Marca un aviso propio como leído y devuelve el contador sin leer. Un ID ajeno devuelve 404. |
-| `PATCH /api/notifications/read-all` | Marca todos los avisos propios como leídos y devuelve el contador actualizado               |
+| `GET /api/notifications?before=…` | Recent notifications for the current user, unread count, and next-page cursor |
+| `PATCH /api/notifications/:id/read` | Marks the user's notification as read and returns the unread count. Another user's ID returns 404. |
+| `PATCH /api/notifications/read-all` | Marks all of the user's notifications as read and returns the updated count |
 
-Los cambios guardados de empleados, cuentas, perfiles, carta, inventario, insumos, recetas, pedidos y amistades generan avisos para quien hace la operación. Las altas de cuenta, las solicitudes y respuestas de amistad, cambios de acceso y mensajes de chat también generan avisos para la cuenta correspondiente. No se guarda texto privado de mensajes ni se notifican intentos fallidos.
+Saved changes to employees, accounts, profiles, menu, inventory, supplies, recipes, orders, and friendships notify the person who made the change. Account creation, friend requests and responses, access changes, and chat messages also notify the relevant account. Private message text is not stored in notifications, and failed attempts do not produce notifications.
 
-Los avisos al destinatario de chat, amistad, cuenta y pedidos de clientes (online o de mesa compartida) se guardan en la misma transacción que el cambio. El borrado de recetas genera un aviso al administrador que lo ejecuta cuando se elimina al menos una receta. Los avisos que confirman una acción administrativa se registran después de guardarla. Si falla solo el registro de esa confirmación, el servidor conserva la respuesta de éxito de la operación y registra el fallo para evitar reintentos de una escritura ya aplicada.
+Recipient notifications for chat, friendship, account, and customer orders (online or shared table) are saved in the same transaction as the change. Deleting at least one recipe notifies the administrator who deleted it. Notifications confirming an administrative action are saved after that action. If only confirmation logging fails, the server keeps the successful response and logs the failure to prevent retrying a write that already took effect.
 
-La prueba aislada `bash scripts/validate-employee-social.sh` cubre persistencia, aislamiento entre cuentas, paginación, lectura individual y masiva, y eventos de flujos reales.
+The isolated test `bash scripts/validate-employee-social.sh` covers persistence, account isolation, pagination, marking one or all notifications as read, and events from real workflows.

@@ -1,74 +1,74 @@
-# Módulo `user-activity` — Analítica de actividad de usuarios
+# User activity analytics
 
-Módulo independiente de `analytics`. Calcula métricas de actividad de usuarios
-**solo con datos que ya existen** en la base de datos (usuarios, chat, amistades,
-pedidos atendidos por empleados). No añade tablas ni migraciones.
+The `user-activity` module is separate from `analytics`. It calculates activity metrics
+**using only existing data** (users, chat, friendships, and orders handled by employees).
+It adds no tables or migrations.
 
 ## Endpoints
 
-Todos son `GET` bajo `/user-activity`.
+All endpoints use `GET` under `/user-activity`.
 
-| Ruta                          | Qué devuelve                                                                                                                        |
+| Route | Response |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `/summary`                    | KPIs del periodo (usuarios totales/activos/verificados, altas, inactivos, mensajes, chatters activos, amistades, pedidos atendidos) |
-| `/signups-over-time`          | Altas agrupadas por `day`, `week` o `month` (listo para gráfica)                                                                    |
-| `/chat-activity-over-time`    | Mensajes de chat agrupados por `day`, `week` o `month`                                                                              |
-| `/users-by-role`              | Número de usuarios por rol                                                                                                          |
-| `/top-active-users`           | Ranking de usuarios más activos (`metric=messages` o `orders`, `limit` 1–50)                                                        |
-| `/insights`                   | Observaciones automáticas (tendencias, inactivos, mensajes sin leer, hora punta)                                                    |
-| `/export/csv` y `/export/pdf` | Exportación de cualquiera de los 6 informes con `report=...`                                                                        |
+| `/summary` | Period KPIs: total, active and verified users, signups, dormant users, messages, active chat users, friendships, and orders handled |
+| `/signups-over-time` | Chart-ready signups grouped by `day`, `week`, or `month` |
+| `/chat-activity-over-time` | Chat messages grouped by `day`, `week`, or `month` |
+| `/users-by-role` | User count by role |
+| `/top-active-users` | Most active users (`metric=messages` or `orders`, `limit` 1–50) |
+| `/insights` | Automatic insights on trends, dormant users, unread messages, and peak time |
+| `/export/csv` and `/export/pdf` | Export any of the six reports with `report=...` |
 
-### Filtros comunes
+### Common filters
 
-- `from`, `to`: fechas ISO. Si `to` es solo una fecha (`2026-08-31`) se incluye el día completo.
-  Se rechazan días imposibles (`2026-02-30`). Por defecto, últimos 30 días.
-- `restaurantId` (opcional): ver limitaciones.
-- `groupBy`: `day` (por defecto), `week`, `month`.
-- `limit` y `metric`: solo en `top-active-users`.
+- `from`, `to`: ISO dates. A date-only `to` (`2026-08-31`) includes the entire day.
+  Invalid dates (`2026-02-30`) are rejected. The default is the last 30 days.
+- `restaurantId` (optional): see limitations.
+- `groupBy`: `day` (default), `week`, or `month`.
+- `limit` and `metric`: available only for `top-active-users`.
 - `report`: `summary`, `signups-over-time`, `chat-activity-over-time`, `users-by-role`,
   `top-active-users`, `insights`.
 
-## Definiciones
+## Definitions
 
-- **Ventana temporal**: intervalo semiabierto `[from, fin)` en **UTC**.
-- **Usuario inactivo (dormido)**: último inicio de sesión hace más de 30 días
+- **Time window**: half-open interval `[from, end)` in **UTC**.
+- **Dormant user**: last signed in more than 30 days ago
   (`DORMANT_AFTER_DAYS`).
-- **Pedidos atendidos**: pedidos con empleado asignado que cuentan como venta
-  (se excluyen los cancelados, igual que en `analytics`).
-- **Insights**: tendencia de altas y de chat frente al periodo anterior de la misma
-  duración (≥ +10 % positivo, ≤ −10 % aviso, si no, estable); aviso si ≥ 50 % de los
-  usuarios están inactivos; aviso si > 30 % de los mensajes siguen sin leer; hora y día
-  de la semana con más chat (UTC).
+- **Orders handled**: orders assigned to an employee that count as sales
+  (cancelled orders are excluded, as in `analytics`).
+- **Insights**: signup and chat trends against the preceding period of equal length
+  (≥ +10% is positive, ≤ −10% is a warning, otherwise stable). Warnings also appear when ≥ 50%
+  of users are dormant or > 30% of messages are unread. Insights report the peak hour and weekday
+  for chat (UTC).
 
-## Privacidad
+## Privacy
 
-- El contenido del chat está cifrado y **nunca se lee**: solo se cuentan mensajes.
-- Si un usuario no tiene nombre de empleado se muestra su e-mail enmascarado (`ma***@x.com`).
-- Los CSV protegen frente a inyección de fórmulas (`=`, `+`, `-`, `@` al inicio de celda).
+- Reports count messages without reading their encrypted contents.
+- A masked email (`ma***@x.com`) is shown when a user has no employee name.
+- CSV exports guard against formula injection from cells starting with `=`, `+`, `-`, or `@`.
 
-## Limitaciones conocidas
+## Known limitations
 
-- `lastLogin` solo guarda el **último** inicio de sesión (sin histórico), así que no se
-  puede calcular "usuarios activos por día" real; se aproxima con "último login dentro del rango".
-- Las métricas se limitan a usuarios con ficha del restaurante; el chat y las amistades exigen que ambos participantes pertenezcan al restaurante. Los clientes sin ficha no se incluyen en estos informes internos.
-- Los límites de día son UTC.
-- Las rutas requieren administración. El restaurante se fuerza desde la sesión y se rechaza solicitar otra sede.
-- La página `/actividad` no tiene enlace en el menú: se accede por URL (se puede enlazar desde el panel de empleados cuando se decida).
+- `lastLogin` stores only the most recent sign-in, with no history. Daily active users are
+  approximated by counting users whose last sign-in falls within the range.
+- Metrics cover users with an employee record at the restaurant. Chat and friendships require both people to belong to the restaurant. Customers without an employee record are excluded from these internal reports.
+- Day boundaries use UTC.
+- Routes require administrator access. The restaurant comes from the session, and requests for another location are rejected.
+- Open `/actividad` directly by URL. It has no menu link and can be linked from the employee panel later.
 
-## Cómo se ha verificado
+## Verification
 
-- Tests unitarios con Prisma simulado (`*.spec.ts`) y un test que arranca el módulo real por HTTP (rutas, validación y descargas).
-- SQL crudo comprobado contra un PostgreSQL real con el esquema de las migraciones
-  (bordes de periodo, cancelados, filtro por restaurante, protección CSV).
-- Las consultas con el cliente de Prisma (`count`, `groupBy`) solo están cubiertas con mocks.
+- Unit tests use mocked Prisma (`*.spec.ts`), and an HTTP test starts the real module to check routes, validation, and downloads.
+- Raw SQL was checked against PostgreSQL using the migrated schema,
+  covering date boundaries, cancellations, restaurant filtering, and CSV protection.
+- Prisma client queries (`count`, `groupBy`) are covered only by mocks.
 
-## Reutilización
+## Reuse
 
-Las fechas se validan con `AnalyticsService.resolveDateRange` (mismas reglas que las ventas).
-`UserActivityModule` lo registra como proveedor propio para no modificar `AnalyticsModule`.
+`AnalyticsService.resolveDateRange` validates dates using the sales reporting rules.
+`UserActivityModule` registers it as its own provider and leaves `AnalyticsModule` untouched.
 
 ## Frontend
 
-La página `/actividad` (`apps/frontend/src/pages/UserActivityPage.tsx`) consume estos endpoints:
-filtros de fechas, agrupación, ranking y restaurante; KPIs, conclusiones traducidas (es/en/pt),
-gráficas SVG (líneas, anillo y barras) y descarga CSV/PDF. No necesita librerías nuevas.
+The `/actividad` page (`apps/frontend/src/pages/UserActivityPage.tsx`) uses these endpoints for
+date, grouping, ranking, and restaurant filters, KPIs, insights in ES/EN/PT,
+SVG line, doughnut, and bar charts, and CSV/PDF downloads. It requires no new libraries.

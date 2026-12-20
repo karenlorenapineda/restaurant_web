@@ -33,8 +33,8 @@ You need Docker Engine or Docker Desktop with the Compose v2 plugin, OpenSSL for
    docker compose logs migrations backend gateway
    ```
 
-5. On a fresh database, register the intended administrator first at `/registro`. The first account becomes administrator and receives an employee record. Open `/empleados` to configure the catalog and staff. Create an available dish before trying an order and configure a table before testing a shared order. Use the [administrator guide](docs/ADMIN_INICIAL.md) for an installation that already contains accounts.
-6. Google sign-in is optional. Configure the three `GOOGLE_OAUTH_*` values together and register the exact HTTPS callback at Google's end, including any custom port. When several restaurants are active, configure `ONLINE_ORDER_RESTAURANT_ID` and review the optional `SHARED_ORDER_RESTAURANT_ID`. See the [Google OAuth guide](docs/OAUTH_GOOGLE.md).
+5. On a fresh database, register the intended administrator first at `/registro`. The first account becomes administrator and receives an employee record. Open `/empleados` to configure the catalog and staff. The initial menu includes mango juice, a starter, and a main dish. Configure a table before testing a shared order. Use the [administrator guide](docs/INITIAL_ADMIN.md) for an installation that already contains accounts.
+6. Google sign-in is optional. Configure the three `GOOGLE_OAUTH_*` values together and register the exact HTTPS callback at Google's end, including any custom port. When several restaurants are active, configure `ONLINE_ORDER_RESTAURANT_ID` and review the optional `SHARED_ORDER_RESTAURANT_ID`. See the [Google OAuth guide](docs/GOOGLE_OAUTH.md).
 
 Use `docker compose down` to stop the stack and retain its data volumes.
 
@@ -52,7 +52,7 @@ cd ../..
 npm run dev
 ```
 
-Vite serves the frontend at `http://localhost:5173`, and the API health endpoint is at `http://localhost:3000/api/health`. For existing data or an isolated integration database, follow the [deployment and migration guide](docs/DESPLIEGUE_Y_MIGRACION.md) and [integration guide](docs/INTEGRACION.md).
+Vite serves the frontend at `http://localhost:5173`, and the API health endpoint is at `http://localhost:3000/api/health`. For existing data or an isolated integration database, follow the [deployment and migration guide](docs/DEPLOYMENT_AND_MIGRATION.md) and [integration guide](docs/INTEGRATION.md).
 
 ```bash
 npm run build
@@ -109,7 +109,7 @@ Feature authorship is pending team confirmation for every row. The components be
 | --- | --- |
 | Public site and menu | Landing page, available dishes, images and gallery. `/menu` has text search, category and COP price filters, sorting and pagination. Staff also filter by availability. |
 | Online and shared ordering | `/pedido` submits orders to the server. `/mesa` lets diners join by code, edit the same cart and submit a single kitchen order. Online card processing is pending. |
-| Staff operations | `/empleados` provides role-based views for administration, floor and kitchen staff. The API handles dishes, categories, recipes, ingredients, inventory, units, tables and restaurant records. The order board handles status transitions and recipe exclusions. Stock is deducted when an order moves from queued to preparing. |
+| Staff operations | `/empleados` provides role-based views for administration, floor and kitchen staff. The API handles dishes, categories, recipes, ingredients, inventory, units, tables and restaurant records. Staff can drag order cards to valid status columns or use the status selector in the order details. The server deducts stock when an order moves from queued to preparing. |
 | Accounts and staffing | Registration, password sign-in, optional Google sign-in, persistent sessions, employee records, account activation and deactivation, role changes and administrator transfer. |
 | Profiles, social features and inbox | Profile editing, avatars, employee directory, friendship requests and presence, live direct chat with history, and staff notifications at `/empleados/notificaciones`. |
 | File management | `/archivos` supports validated image and PDF uploads, progress feedback, previews and deletion, with server-side access checks. |
@@ -197,6 +197,6 @@ A key challenge was maintaining consistency between recipes, measurement units a
 - [NestJS](https://docs.nestjs.com/) and [Socket.IO](https://socket.io/docs/v4/)
 - [PostgreSQL](https://www.postgresql.org/docs/17/) and [Prisma ORM](https://www.prisma.io/docs/orm)
 - [Docker Compose](https://docs.docker.com/compose/) and [Google OAuth 2.0](https://developers.google.com/identity/protocols/oauth2/web-server)
-- Project references include [API contracts](docs/api/), [authentication](docs/AUTENTICACION.md), [permissions](docs/PERMISOS_AVANZADOS.md), [shared orders](apps/backend/src/shared-orders/README.md) and [user activity](apps/backend/src/user-activity/README.md).
+- Project references include [API contracts](docs/api/), [authentication](docs/AUTHENTICATION.md), [permissions](docs/ACCOUNT_PERMISSIONS.md), [shared orders](apps/backend/src/shared-orders/README.md) and [user activity](apps/backend/src/user-activity/README.md).
 
 **AI use.** ChatGPT reviewed the subject and supplied repository snapshot to draft this README and its Spanish reading copy. This covered setup instructions, the database summary, the feature inventory and the module mapping. The team still needs to confirm any AI use during implementation, testing or earlier documentation.

@@ -61,3 +61,5 @@ function submitOrder(path: string, data: CreateOrder) {
 }
 export const updateOrderStatus = (id: number, status: ApiOrderStatus) =>
   request(`orders/${id}/status`, { method: "PATCH", body: { status } });
+export const deleteCancelledOrder = (id: number) =>
+  request<void>(`orders/${id}`, { method: "DELETE" });

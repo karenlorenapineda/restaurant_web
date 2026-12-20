@@ -15,7 +15,10 @@ async function main() {
     "Apply the reference-data migrations first",
   );
   assert.throws(() => settingsFromEnv({ ADMIN_EMAIL: "invalid" }));
-  await assert.rejects(initializeAdmin(db, settings), /Primero inicia/);
+  await assert.rejects(
+    initializeAdmin(db, settings),
+    /Create the configured account first/,
+  );
   assert.equal(await db.restaurant.count(), 0);
   const role = await db.userRole.upsert({
     where: { systemKey: "public_customer" },
@@ -30,7 +33,7 @@ async function main() {
   });
   await assert.rejects(
     initializeAdmin(db, settings),
-    /contraseña o verificada/,
+    /password or verified Google sign-in/,
   );
   assert.equal(await db.employee.count(), 0);
   await db.user.update({
@@ -75,7 +78,7 @@ async function main() {
   );
   await assert.rejects(
     initializeAdmin(db, { ...settings, restaurantId: 99999 }),
-    /otro restaurante/,
+    /another restaurant/,
   );
   const other = await db.user.create({
     data: {
@@ -89,14 +92,14 @@ async function main() {
   });
   await assert.rejects(
     initializeAdmin(db, { ...settings, email: other.email }),
-    /otro administrador/,
+    /Another active administrator/,
   );
   assert.equal(await db.employee.count(), 1);
   await db.employee.update({
     where: { id: promoted.employee.id },
     data: { isActive: false },
   });
-  await assert.rejects(initializeAdmin(db, settings), /No se reactivan/);
+  await assert.rejects(initializeAdmin(db, settings), /cannot reactivate/);
   assert.equal(
     (await db.employee.findUnique({ where: { id: promoted.employee.id } }))
       .isActive,
@@ -110,7 +113,7 @@ async function main() {
     where: { id: results[0].restaurantId },
     data: { isActive: false },
   });
-  await assert.rejects(initializeAdmin(db, settings), /No se reactivan/);
+  await assert.rejects(initializeAdmin(db, settings), /cannot reactivate/);
   console.log(
     "Admin initialization: password account, atomic concurrent provisioning, repeatability, preserved data and privilege guards passed.",
   );

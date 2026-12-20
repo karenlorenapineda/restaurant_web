@@ -12,13 +12,7 @@ const texts = {
     "Mi perfil",
     "Nombre",
     "Apellidos",
-    "Teléfono",
     "Correo",
-    "Puesto",
-    "Permisos",
-    "Restaurante",
-    "Fecha de incorporación",
-    "Fecha de nacimiento",
     "Guardar perfil",
     "Perfil actualizado.",
     "No se pudo cargar o guardar el perfil. Inténtalo de nuevo.",
@@ -29,13 +23,7 @@ const texts = {
     "My profile",
     "First name",
     "Last name",
-    "Phone",
     "Email",
-    "Position",
-    "Permissions",
-    "Restaurant",
-    "Hire date",
-    "Birth date",
     "Save profile",
     "Profile updated.",
     "Could not load or save the profile. Try again.",
@@ -46,13 +34,7 @@ const texts = {
     "O meu perfil",
     "Nome",
     "Apelido",
-    "Telefone",
     "Email",
-    "Cargo",
-    "Permissões",
-    "Restaurante",
-    "Data de admissão",
-    "Data de nascimento",
     "Guardar perfil",
     "Perfil atualizado.",
     "Não foi possível carregar ou guardar o perfil. Tente novamente.",
@@ -96,13 +78,7 @@ interface Profile {
   avatarUrl?: string | null;
   firstName: string;
   lastName: string;
-  phone: string | null;
   email: string;
-  position: string;
-  role: string;
-  restaurant: string;
-  hireDate: string;
-  birthDate: string | null;
 }
 async function profileRequest(body?: unknown, signal?: AbortSignal) {
   const value = await request<Profile>("employee-social/me", {
@@ -112,21 +88,10 @@ async function profileRequest(body?: unknown, signal?: AbortSignal) {
   });
   if (
     !value ||
-    ![
-      "firstName",
-      "lastName",
-      "email",
-      "position",
-      "role",
-      "restaurant",
-      "hireDate",
-    ].every(
-      (k) =>
-        typeof (value as unknown as Record<string, unknown>)[k] === "string",
-    ) ||
-    (value.avatarUrl != null && !isEmployeeAvatarUrl(value.avatarUrl)) ||
-    (value.phone !== null && typeof value.phone !== "string") ||
-    (value.birthDate !== null && typeof value.birthDate !== "string")
+    typeof value.firstName !== "string" ||
+    typeof value.lastName !== "string" ||
+    typeof value.email !== "string" ||
+    (value.avatarUrl != null && !isEmployeeAvatarUrl(value.avatarUrl))
   )
     throw Error("Invalid profile");
   return value;
@@ -143,7 +108,6 @@ export function OwnProfile({ onSaved }: { onSaved: () => Promise<void> }) {
   const [profile, setProfile] = useState<Profile>(),
     [firstName, setFirst] = useState(""),
     [lastName, setLast] = useState(""),
-    [phone, setPhone] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(false),
     [saved, setSaved] = useState(false),
@@ -160,7 +124,6 @@ export function OwnProfile({ onSaved }: { onSaved: () => Promise<void> }) {
         setProfile(p);
         setFirst(p.firstName);
         setLast(p.lastName);
-        setPhone(p.phone ?? "");
       })
       .catch(() => {
         if (!c.signal.aborted) setError(true);
@@ -179,7 +142,6 @@ export function OwnProfile({ onSaved }: { onSaved: () => Promise<void> }) {
         {
           firstName: firstName.trim(),
           lastName: lastName.trim(),
-          phone: phone.trim(),
         },
         life.current?.signal,
       );
@@ -187,7 +149,6 @@ export function OwnProfile({ onSaved }: { onSaved: () => Promise<void> }) {
       setProfile(p);
       setFirst(p.firstName);
       setLast(p.lastName);
-      setPhone(p.phone ?? "");
       setSaved(true);
       await onSaved();
     } catch {
@@ -248,12 +209,12 @@ export function OwnProfile({ onSaved }: { onSaved: () => Promise<void> }) {
         )}
         <h3 className="font-display text-2xl font-bold">{copy[0]}</h3>
       </div>
-      {error && <p role="alert">{copy[12]}</p>}
-      {!profile && !error && <p role="status">{copy[13]}</p>}
+      {error && <p role="alert">{copy[6]}</p>}
+      {!profile && !error && <p role="status">{copy[7]}</p>}
       {error && !profile && (
-        <Button onClick={() => setRevision((v) => v + 1)}>{copy[14]}</Button>
+        <Button onClick={() => setRevision((v) => v + 1)}>{copy[8]}</Button>
       )}
-      {saved && <p role="status">{copy[11]}</p>}
+      {saved && <p role="status">{copy[5]}</p>}
       {profile && (
         <>
           <fieldset
@@ -297,20 +258,9 @@ export function OwnProfile({ onSaved }: { onSaved: () => Promise<void> }) {
               {photo[avatarStatus]}
             </p>
           )}
-          <dl className="grid gap-3">
-            {[
-              [copy[4], profile.email],
-              [copy[5], profile.position],
-              [copy[6], profile.role],
-              [copy[7], profile.restaurant],
-              [copy[8], profile.hireDate.slice(0, 10)],
-              [copy[9], profile.birthDate?.slice(0, 10) ?? "—"],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-sm text-zinc-400">{label}</dt>
-                <dd className="break-words">{value}</dd>
-              </div>
-            ))}
+          <dl>
+            <dt className="text-sm text-zinc-400">{copy[3]}</dt>
+            <dd className="break-words">{profile.email}</dd>
           </dl>
           <form
             onSubmit={(e) => {
@@ -338,16 +288,8 @@ export function OwnProfile({ onSaved }: { onSaved: () => Promise<void> }) {
                   onChange={(e) => setLast(e.target.value)}
                 />
               </Field>
-              <Field label={copy[3]}>
-                <Input
-                  type="tel"
-                  maxLength={255}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-              </Field>
               <Button type="submit" loading={busy}>
-                {copy[10]}
+                {copy[4]}
               </Button>
             </fieldset>
           </form>

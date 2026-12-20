@@ -2,7 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorMessage, parseCop, request } from "../../api/client";
 import { emptyPanelData, fetchPanelData } from "../../api/employeePanel";
 import type { PanelData } from "../../api/employeePanel";
-import { createOrder, transitions, updateOrderStatus } from "../../api/orders";
+import {
+  createOrder,
+  deleteCancelledOrder,
+  transitions,
+  updateOrderStatus,
+} from "../../api/orders";
 import type { ApiOrderStatus, CreateOrder } from "../../api/orders";
 import type { EditableDish } from "../../menuStore";
 import { flattenMenu, getEditableDishKey } from "../../menuStore";
@@ -27,11 +32,13 @@ const price = (value: string) =>
 const positive = (value: unknown) =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 
+type PanelTab = DashboardTab | "community";
+type Feedback = { error?: string; saveMessage?: string };
+
 export function useConnectedPanel(session: EmployeeSession) {
   const labels = useIntegrationCopy();
-  const [activeTab, setActiveTab] = useState<DashboardTab | "community">(
-    session.role === "empleado" ? "supplies" : "menu",
-  );
+  const initialTab = session.role === "empleado" ? "supplies" : "menu";
+  const [activeTab, setActiveTab] = useState<PanelTab>(initialTab);
   const [data, setData] = useState<PanelData>(emptyPanelData);
   const [supplies, setSupplies] = useState<SupplyRecord[]>([]);
   const [inventory, setInventory] = useState<SupplyRecord[]>([]);
@@ -43,8 +50,15 @@ export function useConnectedPanel(session: EmployeeSession) {
   const pendingStock = useRef(new Set<number>());
   const pendingInventory = useRef(new Set<number>());
   const pendingEmployees = useRef(new Set<number>());
-  const [error, setError] = useState("");
-  const [saveMessage, setSaveMessage] = useState("");
+  const [feedback, setFeedback] = useState<Partial<Record<PanelTab, Feedback>>>(
+    {},
+  );
+  const updateFeedback = useCallback((tab: PanelTab, next: Feedback) => {
+    setFeedback((previous) => ({
+      ...previous,
+      [tab]: { ...previous[tab], ...next },
+    }));
+  }, []);
   const [selectedDishKey, setSelectedDishKey] = useState("");
   const [draft, setDraft] = useState<EditableDish | null>(null);
   const [isCreatingDish, setIsCreatingDish] = useState(false);
@@ -105,16 +119,16 @@ export function useConnectedPanel(session: EmployeeSession) {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    setError("");
     load(controller.signal)
       .catch((error) => {
-        if (!controller.signal.aborted) setError(errorMessage(error));
+        if (!controller.signal.aborted)
+          updateFeedback(initialTab, { error: errorMessage(error) });
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [load]);
+  }, [initialTab, load, updateFeedback]);
 
   async function mutate(
     action: () => Promise<unknown>,
@@ -123,21 +137,24 @@ export function useConnectedPanel(session: EmployeeSession) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    setError("");
-    setSaveMessage("");
+    updateFeedback(activeTab, { error: "", saveMessage: "" });
     try {
       await action();
       onSuccess?.();
-      setSaveMessage(labels.done);
+      updateFeedback(activeTab, { saveMessage: labels.done });
       try {
         await load();
       } catch (error) {
-        setError(`${labels.partial} ${errorMessage(error)}`);
+        updateFeedback(activeTab, {
+          error: `${labels.partial} ${errorMessage(error)}`,
+        });
       }
       window.dispatchEvent(new Event("picasso-api-updated"));
       return true;
     } catch (error) {
-      setError(`${labels.error}: ${errorMessage(error)}`);
+      updateFeedback(activeTab, {
+        error: `${labels.error}: ${errorMessage(error)}`,
+      });
       return false;
     } finally {
       lock.current = false;
@@ -147,16 +164,16 @@ export function useConnectedPanel(session: EmployeeSession) {
   async function refresh() {
     if (lock.current) return;
     setLoading(true);
-    setError("");
+    updateFeedback(activeTab, { error: "" });
     try {
       await load();
     } catch (error) {
-      setError(errorMessage(error));
+      updateFeedback(activeTab, { error: errorMessage(error) });
     } finally {
       setLoading(false);
     }
   }
-  function changeTab(tab: DashboardTab | "community") {
+  function changeTab(tab: PanelTab) {
     if (!busy) setActiveTab(tab);
   }
   function selectDish(dish: EditableDish) {
@@ -165,7 +182,7 @@ export function useConnectedPanel(session: EmployeeSession) {
     setDraft(dish);
     setIsCreatingDish(false);
     draftDirty.current = false;
-    setSaveMessage("");
+    updateFeedback("menu", { saveMessage: "" });
     setGalleryKeys(
       dishes.filter((item) => item.showImage).map(getEditableDishKey),
     );
@@ -187,7 +204,7 @@ export function useConnectedPanel(session: EmployeeSession) {
     setSelectedDishKey("0");
     setIsCreatingDish(true);
     draftDirty.current = true;
-    setSaveMessage("");
+    updateFeedback("menu", { saveMessage: "" });
   }
   function updateDraft(
     field: keyof EditableDish,
@@ -681,7 +698,44 @@ export function useConnectedPanel(session: EmployeeSession) {
       )
     )
       return;
-    void mutate(() => updateOrderStatus(id, value as ApiOrderStatus));
+    void mutate(
+      () => updateOrderStatus(id, value as ApiOrderStatus),
+      () =>
+        setData((current) => ({
+          ...current,
+          orders: current.orders.map((row) =>
+            row.id === id ? { ...row, status: value as ApiOrderStatus } : row,
+          ),
+        })),
+    );
+  }
+
+  function removeCancelledOrder(id: number) {
+    if (
+      !isAdmin ||
+      orders.find((order) => order.id === id)?.status !== "cancelled"
+    )
+      return;
+    void mutate(
+      () => deleteCancelledOrder(id),
+      () => {
+        setData((current) => ({
+          ...current,
+          orders: current.orders.filter((order) => order.id !== id),
+        }));
+        setSelectedOrderId((selected) => (selected === id ? null : selected));
+      },
+    );
+  }
+
+  async function saveTable(tableNumber: string, capacity: number, id?: number) {
+    if (!isAdmin) return false;
+    return mutate(() =>
+      request(id === undefined ? "tables" : `tables/${id}`, {
+        method: id === undefined ? "POST" : "PATCH",
+        body: { tableNumber, capacity },
+      }),
+    );
   }
 
   return {
@@ -701,8 +755,8 @@ export function useConnectedPanel(session: EmployeeSession) {
     canAddOrders,
     loading,
     busy,
-    error,
-    saveMessage,
+    error: feedback[activeTab]?.error,
+    saveMessage: feedback[activeTab]?.saveMessage,
     refresh,
     draft,
     isCreatingDish,
@@ -742,5 +796,7 @@ export function useConnectedPanel(session: EmployeeSession) {
     updatePendingOrderDishQuantity,
     togglePendingRemovedIngredient,
     updateOrder,
+    removeCancelledOrder,
+    saveTable,
   };
 }

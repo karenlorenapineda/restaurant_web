@@ -15,7 +15,6 @@ import { ApiError } from "../api/client";
 interface AuthState {
   user: AuthSession | null;
   status: "loading" | "guest" | "authenticated" | "error";
-  error: unknown;
 }
 interface AuthValue extends AuthState {
   busy: boolean;
@@ -29,7 +28,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({
     user: null,
     status: "loading",
-    error: null,
   });
   useEmployeePresence(demoMode() ? undefined : state.user?.staff?.employeeId);
   const [busy, setBusy] = useState(false);
@@ -46,17 +44,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (lock.current) return;
     const current = ++version.current;
-    if (!user.current) apply({ user: null, status: "loading", error: null });
+    if (!user.current) apply({ user: null, status: "loading" });
     try {
       const next = await fetchSession();
       if (current === version.current)
-        apply({ user: next, status: "authenticated", error: null });
+        apply({ user: next, status: "authenticated" });
     } catch (error) {
       if (current !== version.current) return;
       apply(
         error instanceof ApiError && error.status === 401
-          ? { user: null, status: "guest", error: null }
-          : { user: null, status: "error", error },
+          ? { user: null, status: "guest" }
+          : { user: null, status: "error" },
       );
     }
   }, [apply]);
@@ -85,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const next = await authenticate(mode, email, password);
       if (current === version.current)
-        apply({ user: next, status: "authenticated", error: null });
+        apply({ user: next, status: "authenticated" });
     } finally {
       lock.current = false;
       if (mounted.current) setBusy(false);
@@ -98,12 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const current = ++version.current;
     try {
       await endSession();
-      if (current === version.current)
-        apply({ user: null, status: "guest", error: null });
-    } catch (error) {
-      if (current === version.current && mounted.current)
-        setState((previous) => ({ ...previous, error }));
-      throw error;
+      if (current === version.current) apply({ user: null, status: "guest" });
     } finally {
       lock.current = false;
       if (mounted.current) setBusy(false);

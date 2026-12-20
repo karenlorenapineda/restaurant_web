@@ -1,14 +1,14 @@
 # Units API
 
-Catálogo de unidades para ingredientes, inventario y recetas. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Consulta para personal activo; catálogo compartido. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
+Unit catalog for ingredients, inventory, and recipes. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Active staff can read the shared catalog. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## GET /api/units
 
-Obtener unidades para un selector.
+Get units for a selector.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 [
@@ -22,11 +22,11 @@ Sin body.
 ]
 ```
 
-## Campos
+## Fields
 
-- `id`: valor a enviar como `unitId`.
-- `abbreviation`: símbolo visible.
-- `name`: nombre completo.
-- `type`: `weight`, `volume` o `count`.
-- `baseFactor`: factor de conversión como cadena decimal.
-- Las cantidades se envían en la unidad elegida: `1` con kg significa 1 kg. Sin datos: `[]`.
+- `id`: value to send as `unitId`.
+- `abbreviation`: display symbol.
+- `name`: full name.
+- `type`: `weight`, `volume`, or `count`.
+- `baseFactor`: conversion factor as a decimal string.
+- Send quantities in the selected unit: `1` with kg means 1 kg. Returns `[]` when empty.

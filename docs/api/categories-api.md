@@ -1,14 +1,14 @@
 # Categories API
 
-Categorías para clasificar platos. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Consulta pública; catálogo compartido. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
+Categories used to classify dishes. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. The shared catalog is public. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## GET /api/categories
 
-Obtener categorías para el selector de un plato.
+Get categories for the dish selector.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 [
@@ -20,9 +20,9 @@ Sin body.
 ]
 ```
 
-## Campos
+## Fields
 
-- `id`: identificador que se envía como `categoryId` en menú.
-- `name`: nombre visible.
-- `description`: descripción o `null`.
-- Sin datos: `[]`.
+- `id`: identifier to send as `categoryId` in menu requests.
+- `name`: display name.
+- `description`: description or `null`.
+- Returns `[]` when empty.

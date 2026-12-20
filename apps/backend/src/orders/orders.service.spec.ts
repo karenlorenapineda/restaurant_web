@@ -1,5 +1,9 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { ConflictException, BadRequestException } from "@nestjs/common";
+import {
+  ConflictException,
+  BadRequestException,
+  NotFoundException,
+} from "@nestjs/common";
 import { OrderStatus, Prisma, OrderType } from "@prisma/client";
 import { OrdersService } from "./orders.service";
 import { PrismaService } from "../database/prisma.service";
@@ -14,7 +18,14 @@ describe("OrdersService", () => {
         findUnique: jest.fn(),
         updateMany: jest.fn(),
         update: jest.fn(),
+        delete: jest.fn(),
       },
+      $queryRaw: jest.fn(),
+      orderDetailModification: { deleteMany: jest.fn() },
+      orderDetail: { deleteMany: jest.fn() },
+      orderStatusHistory: { deleteMany: jest.fn() },
+      payment: { deleteMany: jest.fn() },
+      bill: { deleteMany: jest.fn() },
       ingredient: {
         update: jest.fn(),
       },
@@ -37,6 +48,48 @@ describe("OrdersService", () => {
 
   it("should be defined", () => {
     expect(service).toBeDefined();
+  });
+
+  it("deletes a cancelled order and its dependent rows within one transaction", async () => {
+    prismaMock.$queryRaw.mockResolvedValue([{ status: OrderStatus.cancelled }]);
+    await service.deleteCancelledOrder(1, 10);
+    expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
+    expect(prismaMock.$queryRaw).toHaveBeenCalledWith(expect.anything(), 1, 10);
+    expect(prismaMock.orderDetailModification.deleteMany).toHaveBeenCalledWith({
+      where: { orderDetail: { orderId: 1 } },
+    });
+    for (const table of [
+      "orderDetail",
+      "orderStatusHistory",
+      "payment",
+      "bill",
+    ]) {
+      const deleteMany = prismaMock[table].deleteMany;
+      expect(deleteMany).toHaveBeenCalledWith({ where: { orderId: 1 } });
+      expect(deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
+        prismaMock.order.delete.mock.invocationCallOrder[0],
+      );
+    }
+    expect(prismaMock.order.delete).toHaveBeenCalledWith({
+      where: { id: 1, restaurantId: 10 },
+    });
+    expect(prismaMock.ingredient.update).not.toHaveBeenCalled();
+  });
+
+  it("does not delete active orders or orders outside the restaurant", async () => {
+    prismaMock.$queryRaw
+      .mockResolvedValueOnce([{ status: OrderStatus.ready }])
+      .mockResolvedValueOnce([]);
+    await expect(service.deleteCancelledOrder(1, 10)).rejects.toThrow(
+      ConflictException,
+    );
+    await expect(service.deleteCancelledOrder(1, 20)).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(
+      prismaMock.orderDetailModification.deleteMany,
+    ).not.toHaveBeenCalled();
+    expect(prismaMock.order.delete).not.toHaveBeenCalled();
   });
 
   describe("updateOrderStatus", () => {

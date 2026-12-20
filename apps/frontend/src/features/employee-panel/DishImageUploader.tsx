@@ -7,8 +7,8 @@ interface Props {
   canEdit: boolean;
   image: string | undefined;
   onChange: (url: string) => void;
-  // Identifica el plato para el que se está subiendo. Si cambia mientras
-  // hay una subida en curso, descartamos la respuesta para no pisar otro plato.
+  // Track the dish for the current upload. If the selection changes,
+  // ignore the response to avoid updating a different dish.
   dishKey: string;
 }
 
@@ -31,7 +31,7 @@ export function DishImageUploader({
     try {
       const uploaded = await uploadFile(file, () => {});
       if (currentDishKeyRef.current !== startedFor) {
-        // El usuario cambió de plato mientras subía: descartamos.
+        // Ignore the result because the user selected another dish during the upload.
         return;
       }
       onChange(uploaded.url);

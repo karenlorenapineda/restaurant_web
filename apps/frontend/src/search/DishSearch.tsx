@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { t, useLocale } from "../i18n";
 import type { EditableDish } from "../menuStore";
 import { Button, Input, Select } from "../components/ui/controls";
@@ -60,6 +60,8 @@ export function DishSearch({
   publicMenu?: boolean;
 }) {
   useLocale();
+  const [expanded, setExpanded] = useState(false);
+  const filtersId = useId();
   const { options, change } = search;
   return (
     <div className="mt-5 grid gap-4 rounded-sm border border-white/10 bg-black/20 p-4">
@@ -72,97 +74,112 @@ export function DishSearch({
           onChange={(e) => change("query", e.target.value)}
         />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("Filtrar por categoría")}>
-          <Select
-            value={options.category}
-            onChange={(e) => change("category", e.target.value)}
-          >
-            <option value="">{t("Todas las categorías")}</option>
-            {search.categories.map((category) => (
-              <option key={category} value={category}>
-                {t(category)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        {!publicMenu && (
-          <Field label={t("Disponibilidad")}>
-            <Select
-              value={options.availability}
-              onChange={(e) => change("availability", e.target.value)}
-            >
-              <option value="all">{t("Todos")}</option>
-              <option value="available">{t("Disponible")}</option>
-              <option value="unavailable">{t("No disponible")}</option>
-            </Select>
-          </Field>
+      <Button
+        variant="secondary"
+        className="justify-self-start"
+        aria-expanded={expanded}
+        aria-controls={filtersId}
+        onClick={() => setExpanded(!expanded)}
+      >
+        {t(expanded ? "Ocultar filtros" : "Más filtros")}
+      </Button>
+      <div id={filtersId} hidden={!expanded}>
+        {expanded && (
+          <div className="grid gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t("Filtrar por categoría")}>
+                <Select
+                  value={options.category}
+                  onChange={(e) => change("category", e.target.value)}
+                >
+                  <option value="">{t("Todas las categorías")}</option>
+                  {search.categories.map((category) => (
+                    <option key={category} value={category}>
+                      {t(category)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              {!publicMenu && (
+                <Field label={t("Disponibilidad")}>
+                  <Select
+                    value={options.availability}
+                    onChange={(e) => change("availability", e.target.value)}
+                  >
+                    <option value="all">{t("Todos")}</option>
+                    <option value="available">{t("Disponible")}</option>
+                    <option value="unavailable">{t("No disponible")}</option>
+                  </Select>
+                </Field>
+              )}
+              <Field label={t("Precio mínimo (COP)")}>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={options.minPrice}
+                  invalid={search.invalidRange}
+                  onChange={(e) => change("minPrice", e.target.value)}
+                />
+              </Field>
+              <Field label={t("Precio máximo (COP)")}>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={options.maxPrice}
+                  invalid={search.invalidRange}
+                  onChange={(e) => change("maxPrice", e.target.value)}
+                />
+              </Field>
+              <Field label={t("Ordenar por")}>
+                <Select
+                  value={options.sort}
+                  onChange={(e) => change("sort", e.target.value)}
+                >
+                  {(
+                    [
+                      ["name-asc", "Nombre: A–Z"],
+                      ["name-desc", "Nombre: Z–A"],
+                      ["price-asc", "Precio: menor a mayor"],
+                      ["price-desc", "Precio: mayor a menor"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {t(label)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={t("Resultados por página")}>
+                <Select
+                  value={options.pageSize}
+                  onChange={(e) => change("pageSize", Number(e.target.value))}
+                >
+                  {[6, 12, 24].map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p role="status" className="text-sm text-zinc-300">
+                {t("Resultados")}: {search.total}
+              </p>
+              <Button variant="secondary" onClick={search.clear}>
+                {t("Limpiar filtros")}
+              </Button>
+            </div>
+          </div>
         )}
-        <Field label={t("Precio mínimo (COP)")}>
-          <Input
-            type="number"
-            min="0"
-            step="0.01"
-            value={options.minPrice}
-            invalid={search.invalidRange}
-            onChange={(e) => change("minPrice", e.target.value)}
-          />
-        </Field>
-        <Field label={t("Precio máximo (COP)")}>
-          <Input
-            type="number"
-            min="0"
-            step="0.01"
-            value={options.maxPrice}
-            invalid={search.invalidRange}
-            onChange={(e) => change("maxPrice", e.target.value)}
-          />
-        </Field>
-        <Field label={t("Ordenar por")}>
-          <Select
-            value={options.sort}
-            onChange={(e) => change("sort", e.target.value)}
-          >
-            {(
-              [
-                ["name-asc", "Nombre: A–Z"],
-                ["name-desc", "Nombre: Z–A"],
-                ["price-asc", "Precio: menor a mayor"],
-                ["price-desc", "Precio: mayor a menor"],
-              ] as const
-            ).map(([value, label]) => (
-              <option key={value} value={value}>
-                {t(label)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t("Resultados por página")}>
-          <Select
-            value={options.pageSize}
-            onChange={(e) => change("pageSize", Number(e.target.value))}
-          >
-            {[6, 12, 24].map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </Select>
-        </Field>
       </div>
       {search.invalidRange && (
         <p role="alert" className="text-sm text-red-300">
           {t("Introduce un rango de precios válido.")}
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className="text-sm text-zinc-300">
-          {t("Resultados")}: {search.total}
-        </p>
-        <Button variant="secondary" onClick={search.clear}>
-          {t("Limpiar filtros")}
-        </Button>
-      </div>
     </div>
   );
 }

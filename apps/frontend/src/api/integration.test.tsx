@@ -386,6 +386,25 @@ describe("backend integration", () => {
       minimumStock: 2,
     });
   });
+  it("keeps validation errors in the section where the edit was made", async () => {
+    vi.stubGlobal("fetch", panelFetch());
+    render(<BackendEmployeePanel />);
+    await screen.findByText("Pizza API");
+    fireEvent.click(screen.getByRole("button", { name: "Insumos" }));
+    await screen.findByDisplayValue("Harina");
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Stock" }), {
+      target: { value: "-1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    const message = (await screen.findByRole("alert")).textContent;
+    expect(message).toContain("Invalid quantity");
+
+    fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Insumos" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(message!);
+    expect(screen.getByRole("spinbutton", { name: "Stock" })).toHaveValue(-1);
+  });
   it("offers only legal transitions and preserves the displayed order on a 409", async () => {
     vi.stubGlobal("fetch", panelFetch(409));
     render(<BackendEmployeePanel />);
@@ -410,6 +429,145 @@ describe("backend integration", () => {
       "queued",
     );
   });
+  it("lets kitchen staff mark a preparing order as ready", async () => {
+    const fetch = panelFetch();
+    const base = fetch.getMockImplementation()!;
+    let status = "preparing";
+    fetch.mockImplementation(async (url: string, options?: RequestInit) => {
+      if (url === "/api/orders")
+        return response([
+          {
+            id: 50,
+            customer: "Ana",
+            status,
+            items: [],
+            tableOrLocation: "Para llevar",
+            total: "$25.000 COP",
+          },
+        ]);
+      if (url === "/api/orders/50/status" && options?.method === "PATCH") {
+        ({ status } = JSON.parse(options.body as string));
+        return response({ id: 50, status });
+      }
+      return base(url, options);
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <BackendEmployeePanel session={{ ...fixtureSession, role: "cocina" }} />,
+    );
+    await screen.findByText("Pizza API");
+    fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Marcar como listo" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Estado" })).toHaveValue(
+        "ready",
+      ),
+    );
+  });
+
+  it("moves a dragged order only to an allowed column", async () => {
+    const fetch = panelFetch();
+    const base = fetch.getMockImplementation()!;
+    let status = "queued";
+    fetch.mockImplementation(async (url: string, options?: RequestInit) => {
+      if (url === "/api/orders")
+        return response([
+          {
+            id: 50,
+            customer: "Ana",
+            status,
+            items: [],
+            tableOrLocation: "Para llevar",
+            total: "$25.000 COP",
+          },
+        ]);
+      if (url === "/api/orders/50/status" && options?.method === "PATCH") {
+        ({ status } = JSON.parse(options.body as string));
+        return response({ id: 50, status });
+      }
+      return base(url, options);
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(<BackendEmployeePanel />);
+    await screen.findByText("Pizza API");
+    fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
+
+    const card = screen.getByRole("button", { name: /\bAna\b/ });
+    const ready = screen.getByRole("region", { name: "Listo" });
+    const preparing = screen.getByRole("region", { name: "Preparando" });
+    const dataTransfer = {
+      setData: vi.fn(),
+      effectAllowed: "",
+      dropEffect: "",
+    };
+    fireEvent.dragStart(card, { dataTransfer });
+    expect(card).toHaveAttribute("aria-pressed", "true");
+    expect(fireEvent.dragOver(ready, { dataTransfer })).toBe(true);
+    fireEvent.drop(ready, { dataTransfer });
+    expect(
+      fetch.mock.calls.some(([, options]) => options?.method === "PATCH"),
+    ).toBe(false);
+    expect(fireEvent.dragOver(preparing, { dataTransfer })).toBe(false);
+    fireEvent.drop(preparing, { dataTransfer });
+    expect(
+      await within(preparing).findByRole("button", { name: /Ana/ }),
+    ).toBeVisible();
+    expect(
+      fetch.mock.calls.filter(([, options]) => options?.method === "PATCH"),
+    ).toHaveLength(1);
+  });
+
+  it("lets an administrator permanently delete a cancelled order after confirmation", async () => {
+    const fetch = panelFetch();
+    const base = fetch.getMockImplementation()!;
+    let deleted = false;
+    fetch.mockImplementation(async (url: string, options?: RequestInit) => {
+      if (url === "/api/orders")
+        return response(
+          deleted
+            ? []
+            : [
+                {
+                  id: 50,
+                  customer: "Ana",
+                  status: "cancelled",
+                  items: [],
+                  tableOrLocation: "Para llevar",
+                  total: "$25.000 COP",
+                },
+              ],
+        );
+      if (url === "/api/orders/50" && options?.method === "DELETE") {
+        deleted = true;
+        return response(undefined, 204);
+      }
+      return base(url, options);
+    });
+    const confirm = vi
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    vi.stubGlobal("fetch", fetch);
+    render(<BackendEmployeePanel />);
+    await screen.findByText("Pizza API");
+    fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
+    const remove = await screen.findByRole("button", {
+      name: "Borrar pedido definitivamente",
+    });
+    fireEvent.click(remove);
+    expect(
+      fetch.mock.calls.some(([, options]) => options?.method === "DELETE"),
+    ).toBe(false);
+    fireEvent.click(remove);
+    await waitFor(() =>
+      expect(screen.queryByText("Ana")).not.toBeInTheDocument(),
+    );
+    expect(deleted).toBe(true);
+    confirm.mockRestore();
+  });
+
   it("uses the authenticated role view and keeps stock read-only for service staff", async () => {
     const fetch = panelFetch();
     vi.stubGlobal("fetch", fetch);
@@ -591,6 +749,7 @@ describe("backend integration", () => {
       target: { value: "limon" },
     });
     expect(screen.getByText("Página 1 / 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
     fireEvent.change(screen.getByLabelText("Precio mínimo (COP)"), {
       target: { value: "3000.5" },
     });
@@ -642,6 +801,7 @@ describe("backend integration", () => {
     fireEvent.change(screen.getByLabelText("Buscar platos"), {
       target: { value: "limon" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
     fireEvent.change(screen.getByLabelText("Disponibilidad"), {
       target: { value: "unavailable" },
     });
@@ -754,6 +914,52 @@ describe("backend integration", () => {
       type: "dine_in",
       tableId: 42,
     });
+  });
+  it("adds and edits a table from the orders panel and refreshes the order selector", async () => {
+    const fetch = panelFetch();
+    const base = fetch.getMockImplementation()!;
+    let tables: { id: number; tableNumber: string; capacity: number }[] = [];
+    fetch.mockImplementation(async (url: string, options?: RequestInit) => {
+      if (url === "/api/tables" && options?.method === "GET")
+        return response(tables);
+      if (
+        (url === "/api/tables" && options?.method === "POST") ||
+        (url === "/api/tables/42" && options?.method === "PATCH")
+      ) {
+        tables = [{ id: 42, ...JSON.parse(options.body as string) }];
+        return response(tables[0]);
+      }
+      return base(url, options);
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(<BackendEmployeePanel />);
+    await screen.findByText("Pizza API");
+    fireEvent.click(screen.getByRole("button", { name: "Pedidos" }));
+    fireEvent.click(screen.getByText("Gestionar mesas"));
+    const number = screen.getByRole("textbox", { name: "Número de mesa" });
+    const capacity = screen.getByRole("spinbutton", {
+      name: "Capacidad de la mesa",
+    });
+    fireEvent.change(number, { target: { value: "M-07" } });
+    fireEvent.change(capacity, { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Añadir mesa" }));
+    await screen.findByRole("option", { name: "M-07" });
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Mesa que quieres editar" }),
+      { target: { value: "42" } },
+    );
+    expect(capacity).toHaveValue(4);
+    fireEvent.change(capacity, { target: { value: "6" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar mesa" }));
+    const addOrder = screen.getByRole("button", { name: "Anadir pedido" });
+    await waitFor(() => expect(addOrder).toBeEnabled());
+    fireEvent.click(addOrder);
+    fireEvent.change(screen.getByRole("combobox", { name: "Tipo" }), {
+      target: { value: "dine_in" },
+    });
+    expect(screen.getByRole("option", { name: "M-07 · 6 plazas" })).toHaveValue(
+      "42",
+    );
   });
   it("prevents a dine-in order when the table catalog is empty", async () => {
     const fetch = panelFetch();

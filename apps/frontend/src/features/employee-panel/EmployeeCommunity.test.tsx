@@ -56,7 +56,8 @@ describe("Employee community", () => {
     expect(
       await within(profile).findByRole("heading", { name: "Bruno" }),
     ).toBeVisible();
-    expect(within(profile).getByText("Camarero")).toBeVisible();
+    expect(within(profile).queryByText("Camarero")).not.toBeInTheDocument();
+    expect(within(profile).queryByText("Rol")).not.toBeInTheDocument();
     fireEvent.click(
       within(profile).getByRole("button", { name: "Abrir chat" }),
     );

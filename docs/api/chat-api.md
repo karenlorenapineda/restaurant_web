@@ -1,12 +1,12 @@
 # Chat API
 
-Chat exclusivamente de uno a uno, sin grupos. Enviar HTTP POST como JSON (`Content-Type: application/json`). Requiere cookie de sesión válida y personal activo. Solo permite conversaciones del propio usuario con personal activo de su restaurante; no acepta `senderId` en peticiones. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
+One-to-one chat. Send HTTP POST as JSON (`Content-Type: application/json`). Requires a valid session cookie and active staff status. Users can chat only with active staff at their restaurant. Requests cannot include `senderId`. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## POST /api/chat/send
 
-Guardar mensaje privado (201). Para entrega en vivo, usar el evento sendMessage.
+Save a private message (201). Use the sendMessage event for live delivery.
 
-**Enviar:**
+**Request:**
 
 ```json
 {
@@ -15,7 +15,7 @@ Guardar mensaje privado (201). Para entrega en vivo, usar el evento sendMessage.
 }
 ```
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -29,11 +29,11 @@ Guardar mensaje privado (201). Para entrega en vivo, usar el evento sendMessage.
 
 ## GET /api/chat/conversation/1/2
 
-Historial en ambas direcciones, del más antiguo al más reciente. Uno de los IDs debe ser el del usuario autenticado y el otro, personal activo del mismo restaurante. Sin mensajes: [].
+Message history in both directions, oldest first. One ID must be the authenticated user's and the other must belong to active staff at the same restaurant. Returns [] when empty.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 [
@@ -47,13 +47,13 @@ Sin body.
 ]
 ```
 
-## Socket.IO (tiempo real)
+## Socket.IO (real time)
 
-Conectar al mismo origen por HTTPS con la cookie de sesión; se rechazan conexiones anónimas y de otro origen. El backend verifica sesión al conectar, en cada acción y antes de cada entrega. Usar el origen/path de Socket.IO configurado en el proyecto; /api es el prefijo HTTP, no el path del socket.
+Connect to the same origin over HTTPS with the session cookie. Anonymous and cross-origin connections are rejected. The backend checks the session on connection, on every action, and before each delivery. Use the project's configured Socket.IO origin and path. /api is the HTTP prefix.
 
-### join — registrar la conexión del propio usuario
+### join — register the current user's connection
 
-Enviar:
+Request:
 
 ```json
 {
@@ -61,7 +61,7 @@ Enviar:
 }
 ```
 
-Confirmación:
+Acknowledgment:
 
 ```json
 {
@@ -70,11 +70,11 @@ Confirmación:
 }
 ```
 
-`room` es un canal interno para entregar mensajes a las conexiones del usuario; **no es un grupo de chat**. Repetir join al reconectar.
+`room` is an internal channel that delivers messages to the user's connections. It is not a group chat. Repeat join after reconnecting.
 
-### sendMessage — guardar y entregar al receptor
+### sendMessage — save and deliver to the recipient
 
-Enviar:
+Request:
 
 ```json
 {
@@ -83,7 +83,7 @@ Enviar:
 }
 ```
 
-Confirmación al emisor:
+Sender acknowledgment:
 
 ```json
 {
@@ -95,9 +95,9 @@ Confirmación al emisor:
 }
 ```
 
-### newMessage — evento recibido por el receptor
+### newMessage — event received by the recipient
 
-Datos:
+Payload:
 
 ```json
 {
@@ -109,14 +109,14 @@ Datos:
 }
 ```
 
-Para guardar y entregar en vivo, enviar una vez mediante sendMessage. Si el receptor está desconectado, recupera el historial por GET.
+Send once through sendMessage to save and deliver live. Recipients who were offline can fetch the history with GET.
 
-## Campos
+## Fields
 
-- `senderId`: aparece solo en respuestas, derivado de la sesión. Incluirlo al enviar provoca 400 o `exception` en WebSocket.
-- `receiverId`: ID de usuario de un compañero activo del mismo restaurante, entero entre 1 y 2147483647.
-- `message`: texto no vacío, máximo 4000 caracteres; validación igual en HTTP y WebSocket. Backend cifra al guardar y descifra al consultar; frontend usa texto plano.
-- `userId` en join: debe coincidir con el usuario autenticado. No permite unirse a otra sala.
-- `id`: ID del mensaje; usar para evitar duplicados. `sentAt`: fecha ISO.
-- `status` y `room` son confirmación técnica de join.
-- HTTP: 401 sesión inválida; 403 sin permisos o conversación ajena; 400 datos inválidos; 404 compañero no disponible o de otro restaurante. WebSocket devuelve `exception` para mensajes rechazados y desconecta sesiones inválidas. Una sesión cerrada o caducada no sigue recibiendo mensajes aunque el socket permanezca abierto.
+- `senderId`: appears only in responses and comes from the session. Sending it returns 400 or a WebSocket `exception`.
+- `receiverId`: user ID of an active coworker at the same restaurant, an integer from 1 to 2147483647.
+- `message`: nonempty text, up to 4000 characters, with the same validation for HTTP and WebSocket. The backend encrypts it when saving and decrypts it on reads. The frontend uses plain text.
+- `userId` in join must match the authenticated user. Joining another room is disallowed.
+- `id`: message ID, used for deduplication. `sentAt`: ISO date.
+- `status` and `room` acknowledge join.
+- HTTP returns 401 for an invalid session, 403 for insufficient permissions or someone else's conversation, 400 for invalid data, and 404 for an unavailable coworker or one from another restaurant. WebSocket returns `exception` for rejected messages and disconnects invalid sessions. Closed or expired sessions stop receiving messages even if the socket remains open.

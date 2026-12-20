@@ -249,11 +249,11 @@ describe("EmployeesService", () => {
       },
     ]);
     await expect(service.deactivateEmployee(7, 5)).rejects.toThrow(
-      "último administrador",
+      "last active administrator",
     );
     await expect(
       service.updateEmployee(7, { positionId: 3 }, 5),
-    ).rejects.toThrow("último administrador");
+    ).rejects.toThrow("last active administrator");
     expect(prismaMock.employee.update).not.toHaveBeenCalled();
     await service.updateEmployee(7, { firstName: "Nuevo" }, 5);
     expect(prismaMock.employee.update).toHaveBeenCalled();

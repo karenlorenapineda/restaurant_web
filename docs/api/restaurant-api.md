@@ -1,14 +1,14 @@
 # Restaurant API
 
-Datos del único restaurante del proyecto. Enviar POST/PATCH como JSON (`Content-Type: application/json`). IDs de ejemplo: sustituir por los reales. Requiere personal activo; devuelve solo el restaurante asociado a la sesión. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
+Details of the project's single restaurant. Send POST/PATCH requests as JSON (`Content-Type: application/json`). Replace example IDs with real IDs. Requires active staff and returns only the restaurant associated with the session. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## GET /api/restaurant
 
-Consultar los datos del restaurante.
+Get the restaurant details.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 [
@@ -21,10 +21,10 @@ Sin body.
 ]
 ```
 
-## Campos
+## Fields
 
-- `id`: ID del restaurante.
-- `name`: nombre.
-- `address`: dirección.
-- `isActive`: estado.
-- Devuelve un array aunque solo exista un restaurante.
+- `id`: restaurant ID.
+- `name`: name.
+- `address`: address.
+- `isActive`: status.
+- Returns an array even when there is only one restaurant.

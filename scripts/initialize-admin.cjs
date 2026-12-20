@@ -5,17 +5,17 @@ function settingsFromEnv(env) {
   const email = (env.ADMIN_EMAIL ?? "").trim().toLowerCase();
   if (!email || email.length > 254 || !isEmail(email))
     throw new InitializationError(
-      "Configura ADMIN_EMAIL con el correo de tu cuenta registrada.",
+      "Set ADMIN_EMAIL to the email address of your registered account.",
     );
   const text = (key, fallback, max = 255) => {
     const value = (env[key] ?? fallback).trim();
     if (!value || value.length > max)
-      throw new InitializationError("Revisa " + key);
+      throw new InitializationError("Check " + key);
     return value;
   };
   const id = env.ADMIN_RESTAURANT_ID?.trim();
   if (id && (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647))
-    throw new InitializationError("ADMIN_RESTAURANT_ID debe ser un ID válido.");
+    throw new InitializationError("ADMIN_RESTAURANT_ID must be a valid ID.");
   return {
     email,
     firstName: text("ADMIN_FIRST_NAME", "Administrador"),
@@ -36,7 +36,7 @@ async function initializeAdmin(prisma, settings) {
       });
       if (!user)
         throw new InitializationError(
-          "Primero inicia sesión con Google o regístrate con correo y contraseña en la web para crear la cuenta configurada.",
+          "Create the configured account first by signing in with Google or registering with an email and password.",
         );
       if (
         !user.isActive ||
@@ -49,7 +49,7 @@ async function initializeAdmin(prisma, settings) {
         )
       )
         throw new InitializationError(
-          "Se necesita una cuenta activa con contraseña o verificada con Google.",
+          "An active account with a password or verified Google sign-in is required.",
         );
       const roles = await tx.userRole.findMany({
         select: { id: true, name: true, systemKey: true },
@@ -72,13 +72,13 @@ async function initializeAdmin(prisma, settings) {
       });
       if (other)
         throw new InitializationError(
-          "Ya existe otro administrador activo. Este comando es solo para el administrador inicial.",
+          "Another active administrator already exists. This command only provisions the initial administrator.",
         );
       let employee = user.employee,
         restaurant = employee?.restaurant;
       if (employee && (!employee.isActive || !restaurant.isActive))
         throw new InitializationError(
-          "No se reactivan empleados ni restaurantes dados de baja.",
+          "This command cannot reactivate inactive employees or restaurants.",
         );
       if (
         employee &&
@@ -86,7 +86,7 @@ async function initializeAdmin(prisma, settings) {
         employee.restaurantId !== settings.restaurantId
       )
         throw new InitializationError(
-          "La cuenta ya pertenece a otro restaurante. No se traslada automáticamente.",
+          "The account already belongs to another restaurant. This command cannot transfer it.",
         );
       if (!restaurant) {
         if (settings.restaurantId) {
@@ -95,7 +95,7 @@ async function initializeAdmin(prisma, settings) {
           });
           if (!restaurant?.isActive)
             throw new InitializationError(
-              "El restaurante indicado no existe o está inactivo.",
+              "The selected restaurant does not exist or is inactive.",
             );
         } else {
           const matches = await tx.restaurant.findMany({
@@ -104,11 +104,11 @@ async function initializeAdmin(prisma, settings) {
           });
           if (matches.length > 1)
             throw new InitializationError(
-              "Hay restaurantes con el mismo nombre. Configura ADMIN_RESTAURANT_ID.",
+              "Several restaurants share this name. Set ADMIN_RESTAURANT_ID.",
             );
           restaurant = matches[0];
           if (restaurant && !restaurant.isActive)
-            throw new InitializationError("El restaurante está inactivo.");
+            throw new InitializationError("The restaurant is inactive.");
           if (!restaurant)
             restaurant = await tx.restaurant.create({
               data: {
@@ -125,7 +125,7 @@ async function initializeAdmin(prisma, settings) {
         });
         if (positions.length > 1)
           throw new InitializationError(
-            "Hay puestos Administrador duplicados. Revísalos antes de continuar.",
+            "Resolve duplicate administrator positions before continuing.",
           );
         const position =
           positions[0] ??
@@ -173,13 +173,13 @@ if (require.main === module) {
       const { PrismaClient } = require("@prisma/client");
       prisma = new PrismaClient();
       const result = await initializeAdmin(prisma, settings);
-      console.log("Administrador inicial preparado:", JSON.stringify(result));
+      console.log("Initial administrator created:", JSON.stringify(result));
     })
     .catch((error) => {
       console.error(
         error instanceof InitializationError
           ? error.message
-          : "No se pudo preparar el administrador. Comprueba la conexión y las migraciones.",
+          : "Could not create the initial administrator. Check the database connection and migrations.",
       );
       process.exitCode = 1;
     })

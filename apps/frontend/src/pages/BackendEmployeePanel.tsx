@@ -1,6 +1,8 @@
+import { EmployeePanelNavigation } from "../features/employee-panel/EmployeePanelNavigation";
 import { UserAccessManagement } from "../features/employee-panel/UserAccessManagement";
 import { useOptionalAuth } from "../auth/AuthProvider";
 import { EnrollEmployee } from "../features/employee-panel/EnrollEmployee";
+import { TablesManagement } from "../features/employee-panel/TablesManagement";
 import { T, t, useLocale } from "../i18n";
 import { lazy, Suspense, useState } from "react";
 import { EmployeeCommunity } from "../features/employee-panel/EmployeeCommunity";
@@ -11,7 +13,6 @@ import {
   MenuManagement,
   SuppliesManagement,
   OrdersManagement,
-  TabButton,
 } from "../features/employee-panel/EmployeePanelSections";
 import { useConnectedPanel } from "../features/employee-panel/useConnectedPanel";
 import { ConnectedEmployeeChat } from "../features/employee-panel/ConnectedEmployeeChat";
@@ -71,29 +72,22 @@ export function BackendEmployeePanel({
     roleLabel: staff.roleLabel,
   };
   return (
-    <>
-      {auth.error && (
-        <p role="alert" className="mx-auto max-w-5xl px-5 pt-28 text-red-300">
-          {copy.logoutError}
-        </p>
-      )}
-      <ConnectedEmployeePanel
-        key={
-          auth.user.id +
-          ":" +
-          staff.employeeId +
-          ":" +
-          staff.restaurantId +
-          ":" +
-          staff.role
-        }
-        session={session}
-        navigate={go}
-        showNotifications={showNotifications}
-        onLogout={() => void auth.logout().catch(() => undefined)}
-        logoutBusy={auth.busy}
-      />
-    </>
+    <ConnectedEmployeePanel
+      key={
+        auth.user.id +
+        ":" +
+        staff.employeeId +
+        ":" +
+        staff.restaurantId +
+        ":" +
+        staff.role
+      }
+      session={session}
+      navigate={go}
+      showNotifications={showNotifications}
+      onLogout={auth.logout}
+      logoutBusy={auth.busy}
+    />
   );
 }
 // Exported for isolated integration tests; all app routes use BackendEmployeePanel above.
@@ -105,7 +99,7 @@ export function ConnectedEmployeePanel({
   showNotifications = false,
 }: Pick<NavigationHandlers, "navigate"> & {
   session: EmployeeSession;
-  onLogout: () => void;
+  onLogout: () => void | Promise<void>;
   logoutBusy?: boolean;
   showNotifications?: boolean;
 }) {
@@ -164,8 +158,20 @@ export function ConnectedEmployeePanel({
     updatePendingOrderDishQuantity,
     togglePendingRemovedIngredient,
     updateOrder,
+    removeCancelledOrder,
+    saveTable,
   } = useConnectedPanel(session);
   const activeTab = showNotifications ? "notifications" : panelTab;
+  const [logoutErrorTab, setLogoutErrorTab] = useState<typeof activeTab>();
+
+  async function logout() {
+    setLogoutErrorTab(undefined);
+    try {
+      await onLogout();
+    } catch {
+      setLogoutErrorTab(activeTab);
+    }
+  }
 
   function setActiveTab(tab: typeof activeTab) {
     if (busy || tab === activeTab) return;
@@ -181,65 +187,32 @@ export function ConnectedEmployeePanel({
     <section className="min-h-screen bg-[linear-gradient(180deg,#242424_0%,#242424_48%,#242424_100%)] px-4 pb-20 pt-28 sm:px-6 lg:pt-32">
       <div className="mx-auto max-w-[1500px]">
         <div className="grid gap-7 lg:grid-cols-[320px_1fr] xl:grid-cols-[340px_1fr]">
-          <aside className="rounded-md border border-[#e8b45f]/25 bg-[linear-gradient(180deg,#333333_0%,#242424_100%)] p-6 shadow-2xl shadow-black/35 lg:sticky lg:top-28 lg:self-start">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#e8b45f]">
-              {authCopy.staff}
-            </p>
-            <h1 className="mt-3 whitespace-normal break-normal font-display text-[1.7rem] font-bold leading-tight tracking-[0.015em] text-white xl:text-3xl">
-              {t(session.name)}
-            </h1>
-            <p className="mt-3 text-xs font-bold uppercase tracking-[0.12em] text-[#e8b45f]">
-              <T>Rol: </T>
-              {session.roleLabel ?? t(session.role)}
-            </p>
-            <div className="mt-6 grid gap-2">
-              {canViewMenu ? (
-                <>
-                  <TabButton
-                    active={activeTab === "menu"}
-                    label={t("Menu")}
-                    onClick={() => setActiveTab("menu")}
-                  />
-                </>
-              ) : null}
-              {isAdmin ? (
-                <TabButton
-                  active={activeTab === "employees"}
-                  label={t("Empleados")}
-                  onClick={() => setActiveTab("employees")}
-                />
-              ) : null}
-              <TabButton
-                active={activeTab === "supplies"}
-                label={t("Insumos")}
-                onClick={() => setActiveTab("supplies")}
-              />
-              <TabButton
-                active={activeTab === "inventory"}
-                label={t("Inventario")}
-                onClick={() => setActiveTab("inventory")}
-              />
-              <TabButton
-                active={activeTab === "orders"}
-                label={t("Pedidos")}
-                onClick={() => setActiveTab("orders")}
-              />
-              <TabButton
-                active={activeTab === "chat"}
-                label={t("Chat")}
-                onClick={() => setActiveTab("chat")}
-              />
-              <TabButton
-                active={activeTab === "community"}
-                label={socialCopy.title}
-                onClick={() => setActiveTab("community")}
-              />
-              <TabButton
-                active={showNotifications}
-                label={notifications.title}
-                onClick={() => setActiveTab("notifications")}
-              />
-            </div>
+          <EmployeePanelNavigation
+            sessionLabel={authCopy.staff}
+            name={t(session.name)}
+            role={
+              <>
+                <T>Rol: </T>
+                {session.roleLabel ?? t(session.role)}
+              </>
+            }
+            activeTab={activeTab}
+            tabs={[
+              ...(canViewMenu
+                ? [{ id: "menu" as const, label: t("Menu") }]
+                : []),
+              ...(isAdmin
+                ? [{ id: "employees" as const, label: t("Empleados") }]
+                : []),
+              { id: "supplies", label: t("Insumos") },
+              { id: "inventory", label: t("Inventario") },
+              { id: "orders", label: t("Pedidos") },
+              { id: "chat", label: t("Chat") },
+              { id: "community", label: socialCopy.title },
+              { id: "notifications", label: notifications.title },
+            ]}
+            onSelect={setActiveTab}
+          >
             <a
               className="mt-5 block text-center text-[#e8b45f] underline"
               href="/cuenta"
@@ -263,16 +236,16 @@ export function ConnectedEmployeePanel({
               ) : null}
               <button
                 className="rounded-sm border border-white/15 bg-black/15 px-4 py-3 text-sm font-bold uppercase tracking-[0.1em] text-zinc-300 transition hover:bg-white/10"
-                onClick={onLogout}
+                onClick={() => void logout()}
                 disabled={busy || logoutBusy}
                 type="button"
               >
                 <T>Salir</T>
               </button>
             </div>
-          </aside>
+          </EmployeePanelNavigation>
 
-          <div>
+          <div className="min-w-0">
             <div className="rounded-md border border-white/10 bg-[#333333] p-5 shadow-2xl shadow-black/30 sm:p-7">
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#e8b45f]">
                 <T>Panel de empleados</T>
@@ -305,6 +278,11 @@ export function ConnectedEmployeePanel({
                   </p>
                 )}
               </div>
+            )}
+            {logoutErrorTab === activeTab && (
+              <p role="alert" className="mt-4 text-red-200">
+                {authCopy.logoutError}
+              </p>
             )}
             {!showNotifications && error && (
               <p
@@ -405,6 +383,9 @@ export function ConnectedEmployeePanel({
                 />
               ) : null}
 
+              {activeTab === "orders" && isAdmin && (
+                <TablesManagement tables={data.tables} onSave={saveTable} />
+              )}
               {activeTab === "orders" ? (
                 <OrdersManagement
                   tables={data.tables}
@@ -416,6 +397,7 @@ export function ConnectedEmployeePanel({
                   onCancelPending={cancelPendingOrder}
                   onConfirmPending={confirmPendingOrder}
                   onDelete={(id) => updateOrder(id, "status", "cancelled")}
+                  onRemoveCancelled={isAdmin ? removeCancelledOrder : undefined}
                   onSelect={setSelectedOrderId}
                   onTogglePendingRemovedIngredient={
                     togglePendingRemovedIngredient

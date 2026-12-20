@@ -213,15 +213,11 @@ export function AuthPage({
                 <p role="status" className="font-semibold text-[#e8b45f]">
                   {copy.active}
                 </p>
-                <p className="break-words text-lg">{auth.user.email}</p>
                 {auth.user.staff ? (
                   <>
                     <OwnProfile onSaved={auth.refresh} />
-                    <p>
-                      {auth.user.staff.name} · {auth.user.staff.roleLabel}
-                    </p>
                     <a
-                      className="font-semibold text-[#e8b45f] underline underline-offset-4"
+                      className="ui-button ui-button--primary"
                       href="/empleados"
                       onClick={(e) => link("/empleados", e)}
                     >
@@ -229,11 +225,11 @@ export function AuthPage({
                     </a>
                   </>
                 ) : (
-                  <p className="leading-7 text-zinc-300">{copy.customer}</p>
+                  <>
+                    <p className="break-words text-lg">{auth.user.email}</p>
+                    <p className="leading-7 text-zinc-300">{copy.customer}</p>
+                  </>
                 )}
-                <Button loading={auth.busy} onClick={() => void logout()}>
-                  {copy.logout}
-                </Button>
               </div>
             ) : (
               <form
@@ -421,13 +417,25 @@ export function AuthPage({
         {demoMode() && (
           <p className="mt-3 text-sm leading-6 text-zinc-400">{copy.demo}</p>
         )}
-        <a
-          className="mt-6 inline-flex font-semibold text-[#e8b45f] underline underline-offset-4"
-          href="/menu"
-          onClick={(e) => link("/menu", e)}
-        >
-          {copy.back}
-        </a>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <a
+            className="inline-flex font-semibold text-[#e8b45f] underline underline-offset-4"
+            href="/menu"
+            onClick={(e) => link("/menu", e)}
+          >
+            {copy.back}
+          </a>
+          {auth.user && auth.status !== "loading" && (
+            <Button
+              variant="danger"
+              className="ml-auto"
+              loading={auth.busy}
+              onClick={() => void logout()}
+            >
+              {copy.logout}
+            </Button>
+          )}
+        </div>
       </div>
     </section>
   );

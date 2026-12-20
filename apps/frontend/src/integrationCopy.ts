@@ -107,6 +107,8 @@ const messages = {
       "Elige con qué empleado probar el chat. Esta selección es solo para desarrollo y no inicia sesión.",
     noChat: "No hay mensajes.",
     loading: "Enviando",
+    orderDragHint:
+      "Arrastra un pedido a una columna resaltada o cambia su estado en el detalle.",
     stockNote:
       "Los ingredientes se descuentan en el servidor al pasar a preparación.",
     partialRecipe:
@@ -219,6 +221,8 @@ const messages = {
       "Choose an employee to test the chat. This selection is for development only and does not sign you in.",
     noChat: "No messages.",
     loading: "Sending",
+    orderDragHint:
+      "Drag an order to a highlighted column or change its status in the order details.",
     stockNote: "The server deducts ingredients when preparation starts.",
     partialRecipe:
       "The dish was partially saved, but the recipe is incomplete. Saved data has been reloaded; review it before continuing.",
@@ -331,6 +335,8 @@ const messages = {
       "Escolha um funcionário para testar o chat. Esta seleção é apenas para desenvolvimento e não inicia sessão.",
     noChat: "Sem mensagens.",
     loading: "A enviar",
+    orderDragHint:
+      "Arraste um pedido para uma coluna destacada ou altere o estado nos detalhes.",
     stockNote: "O servidor desconta os ingredientes ao iniciar a preparação.",
     partialRecipe:
       "O prato foi guardado parcialmente, mas a receita ficou incompleta. Os dados guardados foram recarregados; reveja-os antes de continuar.",

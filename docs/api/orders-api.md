@@ -1,20 +1,20 @@
 # Orders API
 
-Pedidos y avance de preparación. Enviar POST/PATCH como JSON (`Content-Type: application/json`). Requiere sesión de personal activo. `restaurantId` y `employeeId` proceden exclusivamente de la sesión; enviarlos en el body se rechaza. Sala y administración crean pedidos; cualquier rol de personal puede consultar y avanzar estados válidos dentro de su restaurante. Ver [permisos](../AUTENTICACION.md#permisos-http-y-websocket).
+Orders and preparation progress. Send POST/PATCH as JSON (`Content-Type: application/json`). Requires an active staff session. The server takes `restaurantId` and `employeeId` from the session and rejects them in the request body. Front-of-house staff and administrators can create orders. All staff roles can view orders and apply valid transitions within their restaurant. See [permissions](../AUTHENTICATION.md#http-and-websocket-permissions).
 
 ## POST /api/orders/online
 
-Desde **Pedir online**, crea un pedido en cola para recogida (`takeaway`) o domicilio (`delivery`), incluso como invitado. Envía nombre, teléfono, dirección para domicilio y una lista de platos con `itemId` y `quantity`. El servidor calcula el total y devuelve `id`, `orderDate`, `status` y `total`.
+**Order online** creates a queued pickup (`takeaway`) or delivery (`delivery`) order, including for guests. Send a name, phone number, delivery address when applicable, and a list of dishes with `itemId` and `quantity`. The server calculates the total and returns `id`, `orderDate`, `status`, and `total`.
 
-El restaurante se configura con `ONLINE_ORDER_RESTAURANT_ID`. Si esta variable está vacía, se usa el único restaurante activo. Si hay varios, hay que indicar cuál recibe los pedidos online. El pedido y los avisos a los empleados activos del restaurante se guardan juntos. Se permiten hasta diez intentos por origen cada quince minutos.
+Set the restaurant with `ONLINE_ORDER_RESTAURANT_ID`. If it is empty, the only active restaurant is used. If several are active, specify which one receives online orders. The order and its notifications for active staff are saved together. Each origin can make up to ten attempts every fifteen minutes.
 
 ## GET /api/orders
 
-Listar pedidos del restaurante de la sesión, del más reciente al más antiguo. Sin datos: [].
+List orders for the session's restaurant, newest first. Returns [] when empty.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 [
@@ -43,11 +43,11 @@ Sin body.
 
 ## GET /api/orders/10
 
-Obtener un pedido del restaurante de la sesión; un ID externo devuelve 404.
+Get an order for the session's restaurant. An ID from another restaurant returns 404.
 
-Sin body.
+No request body.
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -74,9 +74,9 @@ Sin body.
 
 ## POST /api/orders
 
-Crear pedido queued (201). Precio y total se calculan en backend.
+Create a queued order (201). The backend calculates prices and the total.
 
-**Enviar:**
+**Request:**
 
 ```json
 {
@@ -91,7 +91,7 @@ Crear pedido queued (201). Precio y total se calculan en backend.
 }
 ```
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -130,9 +130,9 @@ Crear pedido queued (201). Precio y total se calculan en backend.
 
 ## PATCH /api/orders/10/status
 
-Cambiar estado (200). Devuelve registro e historial, sin orderDetails.
+Change the status (200). Returns the record and history, omitting orderDetails.
 
-**Enviar:**
+**Request:**
 
 ```json
 {
@@ -140,7 +140,7 @@ Cambiar estado (200). Devuelve registro e historial, sin orderDetails.
 }
 ```
 
-**Devuelve:**
+**Response:**
 
 ```json
 {
@@ -172,25 +172,29 @@ Cambiar estado (200). Devuelve registro e historial, sin orderDetails.
 }
 ```
 
-## Estados
+## DELETE /api/orders/10
 
-| Actual | Siguientes |
+Permanently deletes a cancelled order and its linked records (204). Requires an administrator from the order's restaurant. Returns 404 for an order outside that restaurant or an unknown ID, and 409 for an order that is not cancelled. Deletion does not restore stock.
+
+## Statuses
+
+| Current | Next |
 |---|---|
 | queued | preparing, cancelled |
 | preparing | ready, cancelled |
 | ready | completed, cancelled |
-| completed / cancelled | Ninguno |
+| completed / cancelled | None |
 
-Al pasar a preparing descuenta ingredientes, convirtiendo unidades y excluyendo modificaciones.
+Moving to preparing deducts ingredients, converts units, and skips ingredients excluded through modifications.
 
-## Campos
+## Fields
 
-- `type`: obligatorio: dine_in, takeaway, delivery. `tableId`: obligatorio para dine_in, prohibido en los otros; ID positivo de mesa existente.
-- `customerName`: nombre opcional no vacío. `customerAddress` y `customerPhone`: textos no vacíos obligatorios para delivery, opcionales en otros casos.
-- `items`: array obligatorio no vacío. Cada línea requiere `itemId` (plato disponible) y `quantity` (entero ≥ 1).
-- Línea opcional: `notes` (texto), `modifications` (array de objetos `{ "recipeId": 20 }` para excluir recetas del plato). Notas no excluyen ingredientes automáticamente.
-- PATCH solo recibe `status`; no permite saltos ni repetir estado.
-- GET: `customer` = nombre o Cliente general; `tableOrLocation` = mesa/Para llevar/Domicilio; `createdAt` = fecha ISO; `total` = COP formateado; `items[].removedIngredients` = nombres excluidos. `unitPrice` es cadena decimal.
-- POST/PATCH: `orderDate` = fecha, `total` = cadena decimal; IDs de usuario/restaurante/mesa/empleado son relaciones. `orderDetails` = líneas con `orderId`, `itemId`, cantidad, precio y notas; modificaciones incluyen receta e ingrediente si existen. `statusHistory` = registros con id, orderId, status, statusDate.
-- Consultar GET /api/orders/:id para refrescar la pantalla con el formato de consulta.
-- 401: sin sesión válida; 403: sin permisos; 400: datos/transición inválidos; 404: pedido o mesa inexistente; 409: otra petición cambió el estado.
+- `type`: required, one of dine_in, takeaway, or delivery. `tableId`: required for dine_in and disallowed otherwise. Use a positive ID of an existing table.
+- `customerName`: optional nonempty name. `customerAddress` and `customerPhone`: nonempty text, required for delivery and optional otherwise.
+- `items`: required nonempty array. Each line must include `itemId` (available dish) and `quantity` (integer ≥ 1).
+- Optional line fields: `notes` (text) and `modifications` (an array of objects like `{ "recipeId": 20 }` to exclude recipe ingredients). Notes do not exclude ingredients automatically.
+- PATCH accepts only `status`. Skipping or repeating statuses is disallowed.
+- GET: `customer` = name or `Cliente general`, `tableOrLocation` = table number, `Para llevar`, or `Domicilio`, `createdAt` = ISO date, `total` = formatted COP, `items[].removedIngredients` = excluded ingredient names. `unitPrice` is a decimal string.
+- POST/PATCH: `orderDate` is the date, `total` is a decimal string, and user, restaurant, table, and employee IDs are relations. `orderDetails` contains lines with `orderId`, `itemId`, quantity, price, and notes. Modifications include the recipe and ingredient when available. `statusHistory` entries contain id, orderId, status, and statusDate.
+- Use GET /api/orders/:id to refresh the screen with the read response format.
+- 401: invalid or missing session. 403: insufficient permissions. 400: invalid data or transition. 404: order or table not found. 409: another request changed the status.

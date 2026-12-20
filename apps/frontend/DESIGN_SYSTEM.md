@@ -1,39 +1,39 @@
 # Picasso UI
 
-Abrir `/design-system` con `npm run dev` para ver la paleta, tipografía y los diez componentes. La página está disponible en español, inglés y portugués. Sus interacciones solo modifican el estado local de los ejemplos.
+Run `npm run dev` and open `/design-system` to see the palette, typography, and ten components. The page is available in Spanish, English, and Portuguese. Interactions change only the examples' local state.
 
-## Estilos
+## Styles
 
-Los tokens `--ui-*` de `src/index.css` definen acento, superficies, texto, bordes, error y radio. Las clases `ui-*` centralizan los estilos de los diez componentes. Tailwind define las familias tipográficas: Inter/system-ui para texto y Georgia para títulos. Las clases de layout (márgenes, grid, ancho) pueden pasarse desde cada pantalla.
+The `--ui-*` tokens in `src/index.css` define accent colors, surfaces, text, borders, error colors, and corner radii. The `ui-*` classes centralize styling for the ten components. Tailwind sets Inter/system-ui for body text and Georgia for headings. Each screen can pass layout classes for margins, grids, and widths.
 
-La papelera usa SVG de 24 unidades, trazo de 2 y `currentColor`. Para nuevos iconos, mantener estos atributos; ocultar el SVG a tecnologías de asistencia cuando el botón ya tenga una etiqueta accesible.
+The trash icon uses a 24-unit SVG, a stroke width of 2, and `currentColor`. Keep these attributes for new icons. Hide the SVG from assistive technology when the button already has an accessible label.
 
-## Componentes y uso real
+## Components and usage
 
-| Componente   | Archivo                                  | Uso                                           |
+| Component | File | Usage |
 | ------------ | ---------------------------------------- | --------------------------------------------- |
-| Button       | `src/components/ui/controls.tsx`         | Pedidos, pago y empleados                     |
-| Input        | `src/components/ui/controls.tsx`         | Búsqueda, datos de contacto, pago y empleados |
-| Select       | `src/components/ui/controls.tsx`         | Método bancario y roles de empleados          |
-| Metric       | `src/features/employee-panel/shared.tsx` | Resumen del panel                             |
-| Panel        | `src/features/employee-panel/shared.tsx` | Secciones de gestión                          |
-| TabButton    | `src/features/employee-panel/shared.tsx` | Navegación del panel                          |
-| Field        | `src/features/employee-panel/shared.tsx` | Etiquetas de formularios                      |
-| Checkbox     | `src/features/employee-panel/shared.tsx` | Opciones del menú                             |
-| StatusPill   | `src/features/employee-panel/shared.tsx` | Indicadores de estado                         |
-| DeleteButton | `src/features/employee-panel/shared.tsx` | Borrado de registros                          |
+| Button | `src/components/ui/controls.tsx` | Orders, checkout, and employees |
+| Input | `src/components/ui/controls.tsx` | Search, contact details, checkout, and employees |
+| Select | `src/components/ui/controls.tsx` | Bank payment methods and employee roles |
+| Metric | `src/features/employee-panel/shared.tsx` | Panel overview |
+| Panel | `src/features/employee-panel/shared.tsx` | Management sections |
+| TabButton | `src/features/employee-panel/shared.tsx` | Panel navigation |
+| Field | `src/features/employee-panel/shared.tsx` | Form labels |
+| Checkbox | `src/features/employee-panel/shared.tsx` | Menu options |
+| StatusPill | `src/features/employee-panel/shared.tsx` | Status indicators |
+| DeleteButton | `src/features/employee-panel/shared.tsx` | Record deletion |
 
-## Contratos y accesibilidad
+## Component behavior and accessibility
 
-- `Button` admite `variant="primary|secondary|danger"`, `loading` y los atributos nativos. Por defecto usa `type="button"`; para enviar un formulario se requiere `type="submit"`. Durante carga se deshabilita y expone `aria-busy`.
-- `Input` y `Select` conservan atributos, eventos y refs nativos. `invalid` establece `aria-invalid`; el mensaje debe enlazarse mediante `aria-describedby`.
-- Usar una etiqueta visible (`Field` o `label`) para cada control. Un placeholder no sustituye la etiqueta.
-- Los estados de foco usan un contorno visible. Los controles deshabilitados conservan la semántica HTML y los botones tienen un tamaño mínimo de 44 px.
-- `TabButton` funciona como botón de selección con `aria-pressed`; no representa por sí solo el patrón ARIA completo de tabs.
-- `DeleteButton` exige una etiqueta que identifique el registro. El icono es decorativo.
-- La página de ejemplos incluye carga, error, deshabilitado y controles interactivos. Comprobar también el recorrido con Tab y el comportamiento en móvil.
+- `Button` accepts `variant="primary|secondary|danger"`, `loading`, and native attributes. It defaults to `type="button"`. Set `type="submit"` to submit a form. During loading, it is disabled and exposes `aria-busy`.
+- `Input` and `Select` retain native attributes, events, and refs. `invalid` sets `aria-invalid`. Link the message through `aria-describedby`.
+- Use a visible label (`Field` or `label`) for every control. Placeholders do not replace labels.
+- Focus states use a visible outline. Disabled controls retain native HTML semantics, and buttons have a minimum size of 44 px.
+- `TabButton` is a selection button with `aria-pressed`. It does not implement the complete ARIA tab pattern by itself.
+- `DeleteButton` needs a label that identifies the record. The icon is decorative.
+- The examples page shows loading, error, disabled, and interactive controls. Also check keyboard navigation with Tab and mobile behavior.
 
-## Ejemplo
+## Example
 
 ```tsx
 <Field label="Nombre">
@@ -42,4 +42,4 @@ La papelera usa SVG de 24 unidades, trazo de 2 y `currentColor`. Para nuevos ico
 <Button type="submit" loading={saving}>Guardar</Button>
 ```
 
-No hace falta sustituir todos los elementos HTML del proyecto de una vez. Usar estos componentes en formularios nuevos y migrar los existentes cuando se modifiquen. El contrato de componentes y la documentación están preparados; una evaluación de accesibilidad completa y la revisión visual de todas las pantallas son comprobaciones adicionales.
+Use these components in new forms and migrate existing forms as they change. The component behavior and documentation are ready. A full accessibility assessment and a visual review of all screens remain separate checks.
