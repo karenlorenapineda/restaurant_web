@@ -72,10 +72,8 @@ it("verifies the cookie session after login and sends credentials only to the au
       authenticated = true;
       return response({ id: "7", email: customer.email });
     }
-    return response(
-      authenticated ? customer : { message: "Authentication required" },
-      authenticated ? 200 : 401,
-    );
+    if (url === "/api/auth/providers") return response({ google: false });
+    return authenticated ? response(customer) : response(undefined, 204);
   });
   vi.stubGlobal("fetch", fetch);
   page();
@@ -104,7 +102,7 @@ it("does not claim login success when the secure session cookie is missing", asy
     vi.fn(async (url: string) =>
       url === "/api/auth/login"
         ? response({ id: "7", email: customer.email })
-        : response({}, 401),
+        : response(undefined, 204),
     ),
   );
   page();
@@ -236,7 +234,7 @@ it("clears an expired session when the tab regains focus", async () => {
   let expired = false;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => response(expired ? {} : customer, expired ? 401 : 200)),
+    vi.fn(async () => (expired ? response(undefined, 204) : response(customer))),
   );
   page("account");
   await screen.findByText(customer.email);

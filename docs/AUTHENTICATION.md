@@ -8,7 +8,7 @@ Register and sign in with a password or [Google](GOOGLE_OAUTH.md). The frontend 
 | ------------------------- | ------------------------------------------------ |
 | `POST /api/auth/register` | Creates an account and session, returning `id` and `email` |
 | `POST /api/auth/login` | Verifies credentials and creates a new session |
-| `GET /api/auth/session` | Current employee identity and context |
+| `GET /api/auth/session` | Current identity and staff context, or 204 No Content without a valid session |
 | `GET /api/auth/me` | Current user, or 401 if the session is invalid |
 | `POST /api/auth/logout` | Revokes the session and removes the cookie (204) |
 

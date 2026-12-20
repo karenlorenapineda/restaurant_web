@@ -128,6 +128,7 @@ async function main() {
   );
   await new Promise((resolve) => proxy.listen(httpsPort, "127.0.0.1", resolve));
   await startBackend();
+  assert.equal((await api("session")).status, 204);
   assert.equal((await api("me")).status, 401);
   const invalid = await api("register", {
     method: "POST",

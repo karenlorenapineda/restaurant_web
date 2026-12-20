@@ -50,8 +50,16 @@ export function parseSession(value: unknown): AuthSession {
       : null,
   };
 }
-export async function fetchSession(signal?: AbortSignal) {
-  return parseSession(await request<unknown>("auth/session", { signal }));
+export async function fetchSession(
+  signal?: AbortSignal,
+): Promise<AuthSession | null> {
+  try {
+    const session = await request<unknown>("auth/session", { signal });
+    return session === undefined ? null : parseSession(session);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
+  }
 }
 export async function authenticate(
   mode: "login" | "register",
@@ -62,13 +70,9 @@ export async function authenticate(
     method: "POST",
     body: { email: email.trim().toLowerCase(), password },
   });
-  try {
-    return await fetchSession();
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401)
-      throw new ApiError(428, "Session cookie unavailable");
-    throw error;
-  }
+  const session = await fetchSession();
+  if (!session) throw new ApiError(428, "Session cookie unavailable");
+  return session;
 }
 export function endSession() {
   return request<void>("auth/logout", { method: "POST" });
