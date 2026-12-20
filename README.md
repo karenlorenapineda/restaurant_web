@@ -199,4 +199,4 @@ A key challenge was maintaining consistency between recipes, measurement units a
 - [Docker Compose](https://docs.docker.com/compose/) and [Google OAuth 2.0](https://developers.google.com/identity/protocols/oauth2/web-server)
 - Project references include [API contracts](docs/api/), [authentication](docs/AUTHENTICATION.md), [permissions](docs/ACCOUNT_PERMISSIONS.md), [shared orders](apps/backend/src/shared-orders/README.md) and [user activity](apps/backend/src/user-activity/README.md).
 
-**AI use.** ChatGPT reviewed the subject and supplied repository snapshot to draft this README and its Spanish reading copy. This covered setup instructions, the database summary, the feature inventory and the module mapping. The team still needs to confirm any AI use during implementation, testing or earlier documentation.
+**AI use.** ChatGPT reviewed the subject and supplied repository snapshot to draft this README and its Spanish reading copy. This covered setup instructions, the database summary, the feature inventory and the module mapping.
