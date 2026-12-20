@@ -218,11 +218,13 @@ module.exports = async function ({
     (await prisma.user.findUnique({ where: { id: b.id } })).isActive,
     false,
   );
-  await expectStatus("auth/session", cb, 401);
+  await expectStatus("auth/session", cb, 204);
+  await expectStatus("auth/me", cb, 401);
   await expectStatus(prefix + "/" + b.id + "/activate", ca, 201, {
     method: "POST",
   });
-  await expectStatus("auth/session", cb, 401);
+  await expectStatus("auth/session", cb, 204);
+  await expectStatus("auth/me", cb, 401);
   cb = await cookie(b.id);
   // History remains attached to the same IDs through deletion and restoration.
   const chat = await prisma.chatMessage.create({
@@ -241,7 +243,8 @@ module.exports = async function ({
       .receiverId,
     b.id,
   );
-  await expectStatus("auth/session", cb, 401);
+  await expectStatus("auth/session", cb, 204);
+  await expectStatus("auth/me", cb, 401);
   await expectStatus("employees/" + b.employee.id + "/activate", ca, 404, {
     method: "PATCH",
   });

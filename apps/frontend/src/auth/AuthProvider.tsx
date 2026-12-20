@@ -11,7 +11,6 @@ import {
 import type { ReactNode } from "react";
 import { authenticate, endSession, fetchSession } from "../api/auth";
 import type { AuthSession } from "../api/auth";
-import { ApiError } from "../api/client";
 interface AuthState {
   user: AuthSession | null;
   status: "loading" | "guest" | "authenticated" | "error";
@@ -48,14 +47,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const next = await fetchSession();
       if (current === version.current)
-        apply({ user: next, status: "authenticated" });
-    } catch (error) {
-      if (current !== version.current) return;
-      apply(
-        error instanceof ApiError && error.status === 401
-          ? { user: null, status: "guest" }
-          : { user: null, status: "error" },
-      );
+        apply({ user: next, status: next ? "authenticated" : "guest" });
+    } catch {
+      if (current === version.current) apply({ user: null, status: "error" });
     }
   }, [apply]);
   useEffect(() => {
