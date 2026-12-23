@@ -8,7 +8,6 @@ import {
   UnsupportedMediaTypeException,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
 import {
   mkdir,
   open,
@@ -29,6 +28,7 @@ import {
   MAX_FILES_PER_USER,
   UPLOAD_DIRECTORY,
 } from "./files.constants";
+import type { AllowedMimeType } from "./files.constants";
 
 export interface FileResponse {
   id: string;
@@ -41,11 +41,16 @@ export interface FileResponse {
 
 interface FileMetadata {
   originalName: string;
-  mimeType: string;
+  mimeType: AllowedMimeType;
   createdAt: string;
+  menuImageOwnerId?: number;
 }
 
 const METADATA_SUFFIX = ".meta.json";
+
+export function fileContentUrl(id: string) {
+  return `/api/files/${id}/content`;
+}
 
 function metadataPath(id: string): string {
   return join(UPLOAD_DIRECTORY, `${id}${METADATA_SUFFIX}`);
@@ -157,7 +162,27 @@ export class FilesService {
     upload: Express.Multer.File | undefined,
   ): Promise<FileResponse> {
     const { file, mimeType } = validateUpload(upload);
+    return this.store(file, mimeType);
+  }
 
+  async uploadMenuImage(
+    userId: number,
+    upload: Express.Multer.File | undefined,
+  ) {
+    const { file, mimeType } = validateUpload(upload);
+    if (mimeType === "application/pdf") {
+      throw new UnsupportedMediaTypeException(
+        "The menu photo must be an image",
+      );
+    }
+    return this.store(file, mimeType, userId);
+  }
+
+  private async store(
+    file: Express.Multer.File,
+    mimeType: AllowedMimeType,
+    menuImageOwnerId?: number,
+  ): Promise<FileResponse> {
     await mkdir(UPLOAD_DIRECTORY, { recursive: true });
 
     const existing = await this.listAll();
@@ -176,7 +201,19 @@ export class FilesService {
     const createdAt = new Date().toISOString();
     const originalName = normalizeOriginalName(file.originalname);
 
-    await writeMetadata(id, { originalName, mimeType, createdAt });
+    try {
+      await writeMetadata(id, {
+        originalName,
+        mimeType,
+        createdAt,
+        menuImageOwnerId,
+      });
+    } catch (error) {
+      await unlink(diskPath).catch(() =>
+        this.logger.warn("Could not remove an incomplete upload"),
+      );
+      throw error;
+    }
 
     return {
       id,
@@ -184,7 +221,7 @@ export class FilesService {
       mimeType,
       size: file.buffer.length,
       createdAt: new Date(createdAt),
-      url: `/api/files/${id}/content`,
+      url: fileContentUrl(id),
     };
   }
 
@@ -223,7 +260,7 @@ export class FilesService {
         mimeType: metadata.mimeType,
         size: fileStat.size,
         createdAt: new Date(metadata.createdAt),
-        url: `/api/files/${id}/content`,
+        url: fileContentUrl(id),
       });
     }
 
@@ -250,19 +287,34 @@ export class FilesService {
       mimeType: metadata.mimeType,
       size: fileStat.size,
       createdAt: new Date(metadata.createdAt),
-      url: `/api/files/${id}/content`,
+      url: fileContentUrl(id),
     };
   }
 
-  async openContent(_ownerId: number | undefined, id: string) {
-    const file = await this.get(_ownerId, id);
-    const storedName = await this.findStoredName(id);
-    if (!storedName) throw new NotFoundException("File not found");
+  async openMenuImage(id: string, draftOwnerId?: number) {
+    const metadata = await readMetadata(id);
+    if (
+      !metadata?.mimeType.startsWith("image/") ||
+      (draftOwnerId !== undefined && metadata.menuImageOwnerId !== draftOwnerId)
+    ) {
+      throw new NotFoundException("Menu image not found");
+    }
 
-    return {
-      file,
-      stream: createReadStream(join(UPLOAD_DIRECTORY, storedName)),
-    };
+    const handle = await open(
+      join(UPLOAD_DIRECTORY, id + ALLOWED_FILE_TYPES[metadata.mimeType]),
+      "r",
+    ).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT")
+        throw new NotFoundException("Menu image not found");
+      throw error;
+    });
+    try {
+      const { size } = await handle.stat();
+      return { metadata, size, stream: handle.createReadStream() };
+    } catch (error) {
+      await handle.close();
+      throw error;
+    }
   }
 
   async remove(_ownerId: number | undefined, id: string): Promise<void> {

@@ -45,11 +45,11 @@ const { startBackend, stopBackend } = createBackend(backendPort, () => ({
 }));
 const api = (route, options) =>
   requestApi(base, agent, "/api/" + route, options, { contentLength: true });
-function avatarRequest(
+function mediaRequest(
   route,
   { method = "GET", cookie, bytes, origin = base } = {},
 ) {
-  const boundary = "picasso-avatar-test";
+  const boundary = "picasso-image-test";
   const data =
     bytes &&
     Buffer.concat([
@@ -91,11 +91,16 @@ function avatarRequest(
     );
     req.on("error", reject);
     req.setTimeout(10000, () =>
-      req.destroy(new Error("Avatar request timed out")),
+      req.destroy(new Error("Image request timed out")),
     );
     req.end(data);
   });
 }
+
+const testPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDbQAAAAASUVORK5CYII=",
+  "base64",
+);
 
 const localPassword = "A long test password 2026!";
 
@@ -307,6 +312,58 @@ async function main() {
       },
     },
   });
+  const uploadDishPhoto = (cookie, bytes = testPng) =>
+    mediaRequest("/api/files/menu-images", { method: "POST", cookie, bytes });
+  assert.equal((await uploadDishPhoto(undefined)).status, 401);
+  for (const actor of [waiter, kitchen, customer]) {
+    assert.equal((await uploadDishPhoto(actor.cookie)).status, 403);
+  }
+  assert.equal(
+    (await uploadDishPhoto(admin.cookie, Buffer.from("%PDF-1.7"))).status,
+    415,
+  );
+  const uploadedPhoto = await uploadDishPhoto(admin.cookie);
+  assert.equal(uploadedPhoto.status, 201, uploadedPhoto.body.toString());
+  const { url: dishImageUrl } = JSON.parse(uploadedPhoto.body);
+  const preview = await mediaRequest(dishImageUrl, { cookie: admin.cookie });
+  assert.equal(preview.status, 200);
+  assert.deepEqual(preview.body, testPng);
+  assert.equal((await mediaRequest(dishImageUrl)).status, 401);
+  assert.equal(
+    (await mediaRequest(dishImageUrl, { cookie: foreign.cookie })).status,
+    404,
+  );
+
+  await expectStatus("menu/" + dish.id, admin.cookie, 200, {
+    method: "PATCH",
+    body: { imageUrl: dishImageUrl },
+  });
+  const imageInPublicMenu = (await expectStatus("menu", undefined, 200)).body
+    .flatMap((section) => section.items)
+    .find((item) => item.id === dish.id);
+  assert.equal(imageInPublicMenu.image, dishImageUrl);
+  const publishedPhoto = await mediaRequest(dishImageUrl);
+  assert.equal(publishedPhoto.status, 200);
+  assert.equal(publishedPhoto.headers["content-type"], "image/png");
+  assert.deepEqual(publishedPhoto.body, testPng);
+
+  await expectStatus("menu/" + dish.id, admin.cookie, 200, {
+    method: "PATCH",
+    body: { isAvailable: false },
+  });
+  assert.equal((await mediaRequest(dishImageUrl)).status, 401);
+  assert.equal(
+    (await mediaRequest(dishImageUrl, { cookie: admin.cookie })).status,
+    200,
+  );
+  await expectStatus("menu/" + dish.id, admin.cookie, 200, {
+    method: "PATCH",
+    body: { isAvailable: true },
+  });
+  console.log(
+    "PASS: administrator uploads, previews and publishes a dish photo; private photos require access",
+  );
+
   const publicMenu = await expectStatus("menu", undefined, 200);
   assert.ok(!JSON.stringify(publicMenu.body).includes("PRIVATE RECIPE"));
   await expectStatus("menu/featured", undefined, 200);
@@ -547,15 +604,11 @@ async function main() {
     foreign,
   });
   const avatarEndpoint = "/api/employee-social/me/avatar";
-  const avatarPng = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDbQAAAAASUVORK5CYII=",
-    "base64",
-  );
   const upload = (options = {}) =>
-    avatarRequest(avatarEndpoint, {
+    mediaRequest(avatarEndpoint, {
       method: "POST",
       cookie: waiter.cookie,
-      bytes: avatarPng,
+      bytes: testPng,
       ...options,
     });
   assert.equal((await upload({ cookie: undefined })).status, 401);
@@ -583,21 +636,21 @@ async function main() {
   ).body.find((person) => person.userId === waiter.id);
   assert.equal(visibleAvatar.avatarUrl, avatarUrl);
   assert.equal(
-    (await avatarRequest(avatarUrl, { cookie: foreign.cookie })).status,
+    (await mediaRequest(avatarUrl, { cookie: foreign.cookie })).status,
     404,
   );
   assert.equal(
-    (await avatarRequest(avatarUrl, { cookie: customer.cookie })).status,
+    (await mediaRequest(avatarUrl, { cookie: customer.cookie })).status,
     403,
   );
-  assert.equal((await avatarRequest(avatarUrl)).status, 401);
-  const sharedAvatar = await avatarRequest(avatarUrl, {
+  assert.equal((await mediaRequest(avatarUrl)).status, 401);
+  const sharedAvatar = await mediaRequest(avatarUrl, {
     cookie: kitchen.cookie,
   });
   assert.equal(sharedAvatar.status, 200);
   assert.equal(sharedAvatar.headers["content-type"], "image/png");
   assert.equal(sharedAvatar.headers["cache-control"], "no-store");
-  assert.deepEqual(sharedAvatar.body, avatarPng);
+  assert.deepEqual(sharedAvatar.body, testPng);
 
   const onlineBody = {
     type: "delivery",
@@ -614,8 +667,8 @@ async function main() {
   process.env.ONLINE_ORDER_RESTAURANT_ID = String(a.id);
   await startBackend();
   assert.deepEqual(
-    (await avatarRequest(avatarUrl, { cookie: kitchen.cookie })).body,
-    avatarPng,
+    (await mediaRequest(avatarUrl, { cookie: kitchen.cookie })).body,
+    testPng,
   );
   const replacements = await Promise.all([upload(), upload()]);
   assert.ok(
@@ -634,7 +687,7 @@ async function main() {
     ),
   );
   assert.equal(
-    (await avatarRequest(avatarUrl, { cookie: kitchen.cookie })).status,
+    (await mediaRequest(avatarUrl, { cookie: kitchen.cookie })).status,
     404,
   );
   assert.deepEqual(fs.readdirSync(path.join(uploads, "avatars")), [
@@ -648,7 +701,7 @@ async function main() {
   );
   assert.equal(removal.body.avatarUrl, null);
   assert.equal(
-    (await avatarRequest(latestAvatar, { cookie: waiter.cookie })).status,
+    (await mediaRequest(latestAvatar, { cookie: waiter.cookie })).status,
     404,
   );
   assert.deepEqual(fs.readdirSync(path.join(uploads, "avatars")), []);

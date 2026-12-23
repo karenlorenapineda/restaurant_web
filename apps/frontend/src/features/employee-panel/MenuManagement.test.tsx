@@ -1,13 +1,24 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { setLocale } from "../../i18n";
 import type { EditableDish } from "../../menuStore";
 import type { SupplyRecord } from "../../mocks/employeePanel";
 import { MenuManagement } from "./MenuManagement";
+import { DishImageUploader } from "./DishImageUploader";
+import * as filesApi from "../files/filesApi";
 import { updateSuppliesForDishQuantityChange } from "./helpers";
 
-afterEach(() => setLocale("es"));
+afterEach(() => {
+  setLocale("es");
+  vi.restoreAllMocks();
+});
 
 it.each([
   ["en", "Salad"],
@@ -91,3 +102,25 @@ it.each([
     ).toEqual(["10", "9"]);
   },
 );
+
+it("uploads an administrative dish photo through the menu endpoint", async () => {
+  const url = "/api/files/ea5ed164-5eed-4214-b24e-3401916a0689/content";
+  const send = vi.spyOn(filesApi, "uploadFile").mockResolvedValue({ url });
+  const onChange = vi.fn();
+  render(
+    <DishImageUploader
+      canEdit
+      image={undefined}
+      dishKey="1"
+      onChange={onChange}
+    />,
+  );
+  const file = new File(["photo"], "plato.png", { type: "image/png" });
+  fireEvent.change(screen.getByLabelText("Subir imagen del plato"), {
+    target: { files: [file] },
+  });
+  await waitFor(() => expect(onChange).toHaveBeenCalledWith(url));
+  expect(send).toHaveBeenCalledWith(file, expect.any(Function), {
+    endpoint: "/api/files/menu-images",
+  });
+});

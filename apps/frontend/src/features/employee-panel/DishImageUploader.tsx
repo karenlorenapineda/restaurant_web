@@ -29,7 +29,9 @@ export function DishImageUploader({
     setUploading(true);
     setError("");
     try {
-      const uploaded = await uploadFile(file, () => {});
+      const uploaded = await uploadFile(file, () => {}, {
+        endpoint: "/api/files/menu-images",
+      });
       if (currentDishKeyRef.current !== startedFor) {
         // Ignore the result because the user selected another dish during the upload.
         return;
@@ -69,6 +71,7 @@ export function DishImageUploader({
         <div className="flex flex-wrap items-center gap-3">
           <input
             ref={inputRef}
+            aria-label={t("Subir imagen del plato")}
             accept="image/png,image/jpeg,image/webp,image/gif"
             className="text-sm text-zinc-300 file:mr-3 file:rounded-sm file:border-0 file:bg-[#e8b45f] file:px-3 file:py-2 file:font-bold file:text-zinc-950 disabled:opacity-50"
             disabled={uploading}
